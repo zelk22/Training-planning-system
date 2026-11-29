@@ -16,7 +16,7 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 214</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 215</title>
 
 <style>
 
@@ -1439,7 +1439,7 @@ body.dark-mode .task-def-extra textarea,body.dark-mode .task-def-extra input{bac
 <script>
   // גרסת קוד נוכחית — יש להעלות מספר זה ב-1 בכל deploy עתידי (ראה PROJECT_STATUS_7.txt, תיקון #65).
   // משמש למנגנון "טאב פתוח ישן מזהה גרסה חדשה ומציע רענון" למטה.
-  const APP_VERSION = 278;
+  const APP_VERSION = 279;
 
   // 2026-09-07, לפי בקשת לביא: היה קשה לבדוק באיזו גרסה הדפדפן בפועל טוען
   // (כותרת הטאב נחתכת כשיש הרבה טאבים פתוחים, ואי אפשר תמיד לראות "DEPLOYED
@@ -4570,10 +4570,10 @@ window.TraineeSystem = {
             <div class="stats-row" id="stats-row"></div>
 
             <div class="log-header" data-action="toggle-log">
-                <span>📋 יומן שיעורים מלא</span>
+                <span>📋 יומן שיעורים מלא והערות מדריכים</span>
                 <span>לחץ להצגה/הסתרה ▼</span>
             </div>
-            <div id="log-body" class="log-body">
+            <div id="log-body" class="log-body open">
                 <table>
                     <thead>
                         <tr>
@@ -4771,7 +4771,7 @@ window.TraineeSystem = {
       <p style="font-size:12px;color:#888;margin:12px 0 0;">כאשר מכובה — שדה החתימה לא יוצג בטופס המשוב.</p>
       <hr style="border:none;border-top:1px solid #eee;margin:18px 0;">
       <div class="ts-toggle-row">
-        <span class="ts-toggle-label">הערות ב"יומן שיעורים מלא" גלויות למדריכים</span>
+        <span class="ts-toggle-label">הערות ב"יומן שיעורים מלא והערות מדריכים" גלויות למדריכים</span>
         <label class="ts-toggle-switch">
           <input type="checkbox" id="ts-lesson-notes-visible" checked>
           <span class="ts-toggle-slider"></span>
@@ -6337,7 +6337,7 @@ window.TraineeSystem = {
         this._applyDefaultMissionForTrainee(id);
         this.$('main-view').classList.remove('active-view');
         this.$('detail-view').classList.add('active-view');
-        this.$('log-body').classList.remove('open');
+        this.$('log-body').classList.add('open'); // #287: פתוח כברירת מחדל
         this.updateInsDropdown();
         setTimeout(() => this.initCanvas(), 200);
         this.resetForm();
@@ -7445,10 +7445,23 @@ window.TraineeSystem = {
             }
         }
 
-        [...alerts.green, ...alerts.red, ...alerts.orange, ...alerts.info].forEach(a => {
-            const level = alerts.green.includes(a) ? 'green' : alerts.red.includes(a) ? 'red' : alerts.orange.includes(a) ? 'orange' : 'info';
-            container.innerHTML += this.alertHTML(level, a.icon, a.title, a.msg);
-        });
+        // 2026-11-29, #287, לפי בקשת לביא: רק התובנה החמורה ביותר גלויה (אדום → כתום →
+        // ירוק → מידע), השאר מקופלות מתחתיה.
+        const _ordered = [
+            ...alerts.red.map(a => ['red', a]), ...alerts.orange.map(a => ['orange', a]),
+            ...alerts.green.map(a => ['green', a]), ...alerts.info.map(a => ['info', a])
+        ];
+        if (!_ordered.length) return;
+        const [_l0, _a0] = _ordered[0];
+        let _html = this.alertHTML(_l0, _a0.icon, _a0.title, _a0.msg);
+        const _rest = _ordered.slice(1);
+        if (_rest.length) {
+            _html += `<details class="ts-more-insights" style="margin-bottom:10px;">
+                <summary style="cursor:pointer;font-size:13px;color:#2980b9;font-weight:600;padding:2px 4px 8px;list-style-position:inside;">הצג עוד ${_rest.length === 1 ? 'תובנה אחת' : _rest.length + ' תובנות'}</summary>
+                ${_rest.map(([lv, a]) => this.alertHTML(lv, a.icon, a.title, a.msg)).join('')}
+            </details>`;
+        }
+        container.innerHTML = _html;
     },
 
     alertHTML(level, icon, title, msg) {
@@ -17440,13 +17453,38 @@ async function _renderMissingDailyReportWarnings(){
     return `<div style="padding:7px 12px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;"><span>🚨 <b>${_esc(w.name)}</b> לא מילא "סיכום יום" עבור ${dayLabel}</span>${dismissBtn}</div>`;
   };
 
+  // 2026-11-29, #287, לפי בקשת לביא: (1) מנהל/מעקב צוות — שורה אחת מקופלת עם מספר
+  // ההתרעות, ובפתיחה קיבוץ לפי מדריך (ימים כשבבים). (2) מדריך — קישור "לחץ להוספת
+  // סיכום חסר" שפותח את הטופס על התאריך החסר; רק לשורות שלו עצמו.
+  const _dayLbl=date=>new Date(date+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'short'});
+  const _openBtn=(date,label)=>`<button onclick="try{openUnifiedReport('${date}');}catch(e){}" title="פתיחת טופס סיכום יום לתאריך הזה" style="width:auto;background:#fff;border:1.5px solid #c0392b;color:#c0392b;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;padding:3px 10px;white-space:nowrap;">${label}</button>`;
+  const groupedBlock=(warnings,{title,allowDismiss,selfName,openKey})=>{
+    const byName={};
+    warnings.forEach(w=>{(byName[w.name]=byName[w.name]||[]).push(w);});
+    const names=Object.keys(byName).sort((a,b)=>byName[b].length-byName[a].length||a.localeCompare(b,'he'));
+    const rows=names.map(name=>{
+      const list=byName[name].slice().sort((a,b)=>b.date.localeCompare(a.date));
+      const isSelf=selfName&&name===selfName;
+      const chips=list.map(w=>{
+        const dis=allowDismiss?`<button onclick="try{_dismissMissingReportWarning('${_esc(w.name).replace(/'/g,"\\'")}','${w.date}');}catch(e){}" title="לא נדרש דוח ליום הזה" style="width:auto;background:none;border:none;color:#c0392b;cursor:pointer;font-size:12px;padding:0 0 0 2px;">✕</button>`:'';
+        const lbl=_esc(_dayLbl(w.date));
+        return isSelf
+          ? `<span onclick="try{openUnifiedReport('${w.date}');}catch(e){}" title="לחץ להוספת סיכום חסר" style="display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;background:#fff;border:1.5px solid #c0392b;color:#c0392b;font-size:12px;cursor:pointer;">📝 ${lbl}</span>`
+          : `<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;background:#fff;border:1px solid #f5b7b1;color:#7b241c;font-size:12px;">${lbl}${dis}</span>`;
+      }).join(' ');
+      return `<div style="padding:7px 12px;font-size:12.5px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #fadbd8;"><b>${_esc(name)}</b><span style="color:#888;">— ${list.length} ${list.length===1?'יום':'ימים'}:</span>${chips}</div>`;
+    }).join('');
+    const isOpen=!!(window._mdrwOpen&&window._mdrwOpen[openKey]);
+    return `<details ${isOpen?'open':''} ontoggle="window._mdrwOpen=window._mdrwOpen||{};window._mdrwOpen['${openKey}']=this.open;" style="background:#fdecea;border:1.5px solid #f5b7b1;border-radius:8px;margin-bottom:12px;overflow:hidden;">
+      <summary style="padding:7px 12px;font-weight:bold;color:#c0392b;font-size:12.5px;cursor:pointer;">🚨 ${title} (${warnings.length}) <span style="font-weight:normal;color:#a04a40;">· ${names.length} ${names.length===1?'מדריך':'מדריכים'} · לחץ להצגה</span></summary>
+      ${rows}
+    </details>`;
+  };
+
   const adminEl=document.getElementById('missingDailyReportWarnings');
   if(adminEl){
     const warnings=_getMissingDailyReportWarnings();
-    adminEl.innerHTML=warnings.length?`<div style="background:#fdecea;border:1.5px solid #f5b7b1;border-radius:8px;margin-bottom:12px;overflow:hidden;">
-      <div style="padding:7px 12px;font-weight:bold;color:#c0392b;font-size:12.5px;border-bottom:1px solid #f5b7b1;">🚨 טפסי סיכום יום חסרים (${warnings.length})</div>
-      ${warnings.map(w=>fmtRow(w,true)).join('<div style="border-top:1px solid #fadbd8;"></div>')}
-    </div>`:'';
+    adminEl.innerHTML=warnings.length?groupedBlock(warnings,{title:'טפסי סיכום יום חסרים',allowDismiss:true,selfName:null,openKey:'admin'}):'';
   }
 
   // Fix (2026-08-24, per Lavi): מדריך שקיבל הרשאת "מעקב מילוי טפסים" (מוגדר
@@ -17462,15 +17500,18 @@ async function _renderMissingDailyReportWarnings(){
       &&_settings.formTrackingInstructors.includes(currentUserName));
     if(canTrack){
       const warnings=_getMissingDailyReportWarnings();
-      instrEl.innerHTML=warnings.length?`<div style="background:#fdecea;border:1.5px solid #f5b7b1;border-radius:8px;margin-bottom:10px;overflow:hidden;">
-        <div style="padding:7px 12px;font-weight:bold;color:#c0392b;font-size:12.5px;border-bottom:1px solid #f5b7b1;">🚨 טפסי סיכום יום חסרים — כל הצוות (${warnings.length})</div>
-        ${warnings.map(w=>fmtRow(w,false)).join('<div style="border-top:1px solid #fadbd8;"></div>')}
-      </div>`:'';
+      const mine=warnings.filter(w=>w.name===currentUserName);
+      // הימים של המדריך עצמו — תמיד גלויים עם קישור; הצוות — מקופל ומקובץ.
+      instrEl.innerHTML=(mine.length?`<div style="background:#fdecea;border:1.5px solid #f5b7b1;border-radius:8px;margin-bottom:10px;overflow:hidden;">
+        <div style="padding:7px 12px;font-weight:bold;color:#c0392b;font-size:12.5px;border-bottom:1px solid #f5b7b1;">🚨 יש לך ${mine.length} טפסי "סיכום יום" חסרים</div>
+        ${mine.sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div style="padding:7px 12px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #fadbd8;"><span>🚨 לא מילאת "סיכום יום" עבור ${_esc(_dayLbl(w.date))}</span>${_openBtn(w.date,'📝 לחץ להוספת סיכום חסר')}</div>`).join('')}
+      </div>`:'')
+      +(warnings.length?groupedBlock(warnings,{title:'טפסי סיכום יום חסרים — כל הצוות',allowDismiss:false,selfName:currentUserName,openKey:'team'}):'');
     } else if(typeof currentUserName!=='undefined'&&currentRole==='instructor'){
       const warnings=_getMissingDailyReportWarnings(currentUserName);
       instrEl.innerHTML=warnings.length?`<div style="background:#fdecea;border:1.5px solid #f5b7b1;border-radius:8px;margin-bottom:10px;overflow:hidden;">
         <div style="padding:7px 12px;font-weight:bold;color:#c0392b;font-size:12.5px;border-bottom:1px solid #f5b7b1;">🚨 יש לך ${warnings.length} טפסי "סיכום יום" חסרים</div>
-        ${warnings.map(w=>fmtRow(w,false)).join('<div style="border-top:1px solid #fadbd8;"></div>')}
+        ${warnings.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div style="padding:7px 12px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #fadbd8;"><span>🚨 לא מילאת "סיכום יום" עבור ${_esc(_dayLbl(w.date))}</span>${_openBtn(w.date,'📝 לחץ להוספת סיכום חסר')}</div>`).join('')}
       </div>`:'';
     } else {
       instrEl.innerHTML='';
