@@ -16,7 +16,7 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 215</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 216</title>
 
 <style>
 
@@ -1439,7 +1439,7 @@ body.dark-mode .task-def-extra textarea,body.dark-mode .task-def-extra input{bac
 <script>
   // גרסת קוד נוכחית — יש להעלות מספר זה ב-1 בכל deploy עתידי (ראה PROJECT_STATUS_7.txt, תיקון #65).
   // משמש למנגנון "טאב פתוח ישן מזהה גרסה חדשה ומציע רענון" למטה.
-  const APP_VERSION = 279;
+  const APP_VERSION = 280;
 
   // 2026-09-07, לפי בקשת לביא: היה קשה לבדוק באיזו גרסה הדפדפן בפועל טוען
   // (כותרת הטאב נחתכת כשיש הרבה טאבים פתוחים, ואי אפשר תמיד לראות "DEPLOYED
@@ -17790,8 +17790,12 @@ function renderCalendar(){
       // Manager: sorted pills with dashed separator between shift groups.
       // In week view there's a whole row's worth of vertical room per cell (only 7 cells shown,
       // not 5-6 rows), so show every entry in full — no cap, no "+N עוד".
+      // 2026-12-02, #288, לפי בקשת לביא: בתצוגה חודשית כל השיבוצים נכנסים ל-DOM;
+      // 4 הראשונים גלויים (קובעים את גובה השורה כמו קודם), והשאר מוסתרים ונחשפים
+      // אחרי הרינדור ע"י _fitCalCellEntries — כמה שנכנס בגובה המשבצת, בלי לשנות אותו.
       let _lastCat=null;
-      const _visible=isWeek?_sorted:_sorted.slice(0,4);
+      const _visible=_sorted;
+      let _idx=0;
       _entryHtml=_visible.map(e=>{
         const cat=_entryShiftCategory(e);
         const catStyle=_entryShiftColorStyle(e);
@@ -17808,11 +17812,13 @@ function renderCalendar(){
           const bits=[hoursLbl,tDefM?_esc(tDefM.label):''].filter(Boolean).join(' · ');
           extraLine=bits?`<div style="font-size:10px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${bits}</div>`:'';
         }
-        return sep+`<div class="cal-entry status-${e.status||'pending'}" style="background:${col};border-right:3px solid ${bdr};padding:2px 5px;margin:1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ico} ${e.name||''}${extraLine}</div>`;
+        const _hid=(!isWeek&&_idx>=4);
+        _idx++;
+        return `<div class="cal-entry-wrap"${_hid?' data-cal-hidden="1" style="display:none;"':''}>`+sep+`<div class="cal-entry status-${e.status||'pending'}" style="background:${col};border-right:3px solid ${bdr};padding:2px 5px;margin:1px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ico} ${e.name||''}${extraLine}</div></div>`;
       }).join('');
     }
 
-    const moreHtml=(!isWeek&&_sorted.length>4)?`<div class="cal-more">+${_sorted.length-4} עוד</div>`:'';
+    const moreHtml=(!isWeek&&!useInstructorLayout&&_sorted.length>4)?`<div class="cal-more">+${_sorted.length-4} עוד</div>`:'';
     // Sticky notes for this cell
     const cellNotes=cellNotesEarly;
     const _noteColors={'#fef08a':['#713f12','#ca8a04'],'#fce7f3':['#831843','#db2777'],'#dcfce7':['#14532d','#16a34a'],'#dbeafe':['#1e3a8a','#2563eb'],'#ffedd5':['#7c2d12','#ea580c'],'#f3e8ff':['#581c87','#9333ea']};
@@ -17843,6 +17849,43 @@ function renderCalendar(){
 
   if(instrCal)instrCal.innerHTML=instrHtml;
 
+  // #288: חשיפת שיבוצים נוספים לפי המקום הפנוי במשבצת
+  requestAnimationFrame(()=>{ _fitCalCellEntries(managerCal); _fitCalCellEntries(instrCal); });
+}
+
+// #288 (2026-12-02, לפי בקשת לביא): משבצת בלוח החודשי מציגה כמה שיבוצים שנכנסים
+// בגובה שלה — הגובה נקבע כמו קודם (4 שיבוצים / פתק), ננעל, ואז נחשפים שיבוצים
+// נוספים לפי הסדר עד שנגמר המקום. מה שלא נכנס נשאר ב-"+N עוד". פתק נשאר במקומו.
+function _fitCalCellEntries(grid){
+  if(!grid)return;
+  grid.querySelectorAll('.cal-cell').forEach(cell=>{
+    const hidden=[...cell.querySelectorAll('.cal-entry-wrap[data-cal-hidden]')];
+    if(!hidden.length)return;
+    const h=cell.offsetHeight;
+    if(!h)return; // הלוח לא גלוי כרגע — נשאר המצב הבסיסי (4 + עוד)
+    cell.style.boxSizing='border-box';
+    cell.style.height=h+'px';
+    const more=cell.querySelector('.cal-more');
+    const fits=()=>cell.scrollHeight<=cell.clientHeight+1;
+    let shown=0;
+    for(const w of hidden){
+      w.style.display='';
+      const isLast=(shown===hidden.length-1);
+      if(isLast&&more)more.style.display='none';
+      if(!fits()){
+        w.style.display='none';
+        if(more)more.style.display='';
+        break;
+      }
+      w.removeAttribute('data-cal-hidden');
+      shown++;
+    }
+    const left=hidden.length-shown;
+    if(more){
+      if(left>0)more.textContent=`+${left} עוד`;
+      else more.style.display='none';
+    }
+  });
 }
 
 // ═══════════════════════════════════════════════════════════
