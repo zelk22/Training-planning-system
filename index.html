@@ -30583,7 +30583,8 @@ function openNotesModal(date){
   if(adminFields)adminFields.style.display=isAdminView?'':'none';
   if(selfHint)selfHint.style.display=isAdminView?'none':'block';
   if(titleEl)titleEl.textContent=isAdminView?'📌 פתק על הלוח':'📌 הפתקים שלי ליום זה';
-  dateInput.disabled=!isAdminView;
+  // 2026-12-05, לפי בקשת לביא: גם מדריך/חונך בוחר תאריך לפתק (קודם השדה היה נעול על היום הנוכחי)
+  dateInput.disabled=false;
 
   if(isAdminView){
     _renderNotesList();
@@ -30606,21 +30607,55 @@ function _renderMyDayNotes(date){
   if(!notes.length){wrap.innerHTML='<div style="color:#aaa;font-size:13px;padding:6px 0;">אין פתקים ליום זה</div>';return;}
   wrap.innerHTML=notes.map(n=>{
     const mine=n.authorName===currentUserName;
-    const delBtn=mine?`<button onclick="deleteMyNote(${n.id})" style="background:none;border:none;color:#e74c3c;cursor:pointer;font-size:13px;padding:2px;">🗑️</button>`:'';
-    return`<div style="display:flex;align-items:start;gap:8px;background:${n.color||'#fef08a'};border-radius:8px;padding:8px 10px;margin-bottom:6px;">
+    const _idArg=_esc(JSON.stringify(n.id)), _dArg=_esc(JSON.stringify(n.date));
+    const delBtn=mine?`<button onclick='editMyNote(${_idArg},${_dArg})' title="עריכה" style="background:none;border:none;cursor:pointer;font-size:13px;padding:2px;">✏️</button><button onclick='deleteMyNote(${_idArg},${_dArg})' title="מחיקה" style="background:none;border:none;color:#e74c3c;cursor:pointer;font-size:13px;padding:2px;">🗑️</button>`:'';
+    const editingMark=(_editingNoteId!==null&&String(_editingNoteId)===String(n.id))?'outline:2px solid var(--primary);':'';
+    return`<div style="display:flex;align-items:start;gap:8px;background:${n.color||'#fef08a'};border-radius:8px;padding:8px 10px;margin-bottom:6px;${editingMark}">
       <div style="flex:1;font-size:13px;color:#333;">${_esc(n.text)}${mine?'<span style="font-size:10px;color:#888;margin-right:6px;">🔒 פרטי</span>':''}</div>
       ${delBtn}
     </div>`;
   }).join('');
 }
-function deleteMyNote(id){
-  const d=new Date((document.getElementById('noteDate').value||currentDate)+'T12:00:00');
+function deleteMyNote(id,noteDate){
+  const d=new Date((noteDate||document.getElementById('noteDate').value||currentDate)+'T12:00:00');
   const yr=d.getFullYear(), mo=d.getMonth();
-  window._pendingNoteDeletes.add(_notesMonthKey(yr,mo)+'/'+id); // #198
-  const notes=_loadNotes(yr,mo).filter(n=>!(n.id===id&&n.authorName===currentUserName));
-  _saveNotes(notes,yr,mo);
+  const all=_loadNotes(yr,mo);
+  const target=all.find(n=>String(n.id)===String(id)&&n.authorName===currentUserName);
+  if(!target)return;
+  if(!confirm('למחוק את הפתק?'))return;
+  window._pendingNoteDeletes.add(_notesMonthKey(yr,mo)+'/'+target.id); // #198
+  _saveNotes(all.filter(n=>n!==target),yr,mo);
+  // deleting the note that is currently open for editing — drop back to "new note" mode
+  if(_editingNoteId!==null&&String(_editingNoteId)===String(id)){
+    _resetNoteEditState();
+    document.getElementById('noteText').value='';
+    const t=document.getElementById('notesModalTitle'); if(t)t.textContent='📌 הפתקים שלי ליום זה';
+  }
   _renderMyDayNotes(document.getElementById('noteDate').value);
   renderCalendar();
+}
+// 2026-12-05, לפי בקשת לביא: מדריך/חונך יכול לבחור תאריך לפתק — הרשימה מתעדכנת לפי התאריך שנבחר.
+function _onNoteDateChange(){
+  if(currentRole==='admin')return; // admin list is per-month and doesn't depend on the field
+  const v=document.getElementById('noteDate').value;
+  if(v)_renderMyDayNotes(v);
+}
+// 2026-12-05, לפי בקשת לביא: עריכת פתק פרטי קיים ע"י המדריך (טקסט + תאריך, כולל מעבר חודש).
+// Uses the same in-place update path in saveNote() as the admin's editNote().
+function editMyNote(id,noteDate){
+  const d=new Date(noteDate+'T12:00:00');
+  const yr=d.getFullYear(), mo=d.getMonth();
+  const note=_loadNotes(yr,mo).find(n=>String(n.id)===String(id));
+  if(!note||note.authorName!==currentUserName){showToast('אפשר לערוך רק פתקים פרטיים שלך','warning');return;}
+  _editingNoteId=note.id; _editingNoteOrigYr=yr; _editingNoteOrigMo=mo;
+  document.getElementById('noteDate').value=note.date;
+  document.getElementById('noteText').value=note.text||'';
+  const titleEl=document.getElementById('notesModalTitle');
+  if(titleEl)titleEl.textContent='✏️ עריכת פתק';
+  const saveBtn=document.getElementById('noteSaveBtn');
+  if(saveBtn)saveBtn.textContent='💾 עדכן פתק';
+  _renderMyDayNotes(note.date);
+  setTimeout(()=>{const t=document.getElementById('noteText');if(t)t.focus();},50);
 }
 function closeNotesModal(){
   const el=document.getElementById('notesModal');
@@ -30682,9 +30717,11 @@ function saveNote(){
   if(_editingNoteId){
     const origYr=_editingNoteOrigYr, origMo=_editingNoteOrigMo;
     const origNotes=_loadNotes(origYr,origMo);
-    const idx=origNotes.findIndex(n=>n.id===_editingNoteId);
+    const idx=origNotes.findIndex(n=>String(n.id)===String(_editingNoteId));
     if(idx<0){showToast('הפתק לא נמצא לעדכון — אולי נמחק','error');_resetNoteEditState();return;}
-    const updated={...origNotes[idx],date,text,visibility,color};
+    if(!isAdminView&&origNotes[idx].authorName!==currentUserName){showToast('אפשר לערוך רק פתקים פרטיים שלך','warning');_resetNoteEditState();return;}
+    // instructor/mentor edits change only text+date — colour and the private 'self' visibility stay as they were
+    const updated=isAdminView?{...origNotes[idx],date,text,visibility,color}:{...origNotes[idx],date,text};
     if(specificMentors)updated.specificMentors=specificMentors; else delete updated.specificMentors;
     if(specificInstrs)updated.specificInstrs=specificInstrs; else delete updated.specificInstrs;
     const nd=new Date(date+'T12:00:00');
@@ -32756,7 +32793,7 @@ function _resetTraineeSummaryConfig() {
     </div>
     <div style="padding:0 24px 24px 24px;overflow-y:auto;min-height:0;">
     <label style="font-size:13px;font-weight:bold;color:#555;display:block;margin-bottom:4px;">📅 תאריך</label>
-    <input type="date" id="noteDate" style="width:100%;padding:8px 10px;border:1.5px solid #ddd;border-radius:8px;font-size:16px;margin-bottom:12px;box-sizing:border-box;direction:ltr;">
+    <input type="date" id="noteDate" onchange="_onNoteDateChange()" style="width:100%;padding:8px 10px;border:1.5px solid #ddd;border-radius:8px;font-size:16px;margin-bottom:12px;box-sizing:border-box;direction:ltr;">
     <label style="font-size:13px;font-weight:bold;color:#555;display:block;margin-bottom:4px;">📝 תוכן הפתק</label>
     <textarea id="noteText" rows="3" placeholder="כתוב תזכורת, אירוע, הערה..." style="width:100%;padding:8px 10px;border:1.5px solid #ddd;border-radius:8px;font-size:16px;resize:vertical;box-sizing:border-box;margin-bottom:12px;"></textarea>
     <div id="noteAdminOnlyFields">
