@@ -1,0 +1,134 @@
+/* ── FULL RESPONSIVE ─────────────────────────────── */
+
+/* Tablet */
+@media(max-width:900px){
+  body{padding:8px;}
+  .main-layout{grid-template-columns:1fr;}
+  .map-frame{height:320px;}
+  .tracks-flex{gap:60px;}
+  .track-column{width:65px;height:300px;}
+  .depot-area{right:6px;top:45px;gap:70px;}
+  .seg-h{width:62px;height:48px;font-size:11px;}
+  .pos-top{top:24px;}.pos-upper{top:110px;}.pos-lower{top:260px;}.pos-bottom{top:315px;}
+  .planner-toolbar{flex-wrap:wrap;}
+  .schedule-toolbar{flex-wrap:wrap;}
+  .sched-box{width:min(820px,98vw);}
+  .assign-box{width:min(600px,98vw);}
+}
+
+/* Mobile */
+@media(max-width:600px){
+  body{padding:6px;font-size:14px;}
+
+  /* Planner table */
+  .planner-table{min-width:100%;}
+  .planner-table th:nth-child(n+4),.planner-table td:nth-child(n+4){display:none;}
+
+  /* Log table */
+  .mgmt-table thead{display:none;}
+  .mgmt-table tr{display:block;border:1px solid #eee;border-radius:10px;margin-bottom:10px;padding:10px 12px;}
+  .mgmt-table td{display:flex;justify-content:space-between;align-items:center;border:none;padding:4px 0;font-size:13px;}
+  .mgmt-table td::before{content:attr(data-label);font-weight:700;color:#555;font-size:12px;}
+  body.dark-mode .mgmt-table td::before{color:#8ab4d8;}
+
+  /* KPI */
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:8px;}
+
+  /* Schedule calendar */
+  .cal-cell{min-height:52px;font-size:11px;}
+  .cal-entry{font-size:9px;padding:1px 3px;}
+  .cal-header{font-size:11px;padding:4px 2px;}
+  .schedule-toolbar{gap:6px;}
+  .schedule-toolbar h4{font-size:14px;width:100%;}
+  .schedule-toolbar button{font-size:11px;padding:6px 8px;}
+
+  /* Sched modal */
+  .sched-box{width:100vw!important;border-radius:16px 16px 0 0;margin:0!important;
+    position:fixed;bottom:0;left:0;right:0;}
+  .sched-overlay{align-items:flex-end!important;padding:0!important;}
+  .sched-assign-table th,.sched-assign-table td{font-size:11px;padding:4px 3px;}
+
+  /* Weekly modal */
+  .assign-box{width:100vw!important;border-radius:16px 16px 0 0;margin:0!important;
+    position:fixed;bottom:0;max-height:92vh;}
+  .assign-overlay{align-items:flex-end!important;padding:0!important;}
+
+  /* Day planner toolbar */
+  .planner-toolbar{gap:6px;}
+  .planner-toolbar h3{font-size:14px;width:100%;}
+  .planner-toolbar button{font-size:12px;padding:7px 10px;}
+  .date-nav input{font-size:13px;}
+
+  /* Next trip card */
+  .next-trip-card{padding:14px;}
+  .next-time{font-size:26px;}
+  .tgrid{grid-template-columns:repeat(2,1fr);}
+
+  /* Timeline */
+  .timeline-section{overflow-x:auto;}
+  .tracks-flex{gap:40px;}
+  .track-column{width:54px;height:260px;}
+  .seg-h{width:52px;height:42px;font-size:10px;}
+  .pos-top{top:18px;}.pos-upper{top:95px;}.pos-lower{top:225px;}.pos-bottom{top:272px;}
+
+  /* Settings */
+  .settings-box{width:100vw!important;border-radius:16px 16px 0 0;
+    position:fixed;bottom:0;max-height:92vh;overflow-y:auto;}
+
+  /* Login box */
+  .login-box{padding:28px 18px 22px;border-radius:18px;}
+  .login-logo{font-size:38px;}
+  .login-title{font-size:18px;}
+  .role-btn{padding:14px 6px;font-size:13px;}
+  .role-icon{font-size:24px;}
+
+  /* Weekly sched table */
+  .wsched-table{font-size:10px;}
+  .wsched-table th,.wsched-table td{padding:3px 2px;}
+
+  /* Bars */
+  .dash-bar-name{width:50px;min-width:50px;font-size:11px;}
+
+  /* Today card — enlarged for mobile legibility (Lavi feedback, Aug 2026) */
+  #todayTasksTitle{font-size:18px!important;}
+  #todayTasksDate{font-size:14px!important;}
+  .today-action-btn{font-size:14px!important;padding:6px 12px!important;}
+  .today-empty-msg{font-size:15px!important;padding:14px!important;}
+  .today-task-title{font-size:17px!important;}
+  .today-task-meta{font-size:14px!important;}
+  .today-task-badge{font-size:13px!important;}
+  .today-detail-label{font-size:13px!important;}
+  .today-detail-text{font-size:14px!important;}
+  .next-trip-card h3{font-size:16px!important;}
+  .next-route{font-size:14px!important;}
+  .sbtn{font-size:15px!important;padding:11px 16px!important;}
+  .no-trip-card{font-size:17px!important;}
+
+  /* Fix #90: topbar — scrollable in one row (like the tabs bar below it), replacing
+     the #84 wrap approach per Lavi's feedback: swipe sideways instead of wrapping. */
+  .v100-topbar{height:52px;flex-wrap:nowrap;padding:0 10px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .v100-topbar::-webkit-scrollbar{display:none;}
+  .v100-topbar-brand{flex-shrink:0;}
+  .v100-topbar-actions{flex-wrap:nowrap;flex-shrink:0;}
+
+  /* Fix #85: schedule tab header row — table cells don't wrap like flex, so stack them */
+  table.sched-header-row,table.sched-header-row tr,table.sched-header-row td{display:block;width:100%;text-align:center!important;white-space:normal!important;}
+  table.sched-header-row td{margin-bottom:6px;padding:0!important;}
+
+  /* Fix #91: admin daily-plan — name/hours/task on line 1, note full-width on line 2 */
+  .daily-plan-header{display:none;}
+  .daily-plan-entry{grid-template-columns:auto auto 1fr;grid-template-areas:"name hours task" "note note note";row-gap:5px;padding:8px 10px;}
+  .dp-name{grid-area:name;}
+  .dp-hours{grid-area:hours;font-size:11px;}
+  .dp-task{grid-area:task;text-align:left;white-space:normal;}
+  .dp-note{grid-area:note;}
+}.login-input:focus{outline:none;border-color:#2980b9;}
+
+.login-btn{width:100%;padding:13px;background:#2980b9;color:white;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;margin:0;}
+
+.login-btn:hover{background:#1a6fa8;}
+
+.login-err{color:#c0392b;font-size:13px;margin-top:8px;min-height:18px;}
+
+.login-back{background:none;border:none;color:#999;font-size:12px;cursor:pointer;margin-top:8px;width:auto;padding:4px;display:block;}
+
