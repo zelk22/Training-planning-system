@@ -1049,7 +1049,17 @@ window.TraineeSystem = {
         // ל-"auth != null". לא await חוסם: initFirebase() נקרא סינכרונית מ-8 מקומות
         // שממשיכים מיד לקרוא/לכתוב ל-refs; ה-SDK מסדר את הודעת ה-auth על גבי אותו
         // חיבור לפני בקשות ה-DB הבאות, כמקובל בדפוס הזה.
-        _tApp.auth().signInAnonymously().catch(e => console.error('Anonymous auth failed (trainee app):', e));
+        // #291: שומרים את ההבטחה כדי שטעינת הנתונים (loadSettings/loadCourses) תחכה לה —
+        // בטעינה ראשונה בדפדפן נקי הקריאות יצאו לפני שה-auth הושלם → permission_denied.
+        this._authReady = _tApp.auth().signInAnonymously().catch(e => console.error('Anonymous auth failed (trainee app):', e));
+    },
+
+    // #291: ממתין להתחברות האנונימית של אפליקציית 'trainee' (עד timeoutMs), לא זורק לעולם.
+    async _waitAuth(timeoutMs) {
+        try {
+            if (!this._authReady) return;
+            await Promise.race([this._authReady, new Promise(r => setTimeout(r, timeoutMs || 8000))]);
+        } catch(e) {}
     },
 
     bindEvents() {
@@ -3673,8 +3683,10 @@ window.TraineeSystem = {
         }
 
         // Firebase first
+        let fbReadFailed = false; // #291: אם הקריאה נכשלה — לא כותבים ברירות מחדל ל-Firebase
         if (this.settingsRef) {
             try {
+                await this._waitAuth(8000); // #291
                 const snap = await this.settingsRef.once('value');
                 if (snap.exists()) {
                     this.settings = {...defaults, ...snap.val()};
@@ -3692,7 +3704,7 @@ window.TraineeSystem = {
                     });
                     loaded = true;
                 }
-            } catch(e) { console.warn('TraineeSettings Firebase load:', e); }
+            } catch(e) { fbReadFailed = true; console.warn('TraineeSettings Firebase load:', e); }
         }
 
         // localStorage fallback
@@ -3725,7 +3737,7 @@ window.TraineeSystem = {
             try {
                 if (typeof _isDemoMode === 'function' && _isDemoMode()) {
                     localStorage.setItem('trainee_settings', JSON.stringify(this.settings));
-                } else if (this.settingsRef) {
+                } else if (this.settingsRef && !fbReadFailed) { // #291: רק אם ההגדרות נקראו באמת
                     await this.settingsRef.child('alertThresholds').set(this.settings.alertThresholds);
                     localStorage.setItem('trainee_settings', JSON.stringify(this.settings));
                 }
@@ -5174,6 +5186,7 @@ window.TraineeSystem = {
         // Try Firebase first (unless demo)
         if (this.coursesRef && !isDemoMode) {
             try {
+                await this._waitAuth(8000); // #291
                 const snap = await this.coursesRef.once('value');
                 // #268: אילו קורסים קיימים בפועל ב-Firebase — _saveCourses כותב עץ מלא
                 // רק לקורס חדש, ומטא-דאטה בלבד לקורס קיים. undefined = לא נקרא מ-Firebase.
