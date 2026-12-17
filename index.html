@@ -16,19 +16,19 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 219</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 221</title>
 
-<link rel="stylesheet" href="css/base.css?v=283">
-<link rel="stylesheet" href="css/planner-trips.css?v=283">
-<link rel="stylesheet" href="css/responsive.css?v=283">
-<link rel="stylesheet" href="css/views.css?v=283">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=283">
+<link rel="stylesheet" href="css/base.css?v=285">
+<link rel="stylesheet" href="css/planner-trips.css?v=285">
+<link rel="stylesheet" href="css/responsive.css?v=285">
+<link rel="stylesheet" href="css/views.css?v=285">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=285">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/boot.js?v=283"></script>
+<script src="js/core/boot.js?v=285"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -950,7 +950,37 @@
 
   <!-- ── NAV TABS (admin only) ─────────────────────── -->
   <div class="v100-nav-wrapper" id="v100AdminNav" style="display:none;">
-    <nav class="v100-nav">
+    <!-- 4 מימדים (שלב 3, 2026-12-17): שכבה דקה מעל v100NavTo. כל כפתור קורא ל-v100NavDim / v100NavTo עם מפתח פנימי. -->
+    <nav class="v100-nav v100-dim-nav" id="v100DimNav">
+      <button class="v100-dim-tab" onclick="v100NavDim('staff')" id="navDimStaff">
+        <span class="v100-tab-icon">👥</span><span class="v100-tab-label">סגל</span>
+      </button>
+      <button class="v100-dim-tab" onclick="v100NavDim('infra')" id="navDimInfra">
+        <span class="v100-tab-icon">🚇</span><span class="v100-tab-label">תשתית</span>
+      </button>
+      <button class="v100-dim-tab" onclick="v100NavDim('trainees')" id="navDimTrainees">
+        <span class="v100-tab-icon">🎓</span><span class="v100-tab-label">חניכים</span>
+      </button>
+      <button class="v100-dim-tab" onclick="v100NavDim('plan')" id="navDimPlan">
+        <span class="v100-tab-icon">📊</span><span class="v100-tab-label">תוכנית</span>
+      </button>
+      <button class="v100-dim-tab v100-dim-settings" onclick="v100NavTo('settings')" id="navDimSettings" title="הגדרות">
+        <span class="v100-tab-icon">⚙️</span><span class="v100-tab-label">הגדרות</span>
+      </button>
+    </nav>
+    <div class="v100-sub-nav" id="v100SubNav" style="display:none;">
+      <div class="v100-sub-group" data-dim="staff">
+        <button class="v100-sub-tab" onclick="v100NavTo('staffDay')" id="navSubStaffDay">יומי</button>
+        <button class="v100-sub-tab" onclick="v100NavTo('sched')" id="navSubSched">שבוע / חודש</button>
+      </div>
+      <div class="v100-sub-group" data-dim="plan">
+        <button class="v100-sub-tab" onclick="v100NavTo('dash')" id="navSubDash">דשבורד חודשי</button>
+        <button class="v100-sub-tab" onclick="v100NavTo('reports')" id="navSubReports">דוחות</button>
+        <button class="v100-sub-tab" onclick="v100NavTo('audit')" id="navSubAudit">יומן פעולות</button>
+      </div>
+    </div>
+    <!-- הסרגל הישן: נשאר ב-DOM (closeSettings, v100NavTo, openSettings נשענים על navTab*), מוסתר. -->
+    <nav class="v100-nav" id="v100LegacyNav" style="display:none;">
       <button class="v100-nav-tab v100-nav-active" onclick="v100NavTo('planner')" id="navTabPlanner">
         <span class="v100-tab-icon">📅</span><span class="v100-tab-label">תכנון יומי</span>
       </button>
@@ -2385,33 +2415,33 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=283"></script>
+<script src="js/modules/trainees/trainee-system.js?v=285"></script>
 
-<script src="js/core/helpers.js?v=283"></script>
-<script src="js/core/utils-auth.js?v=283"></script>
-<script src="js/modules/messages/messages.js?v=283"></script>
-<script src="js/shared/tracks.js?v=283"></script>
-<script src="js/core/nav.js?v=283"></script>
-<script src="js/core/data.js?v=283"></script>
-<script src="js/modules/trips/ui-renders.js?v=283"></script>
-<script src="js/modules/settings/settings.js?v=283"></script>
-<script src="js/modules/schedule/shifts-core.js?v=283"></script>
-<script src="js/modules/schedule/schedule.js?v=283"></script>
-<script src="js/modules/settings/reset.js?v=283"></script>
-<script src="js/modules/trips/auto-generate.js?v=283"></script>
-<script src="js/modules/schedule/shift-management.js?v=283"></script>
-<script src="js/modules/trips/trip-edit.js?v=283"></script>
-<script src="js/core/preview-and-weekly.js?v=283"></script>
-<script src="js/modules/guide/guide.js?v=283"></script>
-<script src="js/modules/schedule/approval.js?v=283"></script>
-<script src="js/modules/reports/dashboard.js?v=283"></script>
-<script src="js/modules/reports/unified-report.js?v=283"></script>
-<script src="js/modules/reports/task-reports.js?v=283"></script>
-<script src="js/modules/demo/demo.js?v=283"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=283"></script>
-<script src="js/modules/notes/notes.js?v=283"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=283"></script>
-<script src="js/modules/trainees/summary.js?v=283"></script>
+<script src="js/core/helpers.js?v=285"></script>
+<script src="js/core/utils-auth.js?v=285"></script>
+<script src="js/modules/messages/messages.js?v=285"></script>
+<script src="js/shared/tracks.js?v=285"></script>
+<script src="js/core/nav.js?v=285"></script>
+<script src="js/core/data.js?v=285"></script>
+<script src="js/modules/trips/ui-renders.js?v=285"></script>
+<script src="js/modules/settings/settings.js?v=285"></script>
+<script src="js/modules/schedule/shifts-core.js?v=285"></script>
+<script src="js/modules/schedule/schedule.js?v=285"></script>
+<script src="js/modules/settings/reset.js?v=285"></script>
+<script src="js/modules/trips/auto-generate.js?v=285"></script>
+<script src="js/modules/schedule/shift-management.js?v=285"></script>
+<script src="js/modules/trips/trip-edit.js?v=285"></script>
+<script src="js/core/preview-and-weekly.js?v=285"></script>
+<script src="js/modules/guide/guide.js?v=285"></script>
+<script src="js/modules/schedule/approval.js?v=285"></script>
+<script src="js/modules/reports/dashboard.js?v=285"></script>
+<script src="js/modules/reports/unified-report.js?v=285"></script>
+<script src="js/modules/reports/task-reports.js?v=285"></script>
+<script src="js/modules/demo/demo.js?v=285"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=285"></script>
+<script src="js/modules/notes/notes.js?v=285"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=285"></script>
+<script src="js/modules/trainees/summary.js?v=285"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
