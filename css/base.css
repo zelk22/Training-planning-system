@@ -146,47 +146,6 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);margin:0 auto
 .v100-tab-icon{font-size:14px;line-height:1;}
 .v100-tab-label{line-height:1;}
 
-/* ── 4 מימדים (שלב 3): סרגל מימדים + שורת תתי-טאבים ──
-   מחלקה נפרדת מ-.v100-nav-tab בכוונה: v100NavTo/closeSettings מנקים את .v100-nav-tab,
-   וסימון המימד נקבע רק ב-_v100SyncNavHighlight (נקראת מ-_refreshTabVisibility). */
-.v100-dim-tab{
-  display:flex;align-items:center;gap:7px;
-  padding:11px 18px 10px;
-  font-size:14px;font-weight:500;
-  color:#5a6e84;
-  background:transparent;border:none;
-  border-bottom:2px solid transparent;
-  cursor:pointer;white-space:nowrap;
-  transition:color .15s, border-color .15s, background .15s;
-  margin-bottom:-1px;
-  border-radius:6px 6px 0 0;
-  justify-content:center;
-}
-.v100-dim-tab:hover{color:#1a2332;background:rgba(26,35,50,0.05);}
-.v100-dim-tab.v100-dim-active{color:#1a5276;border-bottom-color:#2980b9;background:white;font-weight:600;}
-.v100-dim-settings{font-size:13px;width:auto;flex:0 0 auto;margin-inline-start:12px;}
-.v100-sub-nav{display:flex;gap:6px;padding:8px 14px 10px;background:white;border-top:1px solid #e6ecf3;overflow-x:auto;scrollbar-width:none;}
-.v100-sub-nav::-webkit-scrollbar{display:none;}
-.v100-sub-group{display:none;gap:6px;}
-.v100-sub-group.v100-sub-show{display:flex;}
-.v100-sub-tab{
-  width:auto;padding:6px 14px;border-radius:16px;
-  border:1px solid #d5dfeb;background:#f4f7fb;color:#4a5e74;
-  font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;
-}
-.v100-sub-tab:hover{background:#eaf1f8;color:#1a2332;}
-.v100-sub-tab.v100-sub-active{background:#1a5276;border-color:#1a5276;color:white;font-weight:600;}
-body.dark-mode .v100-dim-tab{color:#8a9cb0;}
-body.dark-mode .v100-dim-tab:hover{color:#c8d8e8;background:rgba(255,255,255,0.04);}
-body.dark-mode .v100-dim-tab.v100-dim-active{color:#5ba8d4;background:#243447;border-bottom-color:#2980b9;}
-body.dark-mode .v100-sub-nav{background:#1a2130;border-color:#2d3a50;}
-body.dark-mode .v100-sub-tab{background:#243042;border-color:#34445c;color:#a9b8c9;}
-body.dark-mode .v100-sub-tab.v100-sub-active{background:#2980b9;border-color:#2980b9;color:white;}
-@media (max-width:600px){
-  .v100-dim-tab{padding:10px 12px 9px;gap:5px;}
-  .v100-dim-settings .v100-tab-label{display:none;}
-}
-
 /* ── Instructor/mentor nav — slightly more prominent card style ── */
 #v100InstrNav{
   background:white;border:1px solid #dde4ee;border-radius:12px;

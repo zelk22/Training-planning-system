@@ -626,13 +626,10 @@ function closeSettings(){
 
   // Restore highlight of the actual active tab
   document.querySelectorAll('.v100-nav-tab').forEach(b=>b.classList.remove('v100-nav-active'));
-  // שלב 3 (4 מימדים): המפתחות החדשים ממופים לכפתורי הסרגל הישן (מוסתר); הישנים נשארו כגיבוי
-  const tabIdMap={planner:'navTabPlanner',trips:'navTabTrips',staffDay:'navTabPlanner',infra:'navTabTrips',sched:'navTabSched',dash:'navTabDash',audit:'navTabDash',trainees:'navTabTrainees',reports:'navTabReports',settings:'navTabSettings'};
-  const activeTab = typeof _v100ActiveTab !== 'undefined' ? _v100ActiveTab : 'staffDay';
+  const tabIdMap={planner:'navTabPlanner',trips:'navTabTrips',sched:'navTabSched',dash:'navTabDash',trainees:'navTabTrainees',reports:'navTabReports',settings:'navTabSettings'};
+  const activeTab = typeof _v100ActiveTab !== 'undefined' ? _v100ActiveTab : 'planner';
   const activeBtn=document.getElementById(tabIdMap[activeTab]);
   if(activeBtn)activeBtn.classList.add('v100-nav-active');
-  // סימון סרגל המימדים החדש
-  try{ if(typeof _v100SyncNavHighlight==='function') _v100SyncNavHighlight(); }catch(e){}
 }
 
 // renderSettingsMentorCourses — moved to TraineeSystem._renderMentorCoursesPanel

@@ -189,7 +189,7 @@ function enterApp(role,name){
     // Establish default planner tab and SPA visibility after DOM nodes are restored
     setTimeout(()=>{
       try {
-        v100NavTo('staffDay'); // שלב 3: ברירת מחדל סגל > יומי (היה 'planner' — אותו מקטע)
+        v100NavTo('planner');
       } catch(e) {}
     }, 100);
 
@@ -326,56 +326,7 @@ function doLogout(){
 }
 
 // ── V100 NAV TAB ROUTING ─────────────────────────────────
-// שלב 3 (2026-12-17): 4 מימדים כשכבה דקה מעל v100NavTo.
-// המנוע נשאר: מפתח פנימי אחד (_v100ActiveTab) ו-_refreshTabVisibility שמציגה/מסתירה לפי id.
-// מפתחות פנימיים: staffDay, sched (סגל) | infra (תשתית) | trainees (חניכים) | dash, reports, audit (תוכנית) | settings.
-// הישנים 'planner' ו-'trips' עדיין מתקבלים (כינויים), כדי שקריאה ישנה לא תישבר.
-let _v100ActiveTab = 'staffDay';
-
-const _V100_TAB_ALIASES = { planner: 'staffDay', trips: 'infra' };
-const _V100_TAB_DIM = {
-  staffDay: 'staff', sched: 'staff',
-  infra: 'infra',
-  trainees: 'trainees',
-  dash: 'plan', reports: 'plan', audit: 'plan',
-  settings: null
-};
-const _V100_DIM_DEFAULT_TAB = { staff: 'staffDay', infra: 'infra', trainees: 'trainees', plan: 'dash' };
-const _v100DimLastTab = { staff: 'staffDay', plan: 'dash' };
-
-function _v100NormTab(tab) {
-  return _V100_TAB_ALIASES[tab] || tab;
-}
-
-// סימון המימד ותת-הטאב הפעילים. נקראת מתוך _refreshTabVisibility, כך שגם מסלולים
-// שלא עוברים דרך v100NavTo (חזרה מתצוגה מקדימה, preview-and-weekly.js) מסמנים נכון.
-function _v100SyncNavHighlight() {
-  const tab = _v100NormTab((typeof _v100ActiveTab !== 'undefined') ? _v100ActiveTab : 'staffDay');
-  const dim = _V100_TAB_DIM[tab];
-  const dimBtn = { staff: 'navDimStaff', infra: 'navDimInfra', trainees: 'navDimTrainees', plan: 'navDimPlan' };
-  Object.keys(dimBtn).forEach(d => {
-    const b = document.getElementById(dimBtn[d]);
-    if (b) b.classList.toggle('v100-dim-active', d === dim);
-  });
-  const sBtn = document.getElementById('navDimSettings');
-  if (sBtn) sBtn.classList.toggle('v100-dim-active', tab === 'settings');
-
-  const subBtn = { staffDay: 'navSubStaffDay', sched: 'navSubSched', dash: 'navSubDash', reports: 'navSubReports', audit: 'navSubAudit' };
-  Object.keys(subBtn).forEach(k => {
-    const b = document.getElementById(subBtn[k]);
-    if (b) b.classList.toggle('v100-sub-active', k === tab);
-  });
-  const subNav = document.getElementById('v100SubNav');
-  let anyGroup = false;
-  if (subNav) {
-    subNav.querySelectorAll('.v100-sub-group').forEach(g => {
-      const show = g.getAttribute('data-dim') === dim;
-      g.classList.toggle('v100-sub-show', show);
-      if (show) anyGroup = true;
-    });
-    subNav.style.display = anyGroup ? '' : 'none';
-  }
-}
+let _v100ActiveTab = 'planner';
 
 function _refreshTabVisibility() {
   const dashboard = document.getElementById('dashboardSection');
@@ -393,27 +344,33 @@ function _refreshTabVisibility() {
   const reportsSec = document.getElementById('reportsSection');
   const mv = document.getElementById('managerView');
 
-  const activeTab = _v100NormTab((typeof _v100ActiveTab !== 'undefined') ? _v100ActiveTab : 'staffDay');
+  const activeTab = (typeof _v100ActiveTab !== 'undefined') ? _v100ActiveTab : 'planner';
 
-  // --- סגל > יומי: הדשבורד היומי (היה בתכנון יומי) ---
+  // --- planner: Daily Dashboard, Day Planner details, Gantt Timeline ---
   if (dashboard) {
-    dashboard.style.display = (activeTab === 'staffDay') ? '' : 'none';
+    dashboard.style.display = (activeTab === 'planner') ? '' : 'none';
   }
-
-  // --- תשתית: תכנון יום הדרכה, ציר זמן, יומן נסיעות, הוספת נסיעה ידנית ---
   if (dayPlanner) {
-    dayPlanner.style.display = (activeTab === 'infra') ? '' : 'none';
+    dayPlanner.style.display = (activeTab === 'planner') ? '' : 'none';
   }
   if (timeline) {
-    timeline.style.display = (activeTab === 'infra') ? '' : 'none';
+    timeline.style.display = (activeTab === 'planner') ? '' : 'none';
   }
+  if (approvalPanel && activeTab !== 'planner') {
+    // Fix: panel belongs only to the planner tab — force-close if user
+    // navigates away instead of leaking display:block into other tabs.
+    approvalPanel.style.display = 'none';
+    _approvalPanelOpen = false;
+  }
+
+  // --- trips: Trip Log, Manual Section (Add Trip) ---
   if (tripLog) {
-    tripLog.style.display = (activeTab === 'infra') ? '' : 'none';
+    tripLog.style.display = (activeTab === 'trips') ? '' : 'none';
   }
   if (manual) {
     const containsManual = mv && mv.contains(manual);
     if (containsManual) {
-      if (activeTab === 'infra') {
+      if (activeTab === 'trips') {
         manual.style.display = '';
         // Do NOT auto-open — user opens manually by clicking
       } else {
@@ -424,12 +381,7 @@ function _refreshTabVisibility() {
     }
   }
 
-  // --- סגל > שבוע/חודש: לוח השיבוצים, התראות כיסוי; פאנל אישור שיבוצים שייך לכאן ---
-  if (approvalPanel && activeTab !== 'sched') {
-    // הכפתור "אישור שיבוצים" יושב בלוח השיבוצים — הפאנל נסגר כשיוצאים ממנו
-    approvalPanel.style.display = 'none';
-    _approvalPanelOpen = false;
-  }
+  // --- sched: Calendar grid, Coverage Alerts ---
   if (schedule) {
     schedule.style.display = (activeTab === 'sched') ? '' : 'none';
   }
@@ -446,15 +398,15 @@ function _refreshTabVisibility() {
     }
   }
 
-  // --- תוכנית > דשבורד חודשי / יומן פעולות (פוצלו מ-'dash') ---
+  // --- dash: Monthly Dashboard Panel, Audit Log Panel ---
   if (monthlyDash) {
     monthlyDash.style.display = (activeTab === 'dash') ? '' : 'none';
   }
   if (auditLog) {
-    auditLog.style.display = (activeTab === 'audit') ? '' : 'none';
+    auditLog.style.display = (activeTab === 'dash') ? '' : 'none';
   }
 
-  // --- תוכנית > דוחות ---
+  // --- reports ---
   if (reportsSec) {
     reportsSec.style.display = (activeTab === 'reports') ? '' : 'none';
   }
@@ -464,7 +416,7 @@ function _refreshTabVisibility() {
     settingsSec.style.display = (activeTab === 'settings') ? '' : 'none';
   }
 
-  // --- חניכים ---
+  // --- trainees: Trainee Section ---
   if (trainee) {
     const containsTrainee = mv && mv.contains(trainee);
     if (containsTrainee) {
@@ -478,18 +430,9 @@ function _refreshTabVisibility() {
       trainee.style.display = '';
     }
   }
-
-  try { _v100SyncNavHighlight(); } catch (e) {}
-}
-
-// מעבר למימד: חוזר לתת-הטאב האחרון שנבחר בו (ברירת מחדל: סגל > יומי, תוכנית > דשבורד חודשי)
-function v100NavDim(dim) {
-  const tab = _v100DimLastTab[dim] || _V100_DIM_DEFAULT_TAB[dim];
-  if (tab) v100NavTo(tab);
 }
 
 function v100NavTo(tab){
-  tab = _v100NormTab(tab);
   if(tab === 'settings'){
     _v100ActiveTab = 'settings';
     document.querySelectorAll('.v100-nav-tab').forEach(b=>b.classList.remove('v100-nav-active'));
@@ -504,25 +447,22 @@ function v100NavTo(tab){
   }
 
   _v100ActiveTab = tab;
-  const _dim = _V100_TAB_DIM[tab];
-  if (_dim && Object.prototype.hasOwnProperty.call(_v100DimLastTab, _dim)) _v100DimLastTab[_dim] = tab;
 
-  // סימון בסרגל הישן (מוסתר) — נשאר כדי ש-closeSettings וקוד ישן ימשיכו לעבוד
+  // Update active tab highlight
   document.querySelectorAll('.v100-nav-tab').forEach(b=>b.classList.remove('v100-nav-active'));
-  const tabIdMap={staffDay:'navTabPlanner',infra:'navTabTrips',sched:'navTabSched',dash:'navTabDash',audit:'navTabDash',trainees:'navTabTrainees',reports:'navTabReports'};
+  const tabIdMap={planner:'navTabPlanner',trips:'navTabTrips',sched:'navTabSched',dash:'navTabDash',trainees:'navTabTrainees',reports:'navTabReports'};
   const activeBtn=document.getElementById(tabIdMap[tab]);
   if(activeBtn)activeBtn.classList.add('v100-nav-active');
 
-  // Enforce SPA display states (כולל סימון המימד ותת-הטאב)
+  // Enforce SPA display states
   _refreshTabVisibility();
 
   // Scroll to active section
   const activeSectionIdMap = {
-    staffDay: 'dashboardSection',
-    infra: 'manualSection',
+    planner: 'dashboardSection',
+    trips: 'manualSection',
     sched: 'scheduleSection',
     dash: 'monthlyDashPanel',
-    audit: 'auditLogPanel',
     trainees: 'traineeSection'
   };
   const activeSectionId = activeSectionIdMap[tab];
@@ -536,7 +476,7 @@ function v100NavTo(tab){
   }
 
   const actions={
-    staffDay: ()=>{
+    planner: ()=>{
       setTimeout(()=>{ try{renderDailyScheduleSummary();}catch(e){} },100);
     },
     reports: ()=>{
@@ -545,7 +485,7 @@ function v100NavTo(tab){
         try{loadMonthlyDash();}catch(e){}
       }
     },
-    infra: ()=>{
+    trips: ()=>{
       setTimeout(()=>{ try{renderLog();}catch(e){} },100);
     },
     dash: ()=>{
@@ -554,10 +494,6 @@ function v100NavTo(tab){
         try{toggleMonthlyDash();}catch(e){}
       }
       setTimeout(()=>{ try{loadMonthlyDash();}catch(e){} },150);
-    },
-    audit: ()=>{
-      // היה גלוי יחד עם הדשבורד החודשי; renderAuditLog רץ קודם רק מ-toggleAuditLog / עדכון לוג
-      try{renderAuditLog();}catch(e){}
     },
     trainees: ()=>{
       try{_initTraineeIfNeeded();}catch(e){}
