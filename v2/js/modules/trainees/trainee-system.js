@@ -103,9 +103,16 @@ window.TraineeSystem = {
         const container = document.getElementById(containerId);
         if (!container) return;
         this.container = container;
+        // #293: init חוזר (יציאה ממצב דמו וכו') — מסירים עותקים שהועברו קודם לשורת הטאבים,
+        // כדי שלא יישארו מזהים כפולים.
+        ['ts-course-selector-wrap', 'ts-settings-btn'].forEach(id => {
+            const old = document.getElementById(id);
+            if (old && !container.contains(old)) old.remove();
+        });
         container.innerHTML = this.getHTML();
         this.initFirebase();
         this.bindEvents();
+        try { if (typeof _syncTraineeTopControls === 'function') _syncTraineeTopControls(); } catch(e) {}
         this.buildRoadmap();
         this.buildCourseTicks();
         this.$('main-view').classList.add('active-view');
@@ -133,8 +140,14 @@ window.TraineeSystem = {
         this._initLessonContent();
     },
 
+    // #293: בורר הקורס וכפתור ההגדרות מועברים בזמן ריצה לשורת הטאבים (מחוץ למכל) —
+    // רק עבורם יש חיפוש גם בכל הדף.
+    _TOP_CTRL_IDS: { 'ts-course-select': 1, 'ts-course-selector-wrap': 1, 'ts-settings-btn': 1 },
     $(id) {
-        return this.container ? this.container.querySelector('#' + id) : null;
+        if (!this.container) return null;
+        const el = this.container.querySelector('#' + id);
+        if (el || !this._TOP_CTRL_IDS[id]) return el;
+        return document.getElementById(id);
     },
 
     getHTML() {
@@ -187,6 +200,12 @@ window.TraineeSystem = {
     body.dark-mode .trainee-module .ts-icon-btn.tsib-purple { background:#26215c; border-color:#534ab7; color:#cecbf6; }
     body.dark-mode .trainee-module .ts-icon-btn.tsib-teal { background:#04342c; border-color:#0f6e56; color:#9fe1cb; }
     @media (max-width:600px) { .trainee-module .ts-icon-btn .tsib-lbl { display:none; } .trainee-module .ts-icon-btn { padding:0 9px; } }
+    /* #293: כפתור ההגדרות יושב בשורת הטאבים (מחוץ ל-.trainee-module) — אותו עיצוב בדיוק */
+    #trainee-subtab-controls .ts-icon-btn { height:34px; padding:0 12px; border:1px solid #b4b2a9; border-radius:8px; background:#f1efe8; color:#444441; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:6px; flex-shrink:0; white-space:nowrap; width:auto; margin:0; transition:background .15s, border-color .15s; }
+    #trainee-subtab-controls .ts-icon-btn .tsib-ic { font-size:15px; line-height:1; }
+    #trainee-subtab-controls .ts-icon-btn:hover { background:#e6e3d8; border-color:#888780; }
+    body.dark-mode #trainee-subtab-controls .ts-icon-btn { background:#2c2c2a; border-color:#5f5e5a; color:#d3d1c7; }
+    @media (max-width:600px) { #trainee-subtab-controls .ts-icon-btn .tsib-lbl { display:none; } #trainee-subtab-controls .ts-icon-btn { padding:0 9px; } }
 
     .trainee-module .panel { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 15px; padding: 20px; margin-bottom: 25px; }
     .trainee-module .panel h4 { margin: 0 0 14px 0; color: var(--rail-dark); }
@@ -467,7 +486,7 @@ window.TraineeSystem = {
                   <option value="">טוען...</option>
                 </select>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-inline-start:auto;">
                 <button id="ts-add-trainee-btn" class="btn btn-blue" data-action="toggle-panel" data-panel="add-panel" style="width:auto;padding:8px 16px;font-size:13px;">+ חניך חדש</button>
                 <span style="width:1px;height:22px;background:#e0e4ea;margin:0 4px;"></span>
                 <button class="ts-icon-btn tsib-purple" data-action="show-reports" title="דוחות"><span class="tsib-ic">📊</span><span class="tsib-lbl">דוחות</span></button>
@@ -1092,6 +1111,16 @@ window.TraineeSystem = {
             if (action === 'save-lesson')  this.saveLesson();
             if (action === 'save-lesson-content') this.saveLessonContent();
         });
+
+        // #293: כפתור ההגדרות יושב (למנהל) בשורת הטאבים, מחוץ למכל — האזנה ישירה לשם.
+        const slot = document.getElementById('trainee-subtab-controls');
+        if (slot && slot.dataset.eventsBound !== '1') {
+            slot.dataset.eventsBound = '1';
+            slot.addEventListener('click', (e) => {
+                const el = e.target.closest('[data-action="open-ts-settings"]');
+                if (el && slot.contains(el)) this.openSettings();
+            });
+        }
 
         // Lesson content: highlight type switch (sitadis / orbus / chinuch)
         c.addEventListener('click', (e) => {
@@ -2402,6 +2431,7 @@ window.TraineeSystem = {
 
     openTrainee(id) {
         this.currentId = id;
+        try { if (typeof _syncTraineeTopControls === 'function') _syncTraineeTopControls(); } catch(e) {} // #293
         this.updateInMissionSelect();
         // 2026-09-16, לפי בקשת לביא (#243): "סוג משימה" בטופס "דיווח משוב יומי"
         // בתיק קופץ אוטומטית לשלב הנוכחי של החניך שנפתח (test50/testOrbus) —
@@ -2453,6 +2483,7 @@ window.TraineeSystem = {
 
     showMainView() {
         this.currentId = null;
+        try { if (typeof _syncTraineeTopControls === 'function') _syncTraineeTopControls(); } catch(e) {} // #293
         this.$('detail-view').classList.remove('active-view');
         this.$('main-view').classList.add('active-view');
         this.renderList();
