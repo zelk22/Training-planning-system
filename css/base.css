@@ -198,6 +198,10 @@ body.dark-mode .v100-sub-tab.v100-sub-active{background:#2980b9;border-color:#29
 #v100InstrNav .v100-nav-tab.v100-nav-active{
   background:#eaf3fc;color:#1a5276;box-shadow:inset 0 0 0 1px #cfe3f5;
 }
+/* 4 מימדים למדריך/חונך (שלב 1, 2026-12-18): אותן מחלקות כמו סרגל המנהל (.v100-dim-tab / .v100-sub-*),
+   כאן רק התאמה לכרטיס העגול של #v100InstrNav. הסרגל הישן (#v100InstrLegacyNav) מוסתר. */
+#v100InstrNav .v100-dim-nav{padding:0 8px;}
+#v100InstrNav .v100-sub-nav{border-radius:0 0 12px 12px;}
 body.dark-mode #v100InstrNav{background:#1e2535;border-color:#2d3a50;}
 body.dark-mode #v100InstrNav .v100-nav-tab.v100-nav-active{
   background:#243447;color:#5ba8d4;box-shadow:inset 0 0 0 1px #2d4a68;
