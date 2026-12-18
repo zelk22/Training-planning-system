@@ -259,10 +259,44 @@ window._traineeInitialized = false;
 // היא מקור-האמת היחיד לתצוגה הנוכחית — נקראת גם מסוף _renderTraineeSummaryPanel()
 // (שמופעלת מ-15+ מקומות ברחבי הקוד) כדי שרינדור-רקע לא "יקפוץ" ויעקוף בחירת-
 // תצוגה נוכחית של המשתמש.
+// #293, לפי בקשת לביא: בורר הקורס וכפתור ההגדרות של החניכים יושבים בשורת הטאבים
+// (דשבורד/תיקים) כי הם משרתים את שני התתי-טאבים. אותם מזהים ואותם אלמנטים —
+// רק מועברים בזמן ריצה (הם נבנים בתוך traineeSystemContainer, ור' TraineeSystem.$
+// שמחפש אותם גם מחוץ למכל). מדריך/מנהל: בשורת הטאבים. חונך (אין לו שורת טאבים):
+// נשארים במקומם המקורי בראש "תיקים". כשתיק חניך פתוח — מוסתרים (כמו כשהיו ברשימה).
+function _syncTraineeTopControls() {
+  var slot = document.getElementById('trainee-subtab-controls');
+  var cont = document.getElementById('traineeSystemContainer');
+  if (!slot || !cont) return;
+  var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
+  var wrap = document.getElementById('ts-course-selector-wrap');
+  var sbtn = document.getElementById('ts-settings-btn');
+  [['course', wrap], ['settings', sbtn]].forEach(function(pair) {
+    var key = pair[0], el = pair[1];
+    if (!el) return;
+    if (isStaff) {
+      if (el.parentNode === slot) return;
+      if (!cont.querySelector('[data-ts-home="' + key + '"]')) {
+        var mk = document.createElement('span');
+        mk.setAttribute('data-ts-home', key);
+        mk.style.display = 'none';
+        el.parentNode.insertBefore(mk, el);
+      }
+      slot.appendChild(el);
+    } else if (el.parentNode === slot) {
+      var home = cont.querySelector('[data-ts-home="' + key + '"]');
+      if (home && home.parentNode) home.parentNode.insertBefore(el, home);
+    }
+  });
+  var fileOpen = (typeof TraineeSystem !== 'undefined') && !!TraineeSystem.currentId;
+  slot.style.display = (isStaff && !fileOpen) ? 'flex' : 'none';
+}
+
 function _applyTraineeSubViewVisibility() {
   var panel     = document.getElementById('trainee-summary-panel');
   var filesWrap = document.getElementById('trainee-files-wrap');
   var bar       = document.getElementById('trainee-subtab-bar');
+  try { _syncTraineeTopControls(); } catch(e) {}
   if (!panel || !filesWrap) return;
   var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
   if (!isStaff) {
@@ -336,7 +370,7 @@ function _updateTraineeBtnVisibility() {
   const abtn = cont.querySelector('[data-action="show-archived"]');
   if (abtn) abtn.style.display = _isAdmin ? '' : 'none';
   // Settings button — show only for admin
-  const sbtn = cont.querySelector('#ts-settings-btn');
+  const sbtn = document.getElementById('ts-settings-btn'); // #293: עשוי להיות בשורת הטאבים, מחוץ למכל
   if (sbtn) sbtn.style.display = _isAdmin ? '' : 'none';
   // "הוסף חניך" button — admin only (hide for instructor AND mentor)
   const addBtn = cont.querySelector('[data-panel="add-panel"]');

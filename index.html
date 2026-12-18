@@ -16,19 +16,19 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 223</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 225</title>
 
-<link rel="stylesheet" href="css/base.css?v=287">
-<link rel="stylesheet" href="css/planner-trips.css?v=287">
-<link rel="stylesheet" href="css/responsive.css?v=287">
-<link rel="stylesheet" href="css/views.css?v=287">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=287">
+<link rel="stylesheet" href="css/base.css?v=289">
+<link rel="stylesheet" href="css/planner-trips.css?v=289">
+<link rel="stylesheet" href="css/responsive.css?v=289">
+<link rel="stylesheet" href="css/views.css?v=289">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=289">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/boot.js?v=287"></script>
+<script src="js/core/boot.js?v=289"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -1650,9 +1650,11 @@
       <span id="traineeAlertBadge" style="display:none;background:#e74c3c;color:white;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:12px;margin-right:8px;"></span>
       <span style="font-size:12px;font-weight:400;color:#888;margin-right:6px;">(לחץ להרחבה)</span>
     </summary>
-    <div id="trainee-subtab-bar" style="display:none;gap:8px;padding:12px 0 0;">
+    <div id="trainee-subtab-bar" style="display:none;gap:8px;padding:12px 8px 0;flex-wrap:wrap;align-items:center;">
       <button type="button" id="trainee-subtab-dash" onclick="_setTraineeSubView('dash')" style="flex:1;max-width:220px;padding:8px 14px;border:1px solid #ccc;border-radius:8px;cursor:pointer;font-size:13px;font-weight:bold;background:#2980b9;color:white;">📊 דשבורד</button>
       <button type="button" id="trainee-subtab-files" onclick="_setTraineeSubView('files')" style="flex:1;max-width:220px;padding:8px 14px;border:1px solid #ccc;border-radius:8px;cursor:pointer;font-size:13px;font-weight:bold;background:#f4f4f4;color:#555;">📁 תיקים</button>
+      <!-- #293: בורר הקורס וכפתור ההגדרות (ts-course-selector-wrap, ts-settings-btn) מועברים לכאן בזמן ריצה — ר' _syncTraineeTopControls -->
+      <div id="trainee-subtab-controls" style="display:none;align-items:center;gap:8px;margin-inline-start:auto;"></div>
     </div>
     <div id="trainee-summary-panel" data-open="false" style="display:none;"></div>
     <div id="trainee-files-wrap" class="manual-inner" style="padding:12px 0 0 0;">
@@ -2415,33 +2417,33 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=287"></script>
+<script src="js/modules/trainees/trainee-system.js?v=289"></script>
 
-<script src="js/core/helpers.js?v=287"></script>
-<script src="js/core/utils-auth.js?v=287"></script>
-<script src="js/modules/messages/messages.js?v=287"></script>
-<script src="js/shared/tracks.js?v=287"></script>
-<script src="js/core/nav.js?v=287"></script>
-<script src="js/core/data.js?v=287"></script>
-<script src="js/modules/trips/ui-renders.js?v=287"></script>
-<script src="js/modules/settings/settings.js?v=287"></script>
-<script src="js/modules/schedule/shifts-core.js?v=287"></script>
-<script src="js/modules/schedule/schedule.js?v=287"></script>
-<script src="js/modules/settings/reset.js?v=287"></script>
-<script src="js/modules/trips/auto-generate.js?v=287"></script>
-<script src="js/modules/schedule/shift-management.js?v=287"></script>
-<script src="js/modules/trips/trip-edit.js?v=287"></script>
-<script src="js/core/preview-and-weekly.js?v=287"></script>
-<script src="js/modules/guide/guide.js?v=287"></script>
-<script src="js/modules/schedule/approval.js?v=287"></script>
-<script src="js/modules/reports/dashboard.js?v=287"></script>
-<script src="js/modules/reports/unified-report.js?v=287"></script>
-<script src="js/modules/reports/task-reports.js?v=287"></script>
-<script src="js/modules/demo/demo.js?v=287"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=287"></script>
-<script src="js/modules/notes/notes.js?v=287"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=287"></script>
-<script src="js/modules/trainees/summary.js?v=287"></script>
+<script src="js/core/helpers.js?v=289"></script>
+<script src="js/core/utils-auth.js?v=289"></script>
+<script src="js/modules/messages/messages.js?v=289"></script>
+<script src="js/shared/tracks.js?v=289"></script>
+<script src="js/core/nav.js?v=289"></script>
+<script src="js/core/data.js?v=289"></script>
+<script src="js/modules/trips/ui-renders.js?v=289"></script>
+<script src="js/modules/settings/settings.js?v=289"></script>
+<script src="js/modules/schedule/shifts-core.js?v=289"></script>
+<script src="js/modules/schedule/schedule.js?v=289"></script>
+<script src="js/modules/settings/reset.js?v=289"></script>
+<script src="js/modules/trips/auto-generate.js?v=289"></script>
+<script src="js/modules/schedule/shift-management.js?v=289"></script>
+<script src="js/modules/trips/trip-edit.js?v=289"></script>
+<script src="js/core/preview-and-weekly.js?v=289"></script>
+<script src="js/modules/guide/guide.js?v=289"></script>
+<script src="js/modules/schedule/approval.js?v=289"></script>
+<script src="js/modules/reports/dashboard.js?v=289"></script>
+<script src="js/modules/reports/unified-report.js?v=289"></script>
+<script src="js/modules/reports/task-reports.js?v=289"></script>
+<script src="js/modules/demo/demo.js?v=289"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=289"></script>
+<script src="js/modules/notes/notes.js?v=289"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=289"></script>
+<script src="js/modules/trainees/summary.js?v=289"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
