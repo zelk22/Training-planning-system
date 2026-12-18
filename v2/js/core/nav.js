@@ -570,6 +570,49 @@ function v100NavTo(tab){
 // ══ Instructor/Mentor tab navigation (mirrors admin v100NavTo pattern) ══
 let _v100InstrActiveTab='home';
 
+// שלב 1 (2026-12-18): 4 מימדים למדריך/חונך כשכבה דקה מעל v100InstrNavTo (אותו עיקרון כמו אצל המנהל).
+// המנוע נשאר: מפתח פנימי אחד (_v100InstrActiveTab) ו-_refreshInstrTabVisibility שמציגה/מסתירה לפי id.
+// מפתחות פנימיים (ללא שינוי): home, sched (סגל) | trips (תשתית) | trainees (חניכים) | myreports (תוכנית).
+const _V100_INSTR_TAB_DIM = { home:'staff', sched:'staff', trips:'infra', trainees:'trainees', myreports:'plan' };
+const _V100_INSTR_DIM_DEFAULT_TAB = { staff:'home', infra:'trips', trainees:'trainees', plan:'myreports' };
+const _v100InstrDimLastTab = { staff:'home' };
+// מימדים שחונך אינו רואה: מוסתרים ב-CSS (.mentor-mode) וגם נחסמים כאן (שני שערים, כמו הכלל ב-MIGRATION סעיף 5).
+const _V100_INSTR_MENTOR_BLOCKED_DIMS = { infra:true, plan:true };
+
+// סימון המימד ותת-הטאב הפעילים. נקראת מסוף _refreshInstrTabVisibility, כך שגם מסלולים שלא עוברים
+// דרך v100InstrNavTo (moveManualSectionToInstr, כניסה/יציאה מתצוגה מקדימה) מסמנים נכון.
+function _v100InstrSyncNavHighlight(){
+  const tab=(typeof _v100InstrActiveTab!=='undefined')?_v100InstrActiveTab:'home';
+  const dim=_V100_INSTR_TAB_DIM[tab];
+  const dimBtn={staff:'navInstrDimStaff',infra:'navInstrDimInfra',trainees:'navInstrDimTrainees',plan:'navInstrDimPlan'};
+  Object.keys(dimBtn).forEach(d=>{
+    const b=document.getElementById(dimBtn[d]);
+    if(b)b.classList.toggle('v100-dim-active',d===dim);
+  });
+  const subBtn={home:'navInstrSubHome',sched:'navInstrSubSched'};
+  Object.keys(subBtn).forEach(k=>{
+    const b=document.getElementById(subBtn[k]);
+    if(b)b.classList.toggle('v100-sub-active',k===tab);
+  });
+  const subNav=document.getElementById('v100InstrSubNav');
+  if(subNav){
+    let anyGroup=false;
+    subNav.querySelectorAll('.v100-sub-group').forEach(g=>{
+      const show=g.getAttribute('data-dim')===dim;
+      g.classList.toggle('v100-sub-show',show);
+      if(show)anyGroup=true;
+    });
+    subNav.style.display=anyGroup?'':'none';
+  }
+}
+
+// מעבר למימד: חוזר לתת-הטאב האחרון שנבחר בו (ברירת מחדל: סגל > היום)
+function v100InstrNavDim(dim){
+  if(typeof currentRole!=='undefined'&&currentRole==='mentor'&&_V100_INSTR_MENTOR_BLOCKED_DIMS[dim])return;
+  const tab=_v100InstrDimLastTab[dim]||_V100_INSTR_DIM_DEFAULT_TAB[dim];
+  if(tab)v100InstrNavTo(tab);
+}
+
 function _refreshInstrTabVisibility(){
   const iv=document.getElementById('instrView');
   const tab=(typeof _v100InstrActiveTab!=='undefined')?_v100InstrActiveTab:'home';
@@ -606,10 +649,14 @@ function _refreshInstrTabVisibility(){
 
   const myReports=document.getElementById('instrMyReportsSection');
   if(myReports)myReports.style.display=(tab==='myreports')?'':'none';
+
+  try{_v100InstrSyncNavHighlight();}catch(e){}
 }
 
 function v100InstrNavTo(tab){
   _v100InstrActiveTab=tab;
+  const _idim=_V100_INSTR_TAB_DIM[tab];
+  if(_idim&&Object.prototype.hasOwnProperty.call(_v100InstrDimLastTab,_idim))_v100InstrDimLastTab[_idim]=tab;
   document.querySelectorAll('#v100InstrNav .v100-nav-tab').forEach(b=>b.classList.remove('v100-nav-active'));
   const tabIdMap={home:'navInstrTabHome',trips:'navInstrTabTrips',sched:'navInstrTabSched',trainees:'navInstrTabTrainees',myreports:'navInstrTabMyReports'};
   const btn=document.getElementById(tabIdMap[tab]);

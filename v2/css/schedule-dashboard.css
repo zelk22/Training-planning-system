@@ -79,6 +79,10 @@ body.dark-mode .msg-card{background:#1e2d42;border-color:#2a3a52;}
 .mentor-mode #manualSection,
 .mentor-mode #instrNavBar,
 .mentor-mode #navInstrTabTrips { display:none !important; }
+/* שלב 1 (2026-12-18): סרגל המימדים של המדריך/חונך. לחונך מוסתרים תשתית ותוכנית — אותם הסתרים כמו בכפתורים הישנים
+   (navInstrTabTrips / navInstrTabMyReports); בנוסף שער ב-JS (v100InstrNavDim). */
+.mentor-mode #navInstrDimInfra,
+.mentor-mode #navInstrDimPlan { display:none !important; }
 /* Fix (2026-08-23, per Lavi): mentors don't submit unified daily reports (that's
    the instructor-only "trips" workflow, already hidden above), so the "my reports"
    tab has nothing to show them either. */
