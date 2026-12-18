@@ -206,6 +206,13 @@ window.TraineeSystem = {
     #trainee-subtab-controls .ts-icon-btn:hover { background:#e6e3d8; border-color:#888780; }
     body.dark-mode #trainee-subtab-controls .ts-icon-btn { background:#2c2c2a; border-color:#5f5e5a; color:#d3d1c7; }
     @media (max-width:600px) { #trainee-subtab-controls .ts-icon-btn .tsib-lbl { display:none; } #trainee-subtab-controls .ts-icon-btn { padding:0 9px; } }
+    /* #293 (תיקון עיצוב): בורר הקורס בשורת הטאבים — אותו גובה, מסגרת ורקע כמו כפתור ההגדרות, וצר יותר */
+    #trainee-subtab-controls .ts-course-selector { height:34px; box-sizing:border-box; padding:0 10px; gap:6px; background:#f1efe8; border:1px solid #b4b2a9; border-radius:8px; margin:0; flex-shrink:1; min-width:0; }
+    #trainee-subtab-controls .ts-course-selector > span { font-size:12px !important; color:#444441 !important; }
+    #trainee-subtab-controls .ts-course-selector select { height:auto; padding:0; margin:0; font-size:13px; color:#444441; max-width:150px; text-overflow:ellipsis; }
+    body.dark-mode #trainee-subtab-controls .ts-course-selector { background:#2c2c2a; border-color:#5f5e5a; }
+    body.dark-mode #trainee-subtab-controls .ts-course-selector > span, body.dark-mode #trainee-subtab-controls .ts-course-selector select { color:#d3d1c7 !important; }
+    @media (max-width:600px) { #trainee-subtab-controls .ts-course-selector select { max-width:120px; } }
 
     .trainee-module .panel { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 15px; padding: 20px; margin-bottom: 25px; }
     .trainee-module .panel h4 { margin: 0 0 14px 0; color: var(--rail-dark); }
