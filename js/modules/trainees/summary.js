@@ -203,6 +203,9 @@ function _getTraineeSummaryConfig() {
   }
 }
 
+// 2026-12-20, #298: שלבים ידניים אחרי החניכה (t.postStage, מסומן ע"י מנהל בתיק החניך).
+const _POST_STAGE_LABEL = { independent: 'נהיגה עצמאית', certification: 'הסמכה' };
+
 // 2026-08-23, לפי בקשת לביא: חונכים (mentor) רואים ברשימת "ניהול חניכים" רק
 // חניכים שהגיעו בפועל לשלב החניכה (שלב מאוחד, #297) — לא לפני.
 // אותו חישוב בדיוק כמו "stage" ב-_generateTraineeSummary למטה, כדי שהשתיים
@@ -370,6 +373,9 @@ function _generateTraineeSummary() {
     const pendingLabel = pendingTest ? stage : null;
     stage = LEVEL_LABELS[confirmedLevel];
     if (_trackNoChinuch(t) && confirmedLevel >= 5) { stage = '🎓 השלים מסלול'; pendingTest = false; } // ספרינט 3: גם מסלול ללא חניכה
+    // 2026-12-20, #298: סימון ידני של המנהל (נהיגה עצמאית / הסמכה) גובר על השלב המחושב — רק לחניך פעיל.
+    const postStage = (!t.archived && _POST_STAGE_LABEL[t.postStage]) ? t.postStage : null;
+    if (postStage) { stage = _POST_STAGE_LABEL[postStage]; pendingTest = false; }
     // 2026-11-08, #267: איזה טסט בדיוק ממתין — לסימון מרוכז מהדשבורד. רמה 1→test10,
     // 2→test30, 3→test50, 4→testOrbus. במקרים שבהם היעד האישי נמוך, _finalCheckKey
     // מתמזג בדיוק לאותם מפתחות (יעד≤10 ברמה 1 = test10, יעד≤30 ברמה 2 = test30).
@@ -450,6 +456,7 @@ function _generateTraineeSummary() {
       milestones:      msStatus,
       manualMilestones,
       stage,
+      postStage,
       pendingTest,
       pendingLabel,
       pendingTestKey,
@@ -459,7 +466,7 @@ function _generateTraineeSummary() {
       atRisk:          isAtRisk,
       // 2026-08-19: התרעת חוסר-פעילות עצמאית — סף אחד פשוט לכולם, לא תלוי שלב,
       // ולא משפיע יותר על atRisk (הוסר ביוזמת לביא).
-      inactiveAlert:   !t.archived && daysSinceLast !== null && daysSinceLast >= cfg.inactiveDaysAlert,
+      inactiveAlert:   !t.archived && !postStage && daysSinceLast !== null && daysSinceLast >= cfg.inactiveDaysAlert, // #298: בנהיגה עצמאית/הסמכה אין דיווח שיעורים רגיל
       finalStatus:     t.archived ? ((t.archiveReason && t.archiveReason.category) || 'other') : null,
     };
   });
@@ -478,8 +485,8 @@ function _generateTraineeSummary() {
   // השלבים יהיה שווה ל"פעילים". נשמרים ברשימה נפרדת — לא נכנסים לממוצעים ולרמות.
   const noLessonTrainees = activeTrainees
     .filter(t => (t.lessons || []).length === 0)
-    .map(t => ({ id: t.id, name: t.name, stage: 'טרם התחיל', finalStatus: null, pendingTest: false, pendingTestKey: null }));
-  if (noLessonTrainees.length) byStage['טרם התחיל'] = (byStage['טרם התחיל'] || 0) + noLessonTrainees.length;
+    .map(t => ({ id: t.id, name: t.name, stage: _POST_STAGE_LABEL[t.postStage] || 'טרם התחיל', finalStatus: null, pendingTest: false, pendingTestKey: null }));
+  noLessonTrainees.forEach(t => { byStage[t.stage] = (byStage[t.stage] || 0) + 1; });
 
   // בקשה 2026-08-19: התפלגות רמות (אדום/צהוב/ירוק) — אותם ספים מוגדרים
   // כמו צביעת תיקי חניכים (#79) ואיתור מתקשים, כדי שכל המקומות יישארו מסונכרנים.
@@ -510,7 +517,7 @@ function _generateTraineeSummary() {
     : null;
 
   const atRisk = perTrainee
-    .filter(t => t.atRisk && !t.finalStatus)
+    .filter(t => t.atRisk && !t.finalStatus && !t.postStage) // #298
     .sort((a, b) => (b.riskLevel === 'high') - (a.riskLevel === 'high') || (a.avgScore ?? 99) - (b.avgScore ?? 99));
 
   const inactive = perTrainee
@@ -520,7 +527,7 @@ function _generateTraineeSummary() {
   // 2026-08-19: התרעות מידע למנהל (שעות נוספות תקועות / מגמת ירידה) — לא קובעות
   // "מתקשה", רק מוצגות למידע. מוצג בנפרד גם אם החניך כבר מופיע כ"מתקשה".
   const infoAlerts = perTrainee
-    .filter(t => !t.finalStatus && t.infoNotes && t.infoNotes.length);
+    .filter(t => !t.finalStatus && !t.postStage && t.infoNotes && t.infoNotes.length); // #298
 
   const improving = perTrainee
     .filter(t => !t.finalStatus && t.trend === 'improving');
@@ -1192,8 +1199,8 @@ function _renderTraineeSummaryPanel() {
   var byStage=summary.byStage||{}, pByStage=summary.pendingByStage||{};
   // התפלגות שלבים — כרטיס לכל שלב: מספר חניכים בשלב + (אם יש) כמה מהם ממתינים לטסט הבא.
   // טכני = חניך שטרם סומן לו שעבר טסט טכני, תפעולי = עבר טכני וטרם עבר תפעולי, וכן הלאה.
-  var sColors={'טרם התחיל':['#95a5a6','#f4f6f7'],'שלב טכני':['#3498db','#ebf5fb'],'שלב תפעולי':['#f39c12','#fef9e7'],'שלב מסחרי':['#8e44ad','#f5eef8'],'הסבה לנייד':['#e67e22','#fdf2e9'],'חניכה':['#27ae60','#eafaf1'],'🎓 השלים מסלול':['#1e8449','#e9f7ef']};
-  var sCore=['שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','חניכה']; // מוצגים תמיד
+  var sColors={'טרם התחיל':['#95a5a6','#f4f6f7'],'שלב טכני':['#3498db','#ebf5fb'],'שלב תפעולי':['#f39c12','#fef9e7'],'שלב מסחרי':['#8e44ad','#f5eef8'],'הסבה לנייד':['#e67e22','#fdf2e9'],'חניכה':['#27ae60','#eafaf1'],'נהיגה עצמאית':['#16a085','#e8f8f5'],'הסמכה':['#b7950b','#fcf3cf'],'🎓 השלים מסלול':['#1e8449','#e9f7ef']};
+  var sCore=['שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','חניכה','נהיגה עצמאית','הסמכה']; // מוצגים תמיד
   var sExtra=['טרם התחיל','🎓 השלים מסלול'];                                           // רק כשיש בהם חניכים
   var sShow=sCore.concat(sExtra.filter(function(s){return byStage[s];}));
   function _stageCard(s){
