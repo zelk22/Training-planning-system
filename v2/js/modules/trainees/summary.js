@@ -473,6 +473,12 @@ function _generateTraineeSummary() {
     byStage[t.stage] = (byStage[t.stage] || 0) + 1;
     if (t.pendingTest) pendingByStage[t.stage] = (pendingByStage[t.stage] || 0) + 1;
   });
+  // 2026-12-19, #296: פעילים בלי אף שיעור (לא ב-perTrainee) נספרים ב"טרם התחיל", כדי שסכום כרטיסי
+  // השלבים יהיה שווה ל"פעילים". נשמרים ברשימה נפרדת — לא נכנסים לממוצעים ולרמות.
+  const noLessonTrainees = activeTrainees
+    .filter(t => (t.lessons || []).length === 0)
+    .map(t => ({ id: t.id, name: t.name, stage: 'טרם התחיל', finalStatus: null, pendingTest: false, pendingTestKey: null }));
+  if (noLessonTrainees.length) byStage['טרם התחיל'] = (byStage['טרם התחיל'] || 0) + noLessonTrainees.length;
 
   // בקשה 2026-08-19: התפלגות רמות (אדום/צהוב/ירוק) — אותם ספים מוגדרים
   // כמו צביעת תיקי חניכים (#79) ואיתור מתקשים, כדי שכל המקומות יישארו מסונכרנים.
@@ -528,6 +534,7 @@ function _generateTraineeSummary() {
     perTrainee,
     byStage,
     pendingByStage,
+    noLessonTrainees,
     levelDistribution,
     milestoneStats,
     globalAvgScore,
@@ -567,7 +574,7 @@ function _toggleTsBucket(kind, key) {
     cont.setAttribute('data-key', '');
     return;
   }
-  var list = (window._tsPerTrainee || []).filter(function(t) {
+  var list = (window._tsPerTrainee || []).concat(kind === 'stage' ? (window._tsNoLessons || []) : []).filter(function(t) {
     if (kind === 'stage') return t.stage === key && !t.finalStatus;
     if (kind === 'trend') return t.trend === key;
     return _levelOf(t) === key;
@@ -680,7 +687,7 @@ function _tsShowHoverTip(ev, kind, key) {
   if (_tsHoverTipHideTimer) { clearTimeout(_tsHoverTipHideTimer); _tsHoverTipHideTimer = null; }
   const tip = document.getElementById('ts-hover-tip');
   if (!tip) return;
-  const list = (window._tsPerTrainee || []).filter(function(t) {
+  const list = (window._tsPerTrainee || []).concat(kind === 'stage' ? (window._tsNoLessons || []) : []).filter(function(t) {
     if (kind === 'stage') return t.stage === key && !t.finalStatus;
     return _levelOf(t) === key;
   });
@@ -1178,6 +1185,7 @@ function _renderTraineeSummaryPanel() {
   // 2026-12-19, #296, לפי לביא: כפתורי "מגמת ירידה/שיפור" הוסרו מהדשבורד (חישוב המגמה עצמו
   // נשאר — ההתרעות משתמשות בו).
   h.push(_tsSectionClose());
+  window._tsNoLessons = summary.noLessonTrainees || [];
   window._tsPerTrainee = summary.perTrainee; // לשימוש handlers של כרטיסי שלב (לחיצה/ריחוף)
 
   var distHtml=[];
@@ -1231,7 +1239,7 @@ function _renderTraineeSummaryPanel() {
     distHtml.push('<div style="display:flex;flex-direction:column;gap:8px;direction:rtl;">');
     lOrder.forEach(function(lv){
       var c=lColors[lv], list=(byLvl[lv]||[]).slice().sort(function(a,b){return (a.avgScore||0)-(b.avgScore||0);});
-      distHtml.push('<div style="display:flex;gap:10px;align-items:flex-start;background:'+c[1]+';border:1px solid '+c[0]+';border-radius:10px;padding:8px 10px;">'
+      distHtml.push('<div style="display:flex;gap:10px;align-items:flex-start;background:transparent;border:1.5px solid '+c[0]+';border-radius:10px;padding:8px 10px;">'
         +'<div style="flex:0 0 104px;font-size:12.5px;font-weight:bold;color:#2c3e50;white-space:nowrap;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+c[0]+';margin-left:5px;"></span>'+lv+' · '+list.length+'</div>'
         +'<div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;">'+(list.length?list.map(_lvlBox).join(''):'<span style="font-size:12px;color:#999;">—</span>')+'</div></div>');
     });
