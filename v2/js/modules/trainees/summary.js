@@ -1169,18 +1169,17 @@ function _renderTraineeSummaryPanel() {
   function _kpiCard(lbl,val,fg,bg,cat){
     var clickable=_isAdm&&cat;
     return '<button '+(clickable?'onclick="try{TraineeSystem.showArchivedTrainees(\''+cat+'\');}catch(e){}" ':'')
-      +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(clickable?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:12px;text-align:center;">'
-      +'<div style="font-size:11px;color:#888;margin-bottom:4px;">'+lbl+'</div>'
+      +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(clickable?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:10px 6px;text-align:center;">'
+      +'<div style="font-size:11px;color:#888;margin-bottom:4px;white-space:nowrap;">'+lbl+'</div>'
       +'<div style="font-size:22px;font-weight:bold;color:'+fg+';">'+val+'</div></button>';
   }
-  h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:10px;direction:rtl;">');
+  // שורה אחת: חניכים · פעילים · סיימו בהצלחה · נשרו · ממוצע (במסך צר עוטפת לשורות).
+  h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:4px;direction:rtl;">');
   h.push(_kpiCard('🎓 חניכים',String(summary.totalTrainees),'#2c3e50','#f8fafc'));
-  h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
   h.push(_kpiCard('⚡ פעילים',String(summary.activeTrainees),'#2980b9','#f8fafc'));
-  h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
-  h.push('</div>');
-  h.push('<div style="display:grid;grid-template-columns:minmax(120px,calc(25% - 8px));gap:10px;margin-bottom:4px;direction:rtl;">');
   h.push(_kpiCard('✅ סיימו בהצלחה',String(_nCompleted),'#1e8449','#eafaf1','completed'));
+  h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
+  h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
   h.push('</div>');
   // 2026-12-19, #296, לפי לביא: כפתורי "מגמת ירידה/שיפור" הוסרו מהדשבורד (חישוב המגמה עצמו
   // נשאר — ההתרעות משתמשות בו).
