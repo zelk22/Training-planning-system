@@ -1590,7 +1590,6 @@ window.TraineeSystem = {
         overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
         const CATS = [
             {v:'dropout',  l:'נשירה מהקורס'},
-            {v:'completed',l:'סיום מוצלח'},
             {v:'transfer', l:'מעבר קורס/מסלול אחר'},
             {v:'other',    l:'אחר'}
         ];
@@ -1941,12 +1940,13 @@ window.TraineeSystem = {
     // פותחים רשימה מסוננת לקטגוריה שלהם (קודם שניהם פתחו את כל המוסרים — מבלבל).
     showArchivedTrainees(filterCat) {
         if (typeof currentRole !== 'undefined' && currentRole !== 'admin') return;
-        const _TITLES = { completed: '✅ סיימו הכשרה בהצלחה', dropout: '🚪 נשרו מהקורס' };
+        const _TITLES = { completed: '✅ סיימו הכשרה בהצלחה', dropout: '🚪 נשרו מהקורס', notcompleted: '🚪 נשרו — לא סיימו בהצלחה' };
         const _catOf = t => (t.archiveReason && t.archiveReason.category) || 'other';
-        const archived = (this.trainees || []).filter(t => t.archived && (!filterCat || _catOf(t) === filterCat));
+        // 2026-12-19, #296: 'notcompleted' = כל סטטוס סופי שאינו "סיים בהצלחה" (נשירה/מעבר/אחר) — כרטיס "נשרו" בדשבורד.
+        const archived = (this.trainees || []).filter(t => t.archived && (!filterCat || (filterCat === 'notcompleted' ? _catOf(t) !== 'completed' : _catOf(t) === filterCat)));
         const _title = (filterCat && _TITLES[filterCat]) || '📦 חניכים שהוסרו';
         const _emptyTxt = filterCat === 'completed' ? 'עדיין אין חניכים שסיימו הכשרה בהצלחה'
-                        : filterCat === 'dropout' ? 'אין חניכים שנשרו' : 'אין חניכים שהוסרו';
+                        : (filterCat === 'dropout' || filterCat === 'notcompleted') ? 'אין חניכים שנשרו' : 'אין חניכים שהוסרו';
         const rows = archived.length
             ? [...archived].sort((a,b) => (b.archivedAt||0) - (a.archivedAt||0)).map(t => {
                 const r = t.archiveReason || {};
