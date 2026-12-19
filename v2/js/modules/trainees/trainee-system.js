@@ -1675,6 +1675,46 @@ window.TraineeSystem = {
         }
     },
 
+    // 2026-12-20, #298: שלבים ידניים אחרי החניכה. t.postStage = 'independent' (נהיגה עצמאית) |
+    // 'certification' (הסמכה) | חסר (השלב המחושב). t.postStageAt[שלב] = תאריך כניסה, t.postStageBy = המנהל.
+    // target: 'independent' | 'certification' | 'none' (חזרה: certification→independent, independent→ללא).
+    // מנהל בלבד. נשמר דרך persist() כמו noChinuch/archived — בלי נתיב Firebase חדש.
+    setPostStage(id, target) {
+        if (typeof currentRole !== 'undefined' && currentRole !== 'admin') {
+            showToast('רק מנהל יכול לשנות שלב', 'warning');
+            return;
+        }
+        const t = this.trainees.find(x => String(x.id) === String(id));
+        if (!t || t.archived) return;
+        if (target !== 'independent' && target !== 'certification' && target !== 'none') return;
+        const names = { independent: 'נהיגה עצמאית', certification: 'הסמכה' };
+        if (target !== 'none' && !t.postStage) {
+            // כניסה ראשונה — אין חסימה אוטומטית, רק אזהרה אם טסט הסיום טרם סומן.
+            const passed = (typeof _hasMilestonePassed === 'function') && _hasMilestonePassed(t.id, _trackFinalKey(t), 0, t);
+            const msg = passed
+                ? `להעביר את ${t.name} לשלב "${names[target]}"?`
+                : `${t.name} טרם סומן כעבר את טסט הסיום.\nלהעביר בכל זאת לשלב "${names[target]}"?`;
+            if (!confirm(msg)) return;
+        } else if (target === 'certification') {
+            if (!confirm(`להעביר את ${t.name} לשלב "הסמכה"?`)) return;
+        }
+        const at = Object.assign({}, t.postStageAt || {});
+        if (target === 'none') {
+            if (t.postStage === 'certification') { t.postStage = 'independent'; delete at.certification; }
+            else { delete t.postStage; delete at.independent; delete at.certification; }
+        } else {
+            t.postStage = target; at[target] = Date.now();
+        }
+        if (Object.keys(at).length) t.postStageAt = at; else delete t.postStageAt;
+        t.postStageBy = (typeof currentUserName !== 'undefined' ? currentUserName : '');
+        if (!t.postStage) delete t.postStageBy;
+        window._traineeSummaryCache = null;
+        this.persist();
+        this.renderList();
+        this.renderDetail();
+        if (typeof showToast === 'function') showToast(t.postStage ? `${t.name} — ${names[t.postStage]}` : `${t.name} — חזר לשלב המחושב`, 'info');
+    },
+
     // 2026-10-06, #261: סימון ידני "סיים הכשרה בהצלחה" — לכל חניך (לא רק למי שלא
     // ממשיך לחניכה), כי בפועל החונכים לא מתעדים כרגע את שלב החניכה דרך המערכת.
     // אותו מנגנון בדיוק כמו "הסרה" עם קטגוריה completed — רק בניסוח של הצלחה.
@@ -1753,11 +1793,31 @@ window.TraineeSystem = {
             ? '<span style="font-size:12.5px;color:#718096;">מסלול ללא חניכה</span>'
             : '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a5568;cursor:pointer;margin:0;">'
             +   '<input type="checkbox" id="ts-nochinuch-chk" style="width:auto;margin:0;" ' + (noChinuch ? '' : 'checked') + '> ממשיך לשלב חניכה</label>';
+        // 2026-12-20, #298: שלבים ידניים אחרי החניכה — נהיגה עצמאית ← הסמכה ← סיום (הכפתור הקיים). מנהל בלבד.
+        const _ps = (!t.archived && (t.postStage === 'independent' || t.postStage === 'certification')) ? t.postStage : null;
+        const _psAt = (t.postStageAt && _ps && t.postStageAt[_ps]) ? new Date(t.postStageAt[_ps]).toLocaleDateString('he-IL') : '';
+        const _psBtnStyle = 'width:auto;margin:0;padding:6px 14px;background:#e8f8f5;color:#117864;border:1.5px solid #76d7c4;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:bold;font-family:inherit;';
+        let _psHtml = '';
+        if (!t.archived) {
+            if (!_ps) {
+                _psHtml = '<button type="button" data-ts-poststage="independent" style="' + _psBtnStyle + '">🚗 ← נהיגה עצמאית</button>';
+            } else {
+                const _lbl = _ps === 'independent' ? '🚗 בנהיגה עצמאית' : '📜 בהסמכה';
+                _psHtml = '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#e8f8f5;color:#117864;border:1.5px solid #76d7c4;border-radius:8px;font-size:12.5px;font-weight:bold;">'
+                    + _lbl + (_psAt ? ' · ' + _psAt : '')
+                    + ' <a href="#" data-ts-poststage="' + (_ps === 'independent' ? 'none' : 'independent') + '" style="color:#117864;font-weight:normal;text-decoration:underline;">[חזרה]</a></span>'
+                    + (_ps === 'independent' ? '<button type="button" data-ts-poststage="certification" style="' + _psBtnStyle + '">📜 ← הסמכה</button>' : '');
+            }
+        }
         el.innerHTML =
-            _btnHtml
+            _psHtml
+          + _btnHtml
           + _trkBtn
           + _chkHtml
           + hint;
+        el.querySelectorAll('[data-ts-poststage]').forEach(b => {
+            b.onclick = (ev) => { ev.preventDefault(); this.setPostStage(t.id, b.getAttribute('data-ts-poststage')); };
+        });
         el.querySelector('[data-ts-track]').onclick = () => this.openTrackDialog(t.id);
         if (_otherFinal || _isDone) {
             el.querySelector('[data-ts-reopen]').onclick = (ev) => { ev.preventDefault(); this.reopenTraining(t.id); };
