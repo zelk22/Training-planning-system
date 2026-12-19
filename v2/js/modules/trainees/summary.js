@@ -364,6 +364,10 @@ function _generateTraineeSummary() {
     else if (confirmedLevel === 4 && maxOrbus  >= _thrOrbGateSum)                              { pendingTest = true; stage = '⏳ ממתין לטסט הסבה'; }
     // 2026-10-06, #261: חניך שמסומן "לא ממשיך לחניכה" ועבר את טסט האורבוס — סיים את
     // המסלול שלו בפועל. דלי נפרד מ"מוכן לחניכה", כדי שהמנהל יזהה שנותר רק לסמן סיום.
+    // 2026-12-19, #296 (דשבורד חדש), לפי לביא: חניך שממתין לטסט נספר בתוך השלב שבו הוא נמצא
+    // (טכני = טרם סומן שעבר טסט טכני וכו'), עם סימון ⏳ — לא בדלי נפרד. הדלי הישן נשמר ב-pendingLabel.
+    const pendingLabel = pendingTest ? stage : null;
+    stage = LEVEL_LABELS[confirmedLevel];
     if (_trackNoChinuch(t) && confirmedLevel >= 5) { stage = '🎓 השלים מסלול'; pendingTest = false; } // ספרינט 3: גם מסלול ללא חניכה
     // 2026-11-08, #267: איזה טסט בדיוק ממתין — לסימון מרוכז מהדשבורד. רמה 1→test10,
     // 2→test30, 3→test50, 4→testOrbus. במקרים שבהם היעד האישי נמוך, _finalCheckKey
@@ -446,6 +450,7 @@ function _generateTraineeSummary() {
       manualMilestones,
       stage,
       pendingTest,
+      pendingLabel,
       pendingTestKey,
       riskLevel,
       riskReasons,
@@ -459,10 +464,15 @@ function _generateTraineeSummary() {
   });
 
   // Aggregates
-  const byStage = perTrainee.reduce((acc, t) => {
-    acc[t.stage] = (acc[t.stage] || 0) + 1;
-    return acc;
-  }, {});
+  // 2026-12-19, #296: התפלגות שלבים = מי שנמצא בשלב *כרגע* — חניך עם סטטוס סופי (סיים/נשר)
+  // יצא מהפעילים ונספר בכרטיסי "סיימו בהצלחה"/"נשרו" בלבד. ממתינים לטסט נספרים בתוך השלב
+  // שלהם (pendingByStage = כמה מהם ממתינים).
+  const byStage = {};
+  const pendingByStage = {};
+  perTrainee.filter(t => !t.finalStatus).forEach(t => {
+    byStage[t.stage] = (byStage[t.stage] || 0) + 1;
+    if (t.pendingTest) pendingByStage[t.stage] = (pendingByStage[t.stage] || 0) + 1;
+  });
 
   // בקשה 2026-08-19: התפלגות רמות (אדום/צהוב/ירוק) — אותם ספים מוגדרים
   // כמו צביעת תיקי חניכים (#79) ואיתור מתקשים, כדי שכל המקומות יישארו מסונכרנים.
@@ -517,6 +527,7 @@ function _generateTraineeSummary() {
     activeTrainees: activeTrainees.length,
     perTrainee,
     byStage,
+    pendingByStage,
     levelDistribution,
     milestoneStats,
     globalAvgScore,
@@ -557,7 +568,7 @@ function _toggleTsBucket(kind, key) {
     return;
   }
   var list = (window._tsPerTrainee || []).filter(function(t) {
-    if (kind === 'stage') return t.stage === key;
+    if (kind === 'stage') return t.stage === key && !t.finalStatus;
     if (kind === 'trend') return t.trend === key;
     return _levelOf(t) === key;
   });
@@ -575,7 +586,7 @@ function _toggleTsBucket(kind, key) {
           ? 'background:#fef9ec;border:1.5px solid #f0ad4e;color:#a6690b;'
           : 'background:#eef3fb;border:1px solid #b5d4f4;color:#2c3e50;';
         var title = pending ? ' title="טסט הגיע אוטומטית לפי מספר שיעורים — טרם סומן ידנית כ\'עבר\' ע״י מנהל"' : '';
-        return '<button' + title + ' onclick="try{_setTraineeSubView(\'files\');}catch(ex0){}try{if(typeof TraineeSystem!==\'undefined\')TraineeSystem.openTrainee&&TraineeSystem.openTrainee(' + JSON.stringify(t.id) + ');}catch(ex){}" style="width:auto;margin:0;padding:5px 12px;' + style + 'border-radius:16px;cursor:pointer;font-size:12px;font-family:inherit;font-weight:' + (pending?'bold':'normal') + ';white-space:nowrap;">' + (pending?'🟡 ':'') + _esc(t.name) + '</button>';
+        return '<button' + title + ' onclick="try{_setTraineeSubView(\'files\');}catch(ex0){}try{if(typeof TraineeSystem!==\'undefined\')TraineeSystem.openTrainee&&TraineeSystem.openTrainee(' + JSON.stringify(t.id) + ');}catch(ex){}" style="width:auto;margin:0;padding:5px 12px;' + style + 'border-radius:16px;cursor:pointer;font-size:12px;font-family:inherit;font-weight:' + (pending?'bold':'normal') + ';white-space:nowrap;">' + (pending?'⏳ ':'') + _esc(t.name) + '</button>';
       }).join('') + '</div>'
     : '<div style="padding:6px 4px;color:#888;font-size:12px;">אין חניכים</div>';
   // 2026-11-08, #267, לפי בקשת לביא: סימון "עבר" מרוכז לכמה חניכים מתוך דלי
@@ -596,7 +607,7 @@ function _tsBulkStart(key) {
 }
 function _tsBulkList() {
   var B = window._tsBulk; if (!B) return [];
-  return (window._tsPerTrainee || []).filter(function(t){ return t.stage === B.key && t.pendingTestKey; });
+  return (window._tsPerTrainee || []).filter(function(t){ return t.stage === B.key && !t.finalStatus && t.pendingTestKey; });
 }
 function _tsBulkRender() {
   var B = window._tsBulk, cont = document.getElementById('ts-stage-detail');
@@ -670,21 +681,21 @@ function _tsShowHoverTip(ev, kind, key) {
   const tip = document.getElementById('ts-hover-tip');
   if (!tip) return;
   const list = (window._tsPerTrainee || []).filter(function(t) {
-    if (kind === 'stage') return t.stage === key;
+    if (kind === 'stage') return t.stage === key && !t.finalStatus;
     return _levelOf(t) === key;
   });
   tip.innerHTML = list.length
     ? list.map(function(t) {
         // מסלולים ספרינט 4: בדליי ההסבה — רכב ההסבה ומונה שיעוריה; בשאר — שיעור
         // בהכשרה לנהג. תווית מסלול רק לחניכים מחוץ למסלול ברירת המחדל.
-        const _isConvKey = kind === 'stage' && (key === 'הסבה לנייד' || key === '⏳ ממתין לטסט הסבה');
+        const _isConvKey = kind === 'stage' && key === 'הסבה לנייד';
         const metric = kind === 'stage'
           ? (_isConvKey && t.convVehicle
               ? (t.convVehicle + ' ' + (t.maxOrbus || 0) + '/' + (t.convTarget || 7))
               : ((t.maxSitadis || 0) + '/' + (t.sitadisTarget || 50)))
           : (t.avgScore != null ? t.avgScore.toFixed(1) : '—');
         const trk = t.trackLabel ? '<div style="font-size:10.5px;color:#8a9bb0;">' + _esc(t.trackLabel) + '</div>' : '';
-        return '<div class="ts-hover-row"><span>' + _esc(t.name) + trk + '</span><span style="color:#999;">' + metric + '</span></div>';
+        return '<div class="ts-hover-row"><span>' + (t.pendingTest ? '⏳ ' : '') + _esc(t.name) + trk + '</span><span style="color:#999;">' + metric + '</span></div>';
       }).join('')
     : '<div class="ts-hover-empty">אין חניכים</div>';
   const r = ev.currentTarget.getBoundingClientRect();
@@ -788,11 +799,14 @@ function _openCourseReport(courseId) {
   });
 
   const count = c => rows.filter(r => r.cat === c).length;
-  const started = rows.length, done = count('completed'), drop = count('dropout'),
+  // 2026-12-19, #296, לפי לביא: "נשרו" = כל מי שיצא מהקורס בלי לסיים בהצלחה (נשירה + מעבר + אחר) —
+  // אותה הגדרה כמו בדשבורד. dropN/transfer/other נשארים כפירוט.
+  const started = rows.length, done = count('completed'), dropN = count('dropout'),
         transfer = count('transfer'), other = count('other'), active = count('active');
+  const drop = dropN + transfer + other;
   const decided = started - active;
   const doneRows = rows.filter(r => r.cat === 'completed');
-  const dropRows = rows.filter(r => r.cat === 'dropout');
+  const dropRows = rows.filter(r => r.cat === 'dropout' || r.cat === 'transfer' || r.cat === 'other');
   const avgDays = avg(doneRows.map(r => r.days).filter(v => v !== null));
   const avgScoreDone = avg(doneRows.map(r => r.avgScore).filter(v => v !== null));
   const avgScoreDrop = avg(dropRows.map(r => r.avgScore).filter(v => v !== null));
@@ -816,8 +830,7 @@ function _openCourseReport(courseId) {
   + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:16px;">'
   +   kpi('👥 התחילו', started)
   +   kpi('✅ סיימו בהצלחה', done, pct(done, started) + ' מהמתחילים')
-  +   kpi('🚪 נשרו', drop, 'אחוז נשירה ' + pct(drop, started))
-  +   kpi('🔀 עברו / אחר', transfer + other)
+  +   kpi('🚪 נשרו', drop, 'אחוז נשירה ' + pct(drop, started) + (drop ? ' · נשירה ' + dropN + ' · מעבר ' + transfer + ' · אחר ' + other : ''))
   +   kpi('⚡ עדיין פעילים', active)
   +   kpi('⏱️ שעות נוספות/כשירות', fmt(extraHours, 1), extraSessions + ' מפגשים')
   +   kpi('📅 ימים ממוצע לסיום', avgDays === null ? '—' : Math.round(avgDays), 'מסיימים בלבד')
@@ -871,7 +884,7 @@ function _openCourseReport(courseId) {
     const q = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
     const lines = [
       ['קורס', course.name || ''], ['סטטוס', statusLine], ['התחילו', started], ['סיימו בהצלחה', done], ['נשרו', drop],
-      ['עברו/אחר', transfer + other], ['פעילים', active], ['שעות נוספות/כשירות', fmt(extraHours, 1)], ['מפגשי שעות נוספות', extraSessions],
+      ['מתוכם מעבר/אחר', transfer + other], ['פעילים', active], ['שעות נוספות/כשירות', fmt(extraHours, 1)], ['מפגשי שעות נוספות', extraSessions],
       ['ימים ממוצע לסיום', avgDays === null ? '' : Math.round(avgDays)], ['ציון ממוצע מסיימים', fmt(avgScoreDone)], ['ציון ממוצע נושרים', fmt(avgScoreDrop)],
       ['עמידה בטסט בניסיון ראשון', pct(faP, faN)], [], 
       ['שם','סטטוס','סיטאדיס','יעד','אורבוס','שיעורים','שעות נוספות','מפגשי שעות נוספות','ציון ממוצע','ימים','פירוט סיבה']
@@ -1126,11 +1139,7 @@ function _renderTraineeSummaryPanel() {
     + '#trainee-summary-panel .ts-section-head{padding:12px 14px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px;}'
     + '#trainee-summary-panel .ts-section-head span.ts-sh-title{font-size:13px;font-weight:bold;}'
     + '#trainee-summary-panel .ts-section-body{padding:12px 16px;}'
-    + '#trainee-summary-panel .ts-dist-milestone-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}'
     + '#trainee-summary-panel .ts-dist-col{display:flex;flex-direction:column;}'
-    + '#trainee-summary-panel .ts-milestone-col{height:100%;box-sizing:border-box;}'
-    + '#trainee-summary-panel .ts-milestone-col .ts-section-card{height:100%;box-sizing:border-box;margin-bottom:0;}'
-    + '@media (max-width:700px){#trainee-summary-panel .ts-dist-milestone-row{grid-template-columns:1fr;}#trainee-summary-panel .ts-milestone-col .ts-section-card{height:auto;}}'
     // 2026-10-04, #258, לפי בקשת לביא: ריחוף עכבר (מחשב בלבד — לא מגע) על פילי
     // "התפלגות שלבים/רמות" מציג את שמות החניכים (+ מספר שיעור) בלי צורך ללחיצה.
     + '#ts-hover-tip{position:fixed;display:none;background:white;border:1px solid #d8dde3;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:6px 0;min-width:190px;max-width:260px;overflow-y:auto;z-index:9999;}'
@@ -1142,118 +1151,99 @@ function _renderTraineeSummaryPanel() {
   h.push(_tsSectionOpen('📊','סטטוס כללי','#ebf5fb','#3498db','#2471a3'));
   if (typeof currentRole!=='undefined'&&currentRole==='admin') h.push('<button onclick="try{_openCourseReport();}catch(e){console.warn(e);}" style="width:auto;margin:0;background:#2c3e50;color:#fff;border:none;border-radius:14px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;font-family:inherit;white-space:nowrap;">📋 דוח קורס</button>'); // 2026-10-06, #261
   h.push(_tsSectionHeadClose());
-  var kpis=[
-    ['🎓 חניכים',     String(summary.totalTrainees),  '#2c3e50'],
-    ['⚡ פעילים',       String(summary.activeTrainees), '#2980b9'],
-    ['★ ממוצע כללי',  summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad']
-  ];
+  // 2026-12-19, #296 (שלב 4 — עיצוב מחדש של דשבורד הסטטוס), לפי המוקאפ של לביא.
+  // כרטיסי מדדים: חניכים (כולם בקורס) · נשרו (כל סטטוס סופי שאינו "סיים בהצלחה") ·
+  // פעילים (בלי סטטוס סופי) · ממוצע. בשורה נפרדת: סיימו בהצלחה. חניכים = פעילים + סיימו + נשרו.
+  var _allT=(typeof TraineeSystem!=='undefined'&&TraineeSystem.trainees)||[];
+  var _isAdm=(typeof currentRole!=='undefined'&&currentRole==='admin');
+  var _isCompleted=function(t){return !!(t.archived&&t.archiveReason&&t.archiveReason.category==='completed');};
+  var _nCompleted=_allT.filter(_isCompleted).length;
+  var _nDropped=_allT.filter(function(t){return t.archived&&!_isCompleted(t);}).length;
+  function _kpiCard(lbl,val,fg,bg,cat){
+    var clickable=_isAdm&&cat;
+    return '<button '+(clickable?'onclick="try{TraineeSystem.showArchivedTrainees(\''+cat+'\');}catch(e){}" ':'')
+      +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(clickable?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:12px;text-align:center;">'
+      +'<div style="font-size:11px;color:#888;margin-bottom:4px;">'+lbl+'</div>'
+      +'<div style="font-size:22px;font-weight:bold;color:'+fg+';">'+val+'</div></button>';
+  }
   h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:10px;direction:rtl;">');
-  kpis.forEach(function(k){h.push('<div style="background:#f8fafc;border-radius:10px;padding:12px;text-align:center;"><div style="font-size:11px;color:#888;margin-bottom:4px;">'+k[0]+'</div><div style="font-size:22px;font-weight:bold;color:'+k[2]+';">'+k[1]+'</div></div>');});
-  // 2026-10-06, #261, לפי בקשת לביא: מסיימים/נושרים בקורס הנוכחי (מתוך סטטוס סופי).
-  // לחיצה פותחת את רשימת החניכים שיצאו מהרשימה הפעילה (קיימת, מנהל בלבד).
-  (function(){
-    var _all=(typeof TraineeSystem!=='undefined'&&TraineeSystem.trainees)||[];
-    var _cat=function(t){return t.archived&&t.archiveReason?t.archiveReason.category:null;};
-    var _fin=_all.filter(function(t){return _cat(t)==='completed';}).length;
-    var _drop=_all.filter(function(t){return _cat(t)==='dropout';}).length;
-    var _isAdm=(typeof currentRole!=='undefined'&&currentRole==='admin');
-    var _card=function(lbl,val,fg,bg,cat){return '<button '+(_isAdm?'onclick="try{TraineeSystem.showArchivedTrainees(\''+cat+'\');}catch(e){}" ':'')+'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(_isAdm?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:12px;text-align:center;"><div style="font-size:11px;color:'+fg+';margin-bottom:4px;">'+lbl+'</div><div style="font-size:22px;font-weight:bold;color:'+fg+';">'+val+'</div></button>';};
-    h.push(_card('✅ סיימו בהצלחה',_fin,'#1e8449','#eafaf1','completed'));
-    h.push(_card('🚪 נשרו',_drop,'#c0392b','#fdecea','dropout'));
-  })();
+  h.push(_kpiCard('🎓 חניכים',String(summary.totalTrainees),'#2c3e50','#f8fafc'));
+  h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
+  h.push(_kpiCard('⚡ פעילים',String(summary.activeTrainees),'#2980b9','#f8fafc'));
+  h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
   h.push('</div>');
-  // 2026-08-27, לפי בקשת לביא: "מגמת שיפור/ירידה" היו רק מספר בלי אפשרות לדעת
-  // במי מדובר — הפכו לכפתורים לחיצים (כמו התפלגות שלבים/רמות) שפותחים רשימת
-  // שמות לחיצה, כל שם פותח את התיק ישירות.
-  var trendKpis=[
-    ['trend','declining','📉 מגמת ירידה', summary.declining?summary.declining.length:0, '#e74c3c', '#fdecea'],
-    ['trend','improving','📈 מגמת שיפור', summary.improving?summary.improving.length:0, '#27ae60', '#eafaf1']
-  ];
-  h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:6px;direction:rtl;">');
-  trendKpis.forEach(function(k){
-    h.push('<button onclick="try{_toggleTsBucket(\''+k[0]+'\',\''+k[1]+'\');}catch(e){}" style="width:auto;margin:0;cursor:pointer;font-family:inherit;background:#f8fafc;border:none;border-radius:10px;padding:12px;text-align:center;"><div style="font-size:11px;color:#888;margin-bottom:4px;">'+k[2]+' <span style="color:#aaa;">(לחיצה מציגה חניכים)</span></div><div style="font-size:22px;font-weight:bold;color:'+k[4]+';">'+k[3]+'</div></button>');
-  });
+  h.push('<div style="display:grid;grid-template-columns:minmax(120px,calc(25% - 8px));gap:10px;margin-bottom:4px;direction:rtl;">');
+  h.push(_kpiCard('✅ סיימו בהצלחה',String(_nCompleted),'#1e8449','#eafaf1','completed'));
   h.push('</div>');
-  h.push('<div id="ts-trend-detail" style="display:none;margin-bottom:4px;padding:10px 12px;background:#f8fafc;border-radius:10px;direction:rtl;"></div>');
+  // 2026-12-19, #296, לפי לביא: כפתורי "מגמת ירידה/שיפור" הוסרו מהדשבורד (חישוב המגמה עצמו
+  // נשאר — ההתרעות משתמשות בו).
   h.push(_tsSectionClose());
-  window._tsPerTrainee = summary.perTrainee; // לשימוש handlers של פילי שלב/רמה/מגמה לחיצים
+  window._tsPerTrainee = summary.perTrainee; // לשימוש handlers של כרטיסי שלב (לחיצה/ריחוף)
 
   var distHtml=[];
-  var byStage=summary.byStage||{};
-  if(Object.keys(byStage).length){
-    var sColors={'טרם התחיל':['\#95a5a6','\#f4f6f7'],'שלב טכני':['\#3498db','\#ebf5fb'],'שלב תפעולי':['\#f39c12','\#fef9e7'],'שלב מסחרי':['\#8e44ad','\#f5eef8'],'הסבה לנייד':['\#e67e22','\#fdf2e9'],'מוכן לחניכה':['\#27ae60','\#eafaf1'],'בחניכה':['\#16a085','\#e8f8f5'],'🎓 השלים מסלול':['\#1e8449','\#e9f7ef']};
-    var sOrder=['טרם התחיל','שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','מוכן לחניכה','בחניכה','🎓 השלים מסלול'];
-    // 2026-09-23, #251, לפי בקשת לביא: שתי שורות נפרדות — שלבים "נקיים"
-    // (אושרו בפועל) למעלה, וכל ה"⏳ ממתינים לטסט" ביחד למטה, מופרדות בקו דק.
-    var pColor=['\#d68910','\#fdf6e3'];
-    var pOrder=['⏳ ממתין לטסט טכני','⏳ ממתין לטסט תפעולי','⏳ ממתין לטסט מסחרי','⏳ ממתין לטסט הסבה'];
-    function _stageChip(s,c,dashed){var bd=dashed?'1.5px dashed ':'1px solid ';return '<button onclick="try{_toggleTsBucket(\'stage\',\''+s+'\');}catch(e){}" onmouseenter="try{_tsShowHoverTip(event,\'stage\',\''+s+'\');}catch(e){}" onmouseleave="try{_tsHideHoverTip();}catch(e){}" style="width:auto;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:'+c[1]+';border:'+bd+c[0]+';border-radius:20px;padding:4px 12px;font-family:inherit;"><span style="font-size:13px;font-weight:bold;color:'+c[0]+';">'+byStage[s]+'</span><span style="font-size:12px;color:#555;">'+s+'</span></button>';}
-    distHtml.push(_tsSectionOpen('📊','התפלגות שלבים <span style="font-weight:400;color:#aaa;font-size:11px;">(לחיצה מציגה חניכים)</span>','#ebf5fb','#3498db','#2471a3'));
-    distHtml.push(_tsSectionHeadClose());
-    var stageRow=sOrder.filter(function(s){return byStage[s];});
-    var pendingRow=pOrder.filter(function(s){return byStage[s];});
-    if(stageRow.length){
-      distHtml.push('<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">');
-      if(pendingRow.length) distHtml.push('<span style="font-size:10px;color:#aaa;flex-shrink:0;">שלבים</span>');
-      distHtml.push(stageRow.map(function(s){return _stageChip(s,sColors[s]||['#7f8c8d','#f9f9f9'],false);}).join(''));
-      distHtml.push('</div>');
-    }
-    if(pendingRow.length){
-      distHtml.push('<div style="height:1px;background:#eef1f5;margin:8px 0;"></div>');
-      distHtml.push('<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">');
-      distHtml.push('<span style="font-size:10px;color:#aaa;flex-shrink:0;">ממתינים</span>');
-      distHtml.push(pendingRow.map(function(s){return _stageChip(s,pColor,true);}).join(''));
-      distHtml.push('</div>');
-    }
-    distHtml.push('<div id="ts-stage-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #dee2e6;"></div>');
-    distHtml.push(_tsSectionClose());
+  var byStage=summary.byStage||{}, pByStage=summary.pendingByStage||{};
+  // התפלגות שלבים — כרטיס לכל שלב: מספר חניכים בשלב + (אם יש) כמה מהם ממתינים לטסט הבא.
+  // טכני = חניך שטרם סומן לו שעבר טסט טכני, תפעולי = עבר טכני וטרם עבר תפעולי, וכן הלאה.
+  var sColors={'טרם התחיל':['#95a5a6','#f4f6f7'],'שלב טכני':['#3498db','#ebf5fb'],'שלב תפעולי':['#f39c12','#fef9e7'],'שלב מסחרי':['#8e44ad','#f5eef8'],'הסבה לנייד':['#e67e22','#fdf2e9'],'מוכן לחניכה':['#27ae60','#eafaf1'],'בחניכה':['#16a085','#e8f8f5'],'🎓 השלים מסלול':['#1e8449','#e9f7ef']};
+  var sCore=['שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','מוכן לחניכה','בחניכה']; // מוצגים תמיד
+  var sExtra=['טרם התחיל','🎓 השלים מסלול'];                                           // רק כשיש בהם חניכים
+  var sShow=sCore.concat(sExtra.filter(function(s){return byStage[s];}));
+  function _stageCard(s){
+    var c=sColors[s]||['#7f8c8d','#f9f9f9'];
+    var n=byStage[s]||0, p=pByStage[s]||0;
+    var lbl=s.replace(/^שלב /,'');
+    var on=n>0;
+    return '<button '+(on?'onclick="try{_toggleTsBucket(\'stage\',\''+s+'\');}catch(e){}" onmouseenter="try{_tsShowHoverTip(event,\'stage\',\''+s+'\');}catch(e){}" onmouseleave="try{_tsHideHoverTip();}catch(e){}" ':'')
+      +'style="width:auto;margin:0;font-family:inherit;cursor:'+(on?'pointer':'default')+';background:'+c[1]+';border:1px solid '+c[0]+';border-top:3px solid '+c[0]+';border-radius:10px;padding:8px 6px;text-align:center;opacity:'+(on?'1':'.55')+';">'
+      +'<div style="font-size:12px;color:'+c[0]+';font-weight:bold;margin-bottom:2px;">'+lbl+'</div>'
+      +'<div style="font-size:22px;font-weight:bold;color:#2c3e50;line-height:1.1;">'+n+'</div>'
+      +'<div style="font-size:10.5px;color:#d68910;min-height:14px;margin-top:2px;">'+(p?('⏳ '+p+' ממתינים לטסט'):'')+'</div>'
+      +'</button>';
   }
+  distHtml.push(_tsSectionOpen('📊','התפלגות שלבים <span style="font-weight:400;color:#aaa;font-size:11px;">(לחיצה מציגה חניכים · ⏳ = הגיע לטסט וטרם סומן שעבר)</span>','#ebf5fb','#3498db','#2471a3'));
+  distHtml.push(_tsSectionHeadClose());
+  distHtml.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;direction:rtl;">'+sShow.map(_stageCard).join('')+'</div>');
+  distHtml.push('<div id="ts-stage-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #dee2e6;"></div>');
+  distHtml.push(_tsSectionClose());
+
+  // התפלגות רמות — שורה לכל רמה, עם שמות החניכים גלויים (לחיצה על שם פותחת את התיק).
+  // כל חניך: [שם] [שלב] ובמידת הצורך [סוג הכשרה] (רק למסלול שאינו ברירת מחדל).
   var levelDist=summary.levelDistribution||{};
   if(Object.keys(levelDist).length){
     var lColors={'מתקשים':['#e74c3c','#fdecea'],'בינוניים':['#f1c40f','#fef9e7'],'מתקדמים':['#27ae60','#eafaf1']};
     var lOrder=['מתקשים','בינוניים','מתקדמים'];
-    distHtml.push(_tsSectionOpen('🚦','התפלגות רמות <span style="font-weight:400;color:#aaa;font-size:11px;">(לחיצה מציגה חניכים)</span>','#fef9e7','#f39c12','#b9770e'));
-    // 2026-09-17, לפי בקשת לביא (#246): הועבר מ"התפלגות שלבים" לכאן — מרגיש
-    // יותר שייך כאן, וגם יש כאן יותר מקום פנוי (פחות פילים בדרך כלל). אותה
-    // עמדה יחסית בכותרת (קצה נגדי לאייקון+כותרת) ואותו עיצוב בדיוק.
+    var _fsLbl={completed:'✅ סיים',dropout:'🚪 נשר',transfer:'↪ מעבר',other:'• אחר'};
+    var byLvl={};
+    (summary.perTrainee||[]).forEach(function(t){var l=_levelOf(t);if(l)(byLvl[l]=byLvl[l]||[]).push(t);});
+    function _lvlBox(t){
+      var stg=t.finalStatus?(_fsLbl[t.finalStatus]||'• אחר'):(t.stage.replace(/^שלב /,'')+(t.pendingTest?' ⏳':''));
+      var open='try{_setTraineeSubView(\'files\');}catch(ex0){}try{if(typeof TraineeSystem!==\'undefined\')TraineeSystem.openTrainee&&TraineeSystem.openTrainee('+JSON.stringify(t.id).replace(/"/g,'&quot;')+');}catch(ex){}';
+      return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #d6dee8;border-radius:10px;padding:2px 4px;" title="ממוצע '+(t.avgScore!=null?t.avgScore.toFixed(1):'—')+'">'
+        +'<button onclick="'+open+'" style="width:auto;margin:0;padding:3px 10px;background:#eef3fb;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-family:inherit;color:#2c3e50;white-space:nowrap;">'+_esc(t.name)+'</button>'
+        +'<span style="font-size:11px;background:#f4f6f7;color:#5d6d7e;border-radius:8px;padding:2px 8px;white-space:nowrap;">'+_esc(stg)+'</span>'
+        +(t.trackLabel?'<span style="font-size:11px;background:#f5eef8;color:#7d3c98;border-radius:8px;padding:2px 8px;white-space:nowrap;">'+_esc(t.trackLabel)+'</span>':'')
+        +'</span>';
+    }
+    distHtml.push(_tsSectionOpen('🚦','התפלגות רמות','#fef9e7','#f39c12','#b9770e'));
+    // 2026-09-17, לפי בקשת לביא (#246): הכפתור יושב בכותרת "התפלגות רמות", בקצה הנגדי לאייקון+כותרת.
     distHtml.push('<button onclick="try{openAllNotesView();}catch(e){}" style="width:auto;margin:0;background:#2980b9;color:#fff;border:none;border-radius:14px;padding:4px 12px;font-size:11px;font-weight:bold;cursor:pointer;font-family:inherit;white-space:nowrap;">📝 כל ההערות</button>');
     distHtml.push(_tsSectionHeadClose());
-    distHtml.push('<div style="display:flex;flex-wrap:wrap;gap:8px;">');
-    lOrder.forEach(function(s){var n=levelDist[s];if(!n)return;var c=lColors[s];distHtml.push('<button onclick="try{_toggleTsBucket(\'level\',\''+s+'\');}catch(e){}" onmouseenter="try{_tsShowHoverTip(event,\'level\',\''+s+'\');}catch(e){}" onmouseleave="try{_tsHideHoverTip();}catch(e){}" style="width:auto;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:'+c[1]+';border:1px solid '+c[0]+';border-radius:20px;padding:4px 12px;font-family:inherit;"><span style="font-size:13px;font-weight:bold;color:'+c[0]+';">'+n+'</span><span style="font-size:12px;color:#555;">'+s+'</span></button>');});
-    distHtml.push('</div><div id="ts-level-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #dee2e6;"></div>');
-    // 2026-09-03, לפי בקשת לביא: "אין חניכים מתקשים" הפך מכרטיס נפרד ברוחב מלא
-    // (שתופס שורה שלמה ותמיד תפוסה) להערה קטנה כאן, בתוך "התפלגות רמות" עצמה —
-    // המקום שבו ממילא מוצג מי כן מתקשה, אז זה גם הקשר טבעי יותר לזה שאין.
+    distHtml.push('<div style="display:flex;flex-direction:column;gap:8px;direction:rtl;">');
+    lOrder.forEach(function(lv){
+      var c=lColors[lv], list=(byLvl[lv]||[]).slice().sort(function(a,b){return (a.avgScore||0)-(b.avgScore||0);});
+      distHtml.push('<div style="display:flex;gap:10px;align-items:flex-start;background:'+c[1]+';border:1px solid '+c[0]+';border-radius:10px;padding:8px 10px;">'
+        +'<div style="flex:0 0 104px;font-size:12.5px;font-weight:bold;color:#2c3e50;white-space:nowrap;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+c[0]+';margin-left:5px;"></span>'+lv+' · '+list.length+'</div>'
+        +'<div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;">'+(list.length?list.map(_lvlBox).join(''):'<span style="font-size:12px;color:#999;">—</span>')+'</div></div>');
+    });
+    distHtml.push('</div>');
+    // 2026-09-03, לפי בקשת לביא: "אין חניכים מתקשים" — הערה קטנה בתוך "התפלגות רמות".
     if (!summary.atRisk || !summary.atRisk.length) {
       distHtml.push('<div style="margin-top:8px;font-size:12px;color:#27ae60;">✅ אין חניכים מתקשים כרגע</div>');
     }
     distHtml.push(_tsSectionClose());
   }
-  var milestoneHtml=[];
-  if(summary.milestoneStats){
-    var ms=summary.milestoneStats;var tot=summary.activeTrainees||1;
-    // 2026-09-23, #251, לפי בקשת לביא: "סה\"כ" זהה בכל שורה ולכן חוזר לחינם —
-    // הועבר לכותרת אחת ("מתוך N חניכים פעילים"); כל שורה מציגה רק את המונים.
-    var msDefs=[['טסט טכני',ms.test10,ms.test10Passed,'#3498db'],['טסט תפעולי',ms.test30,ms.test30Passed,'#f39c12'],['טסט מסחרי',ms.test50,ms.test50Passed,'#8e44ad'],['טסט הסבה',ms.chinuchMs,ms.chinuchMsPassed,'#e67e22']];
-    milestoneHtml.push(_tsSectionOpen('🏆','אבני דרך <span style="font-weight:400;color:#9aa4b2;font-size:10px;">— מתוך '+tot+' חניכים פעילים</span>','#f5eef8','#8e44ad','#6c3483'));
-    milestoneHtml.push(_tsSectionHeadClose());
-    milestoneHtml.push('<div style="display:flex;flex-direction:column;gap:8px;">');
-    msDefs.forEach(function(m){
-      var label=m[0], total=m[1], passed=m[2], color=m[3];
-      var pending=total-passed;
-      var pPassedPct=tot>0?Math.round((passed/tot)*100):0;
-      var pPendingPct=tot>0?Math.round((pending/tot)*100):0;
-      var countTxt=pending>0 ? (passed+' עברו · '+pending+' ⏳') : (passed+' עברו');
-      milestoneHtml.push('<div style="display:flex;align-items:center;gap:10px;" title="'+_esc(countTxt)+' (מתוך '+tot+')"><div style="width:80px;font-size:12px;color:#555;text-align:right;">'+label+'</div><div style="flex:1;background:#f0f4f8;border-radius:6px;height:12px;overflow:hidden;display:flex;"><div style="height:100%;background:'+color+';width:'+pPassedPct+'%;"></div>'+(pending>0?'<div style="height:100%;background:'+color+';opacity:.35;width:'+pPendingPct+'%;"></div>':'')+'</div><div style="width:auto;min-width:50px;font-size:11px;color:#555;text-align:center;white-space:nowrap;">'+countTxt+'</div></div>');
-    });
-    milestoneHtml.push('</div>');
-    milestoneHtml.push(_tsSectionClose());
-  }
-  if(milestoneHtml.length){
-    h.push('<div class="ts-dist-milestone-row"><div class="ts-dist-col">'+distHtml.join('')+'</div><div class="ts-milestone-col">'+milestoneHtml.join('')+'</div></div>');
-  } else {
-    h.push(distHtml.join(''));
-  }
+  // 2026-12-19, #296, לפי לביא: כרטיס "אבני דרך" הוסר — המידע (עברו / ממתינים) עבר להתפלגות השלבים.
+  h.push(distHtml.join(''));
   h.push(_renderResourceGroupsBlock(isAdmin));
   // 2026-09-03, לפי בקשת לביא: כרטיס "התקדמות חניכים" — תצוגה גרפית מרוכזת
   // (פסי התקדמות ממוין + נקודת צבע לפי ממוצע ציונים) בדשבורד הקבוע, כדי שרואים
