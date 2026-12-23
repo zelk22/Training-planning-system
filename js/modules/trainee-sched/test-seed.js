@@ -112,6 +112,39 @@
         };
     }
 
+    // נסיעות לבדיקת שיוך חניכים: חלקן עם חניכים משויכים, חלקן ריקות, ואחת דיפו.
+    function buildTrips(courses) {
+        const ids = Object.keys(courses.course_seed_a.trainees);
+        const route = [['D3', 32], ['N1', 20], ['N2', 45], ['L2', 20], ['O2', 22], ['O1', 22], ['L1', 19], ['N1', 20]]
+            .map(([id, t]) => ({ id, t }));
+        const out = {};
+        let serial = 0;
+        for (let n = -14; n <= 7; n++) {
+            const date = day(n);
+            if (!isWorkday(date)) continue;
+            const trips = {};
+            const add = (name, start, extra) => {
+                const id = 1600000000000 + (serial++);
+                const [h, m] = start.split(':').map(Number);
+                let cur = h * 60 + m;
+                const timeline = route.map(r => ({ id: r.id, startMin: cur, endMin: (cur += r.t) }));
+                trips[id] = Object.assign({ id, name, startStr: start, route, timeline, delayMin: 0 }, extra || {});
+            };
+            add(INSTRS[0], '06:30', { assignedTrainees: [ids[3], ids[4]] });
+            add(INSTRS[0], '10:30');                                              // בלי חניכים
+            add(INSTRS[1], '06:45', { assignedTrainees: [ids[5]] });
+            add(INSTRS[2], '14:00', n % 2 ? { assignedTrainees: [ids[6]] } : null);
+            add(INSTRS[3], '06:00', {                                             // שיעור דיפו, שלב טכני
+                assignedTrainees: [ids[1], ids[2]], isDepotLesson: true,
+                route: [{ id: 'DEPOT', t: 480, label: 'שיעור דיפו' }],
+                timeline: [{ id: 'DEPOT', startMin: 360, endMin: 840 }],
+                depotChecklist: Array.from({ length: 6 }, (_, i) => ({ done: n < 0 && i < 4 }))
+            });
+            out[date] = trips;
+        }
+        return out;
+    }
+
     function buildConstraints(courses) {
         const ids = Object.keys(courses.course_seed_a.trainees);
         const c = (i, typeId, from, to, extra) => Object.assign({ traineeKey: ids[i], courseId: 'course_seed_a', typeId,
@@ -147,7 +180,7 @@
                 instructors: roster(INSTRS),
                 mentors: roster(MENTORS),
                 schedule,
-                trips: null, taskReports: null, notes: null, messages: null,
+                trips: buildTrips(courses), taskReports: null, notes: null, messages: null,
                 traineeSched: { constraints: buildConstraints(courses) },
                 'settings/hiddenInstrs': { [_msgKey(INSTRS[7])]: true },
                 'settings/milestones': milestones
