@@ -1153,7 +1153,7 @@ function renderDailyScheduleSummary(){
   if(!wrap)return;
 
   const todayEntries=schedData[currentDate]||[];
-  if(!todayEntries.length){wrap.innerHTML='';return;}
+  if(!todayEntries.length){wrap.innerHTML='';try{tsdDecorate();}catch(e){}return;}
 
   const byInstr={};
   todayEntries.forEach(e=>{
@@ -1214,7 +1214,7 @@ function renderDailyScheduleSummary(){
     }
     const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     const noteVal=_esc(e.note||'');
-    return`<div class="daily-plan-entry" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
+    return`<div class="daily-plan-entry" data-entry="${_esc(e.id)}" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
       <div class="dp-name">${_esc(name)}</div>
       <div class="dp-hours">${hoursHtml}</div>
       <div class="dp-task">${taskHtml}</div>
@@ -1242,6 +1242,8 @@ function renderDailyScheduleSummary(){
       <div class="daily-plan-header"><div>מדריך</div><div>שעות</div><div>משימה</div><div>הערות</div></div>
       ${groupsHtml}
     </div>`;
+
+  try{tsdDecorate();}catch(e){console.warn('tsdDecorate:',e);} // #304
 
   // Fix #94: auto-size every note textarea to its pre-filled content on first paint
   // (the oninput handler only grows it while actively typing, not on initial render).

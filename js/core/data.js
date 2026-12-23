@@ -1141,7 +1141,7 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
   if (!list) return;
 
   const course = courses[courseIdx] || courses[0];
-  const trainees = course ? (course.trainees || []) : [];
+  let trainees = course ? (course.trainees || []) : [];
 
   // Course selector bar — show only if >1 course
   if (courseBar) {
@@ -1157,6 +1157,13 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
     }
   }
 
+  // #304: המשובצים אצל המדריך ראשונים, גם אם הם מקורס אחר
+  const sug = window._taSuggested || new Set();
+  if (sug.size) {
+    const first = courses.flatMap(c => c.trainees || []).filter(t => sug.has(String(t.id)));
+    trainees = first.concat(trainees.filter(t => !sug.has(String(t.id))));
+  }
+
   if (!trainees.length) {
     list.innerHTML = '<div style="color:#aaa;text-align:center;padding:24px;font-size:13px;">אין חניכים בקורס זה.</div>';
     return;
@@ -1165,7 +1172,7 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
   list.innerHTML = trainees.map(tr =>
     `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid ${assigned.includes(String(tr.id))?'#8e44ad':'#eee'};border-radius:9px;cursor:pointer;background:${assigned.includes(String(tr.id))?'#f9f0ff':'white'};">
       <input type="checkbox" value="${tr.id}" ${assigned.includes(String(tr.id))?'checked':''} style="width:16px;height:16px;accent-color:#8e44ad;" onchange="this.closest('label').style.borderColor=this.checked?'#8e44ad':'#eee';this.closest('label').style.background=this.checked?'#f9f0ff':'white';">
-      <span style="font-weight:600;">${_esc(tr.name)}</span>
+      <span style="font-weight:600;">${_esc(tr.name)}</span>${sug.has(String(tr.id))?'<span style="color:#8e44ad;font-size:11px;">משובץ אצל המדריך</span>':''}
       <span style="color:#888;font-size:12px;margin-right:auto;">שיעור נוכחי: ${_traineeCurrentLessonNum(tr)}</span>
     </label>`
   ).join('');
@@ -1186,11 +1193,16 @@ async function openTraineeAssign(tripId) {
   const defIdx = courses.findIndex(c => c.isDefault);
   _traineeAssignCourseIdx = defIdx >= 0 ? defIdx : 0;
 
+  // #304: אם אין עדיין שיוך — מציעים את החניכים ששובצו אצל מדריך הנסיעה (נשמר רק באישור)
+  const suggested = typeof tsdSuggestedIds === 'function' ? await tsdSuggestedIds(currentDate, trip.name, courses) : [];
+  if (_traineeAssignTripId !== tripId) return;
+  window._taSuggested = new Set(suggested);
+
   // Store on window so inline onclick can access
   window._taCourses = courses;
-  window._taAssigned = assigned;
+  window._taAssigned = assigned.length ? assigned : suggested;
 
-  _renderTraineeAssignList(courses, _traineeAssignCourseIdx, assigned);
+  _renderTraineeAssignList(courses, _traineeAssignCourseIdx, window._taAssigned);
   modal.style.display = 'flex';
 }
 function closeTraineeAssign() { const m=document.getElementById('traineeAssignModal');if(m)m.style.display='none';_traineeAssignTripId=null; }
