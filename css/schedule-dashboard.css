@@ -478,7 +478,8 @@ body.dark-mode .task-def-extra textarea,body.dark-mode .task-def-extra input{bac
 .ur-btn-cancel{background:#f0f4f8;color:#555;border:1px solid #ddd !important;}
 
 /* #304: שיבוץ חניכים בלוז היומי */
-.tsd-box{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:default;}
+.tsd-bar{grid-column:1/-1;}
+.tsd-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:default;}
 .tsd-box button{width:auto;margin:0;}
 .tsd-chip{display:inline-flex;align-items:center;gap:4px;background:#f4ecf7;color:#6c3483;border:1px solid #d7bde2;border-radius:14px;padding:2px 10px;font-size:12px;}
 .tsd-chip.tsd-warn{background:#fdf2e9;color:#935116;border-color:#f5cba7;}
@@ -486,7 +487,16 @@ body.dark-mode .task-def-extra textarea,body.dark-mode .task-def-extra input{bac
 .tsd-add{background:none;border:1px dashed #a569bd;color:#8e44ad;border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;}
 .btn-sm.tsd-add-trip{background:none;border:1px dashed #a569bd;color:#8e44ad;border-radius:14px;padding:2px 10px;white-space:nowrap;width:auto;}
 body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
-.tsd-trips{font-size:12px;color:#1a5276;background:#eaf2fb;border-radius:14px;padding:2px 10px;}
+.daily-plan-header.with-ts,.daily-plan-entry.with-ts{grid-template-columns:120px 80px minmax(70px,.6fr) minmax(170px,1.6fr) minmax(118px,.8fr) minmax(120px,1fr);}
+.tsd-chip.tsd-loose{background:#f0f0f0;color:#555;border-color:#ccc;}
+body.dark-mode .tsd-chip.tsd-loose{background:#333a4d;color:#bbc;border-color:#4a5270;}
+@media (max-width:768px){
+  .daily-plan-entry.with-ts{grid-template-columns:auto auto 1fr;grid-template-areas:"name hours task" "trainees trainees trainees" "trips trips trips" "note note note";}
+  .dp-trainees{grid-area:trainees;}
+  .dp-trips{grid-area:trips;}
+  .dp-trainees:empty,.dp-trips:empty{display:none;}
+}
+.tsd-trips{white-space:nowrap;font-size:12px;color:#1a5276;background:#eaf2fb;border-radius:14px;padding:2px 10px;}
 body.dark-mode .tsd-trips{background:#2a3f52;color:#aed6f1;}
 .tsd-bar{padding:8px 10px;font-size:12px;border-top:1px solid #eee;}
 .tsd-publish{background:#8e44ad;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;}

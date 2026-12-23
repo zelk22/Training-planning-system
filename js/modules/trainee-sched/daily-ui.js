@@ -93,27 +93,38 @@ function _tsdSlotTrips(slot, pool, list) {
 }
 
 // "🚇 N נסיעות · שעות" ו-"🎓 N" (חניכים משויכים לנסיעות). בלי נסיעות — לא מוצג דבר.
-function _tsdTripInfo(slot, pool) {
-    const list = _tsdSlotTrips(slot, pool);
-    if (!list.length) return [];
-    const from = Math.min(...list.map(t => t.timeline[0].startMin));
-    const to = Math.max(...list.map(t => t.timeline[t.timeline.length - 1].endMin));
-    const info = document.createElement('span');
-    info.className = 'tsd-trips';
-    info.innerHTML = `🚇 ${list.length === 1 ? 'נסיעה אחת' : list.length + ' נסיעות'} · ${minToHHMM(from)}–${minToHHMM(to)}`; // אותו כיוון כמו עמודת השעות
-    const out = [info];
-    const assigned = new Set(list.flatMap(t => (t.assignedTrainees || []).map(String)));
-    if (assigned.size) {
-        const g = document.createElement('span');
-        g.className = 'tsd-trips';
-        g.textContent = `🎓 ${assigned.size}`;
-        g.title = 'משויכים לנסיעות: ' + [...assigned].map(id => _tsdName(_tsdKey(id))).join(', ');
-        out.push(g);
-    }
-    return out;
+function _tsdTripInfo(list) {
+    return list.map(t => {
+        const info = document.createElement('span');
+        info.className = 'tsd-trips';
+        info.textContent = `🚇 ${minToHHMM(t.timeline[0].startMin)}–${minToHHMM(t.timeline[t.timeline.length - 1].endMin)}`; // אותו כיוון כמו עמודת השעות
+        return info;
+    });
 }
-
-// מוסיף לשורות הלוז היומי את החניכים ואת כפתור ההוספה. אפשר לקרוא שוב ושוב.
+// משויך לנסיעה של המשמרת אבל לא משובץ אצל המדריך בלוז — תגית אפורה, עם ➕ להוספה
+function _tsdLooseChips(date, slot, list, assigns, canAdd) {
+    const ids = [...new Set(list.flatMap(t => (t.assignedTrainees || []).map(String)))];
+    return ids.map(id => {
+        const key = _tsdKey(id);
+        const rec = assigns[key];
+        if (rec && rec.instr === slot.instr) return null;
+        const info = _tsdTrainees.get(key);
+        const st = info && _tsdStage(info);
+        const chip = document.createElement('span');
+        chip.className = 'tsd-chip tsd-loose';
+        chip.title = rec ? `משויך לנסיעה, בלוז משובץ אצל ${rec.instr}` : 'משויך לנסיעה ולא משובץ בלוז';
+        chip.textContent = _tsdName(key);
+        if (canAdd && st && st.role === 'instructor') {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = '➕';
+            b.title = 'הוסף ללוז';
+            b.onclick = () => tsdAdd(date, slot.entryId, key, true);
+            chip.appendChild(b);
+        }
+        return chip;
+    }).filter(Boolean);
+}
 function tsdDecorate() {
     const wrap = document.getElementById('dailyScheduleSummary');
     if (!wrap) return;
@@ -139,23 +150,33 @@ function tsdDecorate() {
         const entryId = row.getAttribute('data-entry');
         const slot = view.find(s => s.entryId === entryId);
         if (!slot) return;
-        const box = document.createElement('div');
-        box.className = 'tsd-box';
-        box.onclick = e => e.stopPropagation();
+        const mkBox = () => {
+            const box = document.createElement('div');
+            box.className = 'tsd-box';
+            box.onclick = e => e.stopPropagation();
+            return box;
+        };
+        const box = mkBox(), tripBox = mkBox();
         Object.entries(assigns).forEach(([key, rec]) => {
             if (rec.entryId !== entryId) return;
             shown.add(key);
             box.appendChild(_tsdChip(date, key, rec, warnsBy[key] || []));
         });
-        const add = document.createElement('button');
-        add.type = 'button';
-        add.className = 'tsd-add';
-        add.textContent = '➕ חניך';
-        add.onclick = () => tsdOpenPicker(date, entryId);
-        if (slots.has(entryId)) box.appendChild(add);
-        box.append(..._tsdTripInfo(slot, view));
-        if (!box.childElementCount) return;
-        row.appendChild(box);
+        const list = _tsdSlotTrips(slot, view);
+        const canAdd = slots.has(entryId);
+        box.append(..._tsdLooseChips(date, slot, list, assigns, canAdd));
+        if (canAdd) {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'tsd-add';
+            add.textContent = '➕ חניך';
+            add.onclick = () => tsdOpenPicker(date, entryId);
+            box.appendChild(add);
+        }
+        tripBox.append(..._tsdTripInfo(list));
+        const cell = sel => row.querySelector(sel);
+        if (box.childElementCount && cell('.dp-trainees')) cell('.dp-trainees').appendChild(box);
+        if (tripBox.childElementCount && cell('.dp-trips')) cell('.dp-trips').appendChild(tripBox);
     });
 
     const orphans = Object.entries(assigns).filter(([key]) => !shown.has(key));
