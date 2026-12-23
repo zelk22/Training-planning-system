@@ -839,6 +839,7 @@ async function confirmAssignTrips(){
     dateTrips.push({id:`${baseTs}_${String(++uidCounter).padStart(5,'0')}`,name:entry.name,route:t.route.slice(),timeline:t.timeline.slice(),startStr:toHHMM(t.startMin),delayMin:0});
   });
 
+  if(typeof tsdAttachNewTrips==='function')await tsdAttachNewTrips(date,dateTrips.filter(t=>String(t.id).startsWith(baseTs+'_')),dateTrips); // #306
   try{await saveTripsForDate(date,dateTrips,_goneIds);}catch(e){console.warn('saveTripsForDate error:',e);}
   if(isToday)await loadFromStorage();
   renderCalendar();

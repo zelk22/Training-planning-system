@@ -1457,6 +1457,8 @@ async function autoGenerateTripsForWeek(){
 
     }
 
+    if(dayAdded>0&&typeof tsdAttachNewTrips==='function')await tsdAttachNewTrips(dateISO,dateTrips.filter(t=>String(t.id).startsWith(baseTs+'_')),dateTrips); // #306
+
     if(dayAdded>0||removedIdsThisDate.length>0){
 
       try{await saveTripsForDate(dateISO,dateTrips,removedIdsThisDate);}

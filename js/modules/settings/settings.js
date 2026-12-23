@@ -1148,11 +1148,17 @@ function renderDashboard(){
   renderDailyScheduleSummary();
 }
 
+// #306: מדריך מוסתר משיבוץ (לא בשירות) — לא מוצג ולא מתוכנן מהיום והלאה; ימים שעברו נשארים
+function _instrNotInService(name,date){
+  return date>=_localDateStr(new Date())&&!!_hiddenInstrs&&(_hiddenInstrs.has(name)||_hiddenInstrs.has(_msgKey(name||'')));
+}
+
 function renderDailyScheduleSummary(){
   const wrap=document.getElementById('dailyScheduleSummary');
   if(!wrap)return;
 
-  const todayEntries=schedData[currentDate]||[];
+  // #306: מדריך מוסתר משיבוץ (לא בשירות) לא מוצג בלוז מהיום והלאה; ימים שעברו נשארים כפי שהיו
+  const todayEntries=(schedData[currentDate]||[]).filter(e=>!_instrNotInService(e.name,currentDate));
   if(!todayEntries.length){wrap.innerHTML='';try{tsdDecorate();}catch(e){}return;}
 
   const byInstr={};

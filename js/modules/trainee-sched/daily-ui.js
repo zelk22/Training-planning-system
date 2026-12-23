@@ -77,6 +77,42 @@ function _tsdChip(date, key, rec, warns) {
     return chip;
 }
 
+// הנסיעות של משמרת. למדריך עם שתי משמרות ביום — לפי שעת היציאה.
+function _tsdSlotTrips(slot, pool, list) {
+    const mine = (list || trips).filter(t => t.name === slot.instr && t.timeline && t.timeline.length);
+    const own = pool.filter(s => s.instr === slot.instr);
+    if (own.length < 2) return mine;
+    const dist = (s, m) => {
+        const a = timeToMin(s.start), b = timeToMin(s.end) + (s.overnight ? 1440 : 0);
+        return Math.min(...[m, m + 1440].map(x => x < a ? a - x : (x > b ? x - b : 0)));
+    };
+    return mine.filter(t => {
+        const m = t.timeline[0].startMin % 1440;
+        return own.reduce((best, s) => dist(s, m) < dist(best, m) ? s : best) === slot;
+    });
+}
+
+// "🚇 N נסיעות · שעות" ו-"🎓 N" (חניכים משויכים לנסיעות). בלי נסיעות — לא מוצג דבר.
+function _tsdTripInfo(slot, pool) {
+    const list = _tsdSlotTrips(slot, pool);
+    if (!list.length) return [];
+    const from = Math.min(...list.map(t => t.timeline[0].startMin));
+    const to = Math.max(...list.map(t => t.timeline[t.timeline.length - 1].endMin));
+    const info = document.createElement('span');
+    info.className = 'tsd-trips';
+    info.innerHTML = `🚇 ${list.length === 1 ? 'נסיעה אחת' : list.length + ' נסיעות'} · ${minToHHMM(from)}–${minToHHMM(to)}`; // אותו כיוון כמו עמודת השעות
+    const out = [info];
+    const assigned = new Set(list.flatMap(t => (t.assignedTrainees || []).map(String)));
+    if (assigned.size) {
+        const g = document.createElement('span');
+        g.className = 'tsd-trips';
+        g.textContent = `🎓 ${assigned.size}`;
+        g.title = 'משויכים לנסיעות: ' + [...assigned].map(id => _tsdName(_tsdKey(id))).join(', ');
+        out.push(g);
+    }
+    return out;
+}
+
 // מוסיף לשורות הלוז היומי את החניכים ואת כפתור ההוספה. אפשר לקרוא שוב ושוב.
 function tsdDecorate() {
     const wrap = document.getElementById('dailyScheduleSummary');
@@ -96,9 +132,13 @@ function tsdDecorate() {
     const shown = new Set();
     const slots = new Set(ctx.pool.map(s => s.entryId));
 
+    // חיווי נסיעות מוצג גם למשמרת ממתינה; "➕ חניך" רק למאושרת
+    const view = tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, { allowPendingShifts: true });
+
     wrap.querySelectorAll('.daily-plan-entry[data-entry]').forEach(row => {
         const entryId = row.getAttribute('data-entry');
-        if (!slots.has(entryId)) return;
+        const slot = view.find(s => s.entryId === entryId);
+        if (!slot) return;
         const box = document.createElement('div');
         box.className = 'tsd-box';
         box.onclick = e => e.stopPropagation();
@@ -112,7 +152,9 @@ function tsdDecorate() {
         add.className = 'tsd-add';
         add.textContent = '➕ חניך';
         add.onclick = () => tsdOpenPicker(date, entryId);
-        box.appendChild(add);
+        if (slots.has(entryId)) box.appendChild(add);
+        box.append(..._tsdTripInfo(slot, view));
+        if (!box.childElementCount) return;
         row.appendChild(box);
     });
 
@@ -160,6 +202,7 @@ async function tsdOpenPicker(date, entryId) {
     modal.innerHTML = `<div class="tsd-modal">
         <div class="tsd-head"><b>➕ חניך אצל ${_esc(slot.instr)} (${slot.start}–${slot.end})</b><button type="button" class="tsd-x">✕</button></div>
         <input type="search" class="tsd-search" placeholder="חיפוש לפי שם או קורס">
+        <label class="tsd-linkrow"><input type="checkbox" class="tsd-link" checked> שייך גם לנסיעות המדריך</label>
         <div class="tsd-list">${list.length ? '' : '<div class="tsd-empty">אין חניכים זמינים לשיבוץ</div>'}</div></div>`;
     const box = modal.querySelector('.tsd-list');
     list.forEach(i => {
@@ -168,7 +211,7 @@ async function tsdOpenPicker(date, entryId) {
         btn.className = 'tsd-item';
         const busy = assigns[i.key];
         btn.innerHTML = `<b>${_esc(i.t.name)}</b><span>${_esc(i.courseName)} · ${_tsdStageLabel(i.st)}${busy ? ' · משובץ אצל ' + _esc(busy.instr) : ''}</span>`;
-        btn.onclick = () => tsdAdd(date, entryId, i.key);
+        btn.onclick = () => tsdAdd(date, entryId, i.key, modal.querySelector('.tsd-link').checked);
         box.appendChild(btn);
     });
     modal.querySelector('.tsd-x').onclick = tsdClosePicker;
@@ -180,20 +223,40 @@ async function tsdOpenPicker(date, entryId) {
     document.body.appendChild(modal);
 }
 
-async function tsdAdd(date, entryId, key) {
-    const slot = _tsdPool(date).find(s => s.entryId === entryId);
+// שיוך/ביטול שיוך של חניך לנסיעות המשמרת (היום המוצג בלבד). לא משנה את סוג הנסיעה.
+function _tsdLink(date, list, id, on) {
+    if (date !== currentDate) return 0;
+    let n = 0;
+    list.forEach(t => {
+        const cur = (t.assignedTrainees || []).map(String);
+        if (cur.includes(id) === on) return;
+        t.assignedTrainees = on ? cur.concat(id) : cur.filter(x => x !== id);
+        n++;
+    });
+    if (n) { saveToStorage(); renderLog(); }
+    return n;
+}
+// הנסיעות של רשומת שיבוץ. אם המשמרת כבר לא קיימת — כל נסיעות המדריך.
+function _tsdRecTrips(date, rec) {
+    const pool = _tsdPool(date);
+    const slot = pool.find(s => s.entryId === rec.entryId);
+    return slot ? _tsdSlotTrips(slot, pool) : trips.filter(t => t.name === rec.instr);
+}
+
+// משבץ חניך למשמרת (כולל התרעות והעברה ממדריך אחר). מחזיר true אם נשמר.
+async function _tsdAssign(date, slot, key, link) {
     const info = _tsdTrainees && _tsdTrainees.get(key);
-    if (!slot || !info) { showToast('השיבוץ השתנה — נסה שוב', 'warning'); tsdClosePicker(); return; }
+    if (!slot || !info) return false;
     const st = _tsdStage(info);
     const rec = {
-        courseId: info.courseId, role: 'instructor', instr: slot.instr, entryId,
+        courseId: info.courseId, role: 'instructor', instr: slot.instr, entryId: slot.entryId,
         start: slot.start, end: slot.end, overnight: slot.overnight || null, cat: slot.cat,
-        stage: st ? (st.sub ? `${st.stage}-${st.sub}` : st.stage) : null, src: 'manual'
+        stage: st ? (st.sub ? `${st.stage}-${st.sub}` : st.stage) : null, src: 'manual', link: link ? null : false
     };
     const ctx = _tsdCtx(date);
     const lines = [];
-    const busy = (tsDay(date).a || {})[key];
-    if (busy) lines.push(`כבר משובץ ביום זה אצל ${busy.instr} — השיבוץ יועבר.`);
+    const busy = ((await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {})[key];
+    if (busy && busy.entryId !== slot.entryId) lines.push(`כבר משובץ ביום זה אצל ${busy.instr} — השיבוץ והנסיעות יועברו.`);
     tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
         const bad = c.behavior === 'unavailable' || (c.behavior === 'withInstr' && c.instr !== rec.instr) ||
                     (c.behavior === 'inShift' && c.cat !== rec.cat);
@@ -202,19 +265,86 @@ async function tsdAdd(date, entryId, key) {
     });
     const rest = tsRestCheck(date, rec, (ctx.prev || {})[key], (ctx.next || {})[key], ctx.settings);
     if (!rest.ok) { lines.push(`מנוחה של ${rest.hours} שעות בלבד.`); rec.restOverride = rest.hours; }
-    if (lines.length && !confirm(`${info.t.name}:\n${lines.join('\n')}\n\nלשבץ בכל זאת?`)) return;
-    tsdClosePicker();
+    if (lines.length && !confirm(`${info.t.name}:\n${lines.join('\n')}\n\nלשבץ בכל זאת?`)) return false;
     const res = await tsWriteAssign(date, key, rec).catch(e => ({ ok: false, reason: e.message }));
-    if (!res.ok) { showToast('❌ שמירת השיבוץ נכשלה', 'warning'); return; }
-    showToast(`✅ ${info.t.name} שובץ אצל ${slot.instr}`, 'success');
+    if (!res.ok) { showToast('❌ שמירת השיבוץ נכשלה', 'warning'); return false; }
+    if (busy && busy.entryId !== slot.entryId) _tsdLink(date, _tsdRecTrips(date, busy), info.id, false);
+    if (link) { const pool = _tsdPool(date); _tsdLink(date, _tsdSlotTrips(slot, pool), info.id, true); }
+    return true;
+}
+
+async function tsdAdd(date, entryId, key, link) {
+    const slot = _tsdPool(date).find(s => s.entryId === entryId);
+    if (!slot) { showToast('השיבוץ השתנה — נסה שוב', 'warning'); tsdClosePicker(); return; }
+    tsdClosePicker();
+    if (await _tsdAssign(date, slot, key, link)) showToast(`✅ ${_tsdName(key)} שובץ אצל ${slot.instr}`, 'success');
     tsdDecorate();
 }
 
 async function tsdRemove(date, key) {
-    if (!confirm(`להסיר את ${_tsdName(key)} מהשיבוץ ביום זה?`)) return;
+    const rec = (tsDay(date).a || {})[key];
+    const info = _tsdTrainees && _tsdTrainees.get(key);
+    const mine = rec && info && date === currentDate
+        ? _tsdRecTrips(date, rec).filter(t => (t.assignedTrainees || []).map(String).includes(info.id)) : [];
+    const more = mine.length ? `\nהשיוך יוסר גם מ-${mine.length} נסיעות של ${rec.instr}.` : '';
+    if (!confirm(`להסיר את ${_tsdName(key)} מהשיבוץ ביום זה?${more}`)) return;
     const res = await tsWriteAssign(date, key, null).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ ההסרה נכשלה', 'warning'); return; }
+    if (mine.length) _tsdLink(date, mine, info.id, false);
     tsdDecorate();
+}
+
+// מחלון "שיוך חניכים לנסיעה" (מנהל): חניך שנוסף לנסיעה נכנס גם ללוז אצל מדריך הנסיעה.
+// מחזיר את רשימת המזהים לשמירה — בלי מי שהמנהל ביטל.
+async function tsdSyncFromTrip(date, trip, selected, added) {
+    if (!_tsdCanEdit() || !added.length) return selected;
+    _tsdEnsureSync(date);
+    await tsdLoadTrainees();
+    const day = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
+    const pool = _tsdPool(date);
+    const own = pool.filter(s => s.instr === trip.name);
+    const slot = own.length > 1 ? own.find(s => _tsdSlotTrips(s, pool).some(t => String(t.id) === String(trip.id))) : own[0];
+    let out = selected;
+    for (const id of added) {
+        const key = _tsdKey(id);
+        const info = _tsdTrainees.get(key);
+        const st = info && _tsdStage(info);
+        if (!st || st.role !== 'instructor') continue;
+        if (day[key] && day[key].instr === trip.name) continue;
+        if (!slot) { showToast(`${info.t.name} שויך לנסיעה בלבד — ל${trip.name} אין משמרת מאושרת`, 'warning'); continue; }
+        if (!(await _tsdAssign(date, slot, key, true))) out = out.filter(x => x !== id);
+    }
+    tsdDecorate();
+    return out;
+}
+
+// נסיעות חדשות מקבלות את החניכים שכבר משובצים אצל המדריך. מחזיר כמה נסיעות עודכנו.
+async function tsdAttachNewTrips(date, newTrips, allTrips) {
+    try {
+        if (_tsBlocked() || !newTrips.length) return 0;
+        const a = await _tsRead(`${traineeSchedDayPath(date)}/a`);
+        if (!a) return 0;
+        await tsdLoadTrainees();
+        const pool = _tsdPool(date);
+        const changed = new Set();
+        Object.entries(a).forEach(([key, rec]) => {
+            if (!rec || rec.role === 'mentor' || rec.link === false) return;
+            const slot = pool.find(s => s.entryId === rec.entryId);
+            const info = _tsdTrainees.get(key);
+            if (!slot || !info) return;
+            _tsdSlotTrips(slot, pool, allTrips).filter(t => newTrips.includes(t)).forEach(t => {
+                const cur = (t.assignedTrainees || []).map(String);
+                if (!cur.includes(info.id)) { t.assignedTrainees = cur.concat(info.id); changed.add(t); }
+            });
+        });
+        return changed.size;
+    } catch (e) { console.warn('tsdAttachNewTrips:', e); return 0; }
+}
+// לנסיעות של היום המוצג, אחרי שכבר נשמרו.
+async function tsdLinkCurrent(ids) {
+    const want = new Set(ids.map(String));
+    const fresh = trips.filter(t => want.has(String(t.id)));
+    if (await tsdAttachNewTrips(currentDate, fresh, trips)) { saveToStorage(); renderLog(); }
 }
 
 async function tsdPublish(date) {

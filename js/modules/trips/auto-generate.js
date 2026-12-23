@@ -7,6 +7,7 @@ function openAutoGenModal(){
   Object.keys(schedData).sort().forEach(date=>{
     const entries=(schedData[date]||[]).filter(e=>{
       if(e.status!=='approved'&&e.status!=='pending')return false;
+      if(_instrNotInService(e.name,date))return false; // #306
       // Fix (2026-08-23, per Lavi): שיבוצי "חופש" (יום חופש) לא אמורים להופיע כאן
       // בכלל — אין נסיעה לתכנן למישהו שמשובץ לחופש. אותה בדיקה בדיוק שכבר
       // קיימת במקומות אחרים בקוד (_isVacationShiftKey), לא רק isTrip.
@@ -160,6 +161,7 @@ async function runAutoGenSelected(){
         dayAdded++;totalAdded++;
       });
     }
+    if(dayAdded>0&&typeof tsdAttachNewTrips==='function')await tsdAttachNewTrips(date,dateTrips.filter(t=>String(t.id).startsWith(baseTs+'_')),dateTrips); // #306
     if(dayAdded>0||removedCount>0){try{await saveTripsForDate(date,dateTrips,removedIdsThisDate);}catch(e){console.warn('saveTripsForDate error:',e);}}
     summaryLines.push(`<b>${date}:</b> ${dayAdded} נסיעות (${entries.map(e=>e.name).join(', ')})`);
   }

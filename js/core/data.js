@@ -572,6 +572,7 @@ function resubscribeTripsListener(){
         // שהדשבורד תמיד הציג את הנתונים הישנים (מהתאריך הקודם) עד לפעולה
         // אחרת שמזדמן שתרענן אותו.
         try{renderDashboard();}catch(e2){}
+        try{if(typeof tsdDecorate==='function')tsdDecorate();}catch(e4){} // #305
         try{if(typeof _daySummaryOpen!=='undefined'&&_daySummaryOpen)renderDaySummary();}catch(e3){}
       }catch(e){console.warn('tripsListener handler:',e);}
     });
@@ -929,6 +930,7 @@ function _doSaveTrip(){
   trips.push(newTrip);
 
   saveToStorage();renderLog();resetS();
+  if(typeof tsdLinkCurrent==='function')tsdLinkCurrent([newTrip.id]); // #306
   showToast('✅ נסיעה נוספה בהצלחה','success');;
 
   // Point 3: auto-create approved schedule entry
@@ -1171,7 +1173,7 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
 
   list.innerHTML = trainees.map(tr =>
     `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid ${assigned.includes(String(tr.id))?'#8e44ad':'#eee'};border-radius:9px;cursor:pointer;background:${assigned.includes(String(tr.id))?'#f9f0ff':'white'};">
-      <input type="checkbox" value="${tr.id}" ${assigned.includes(String(tr.id))?'checked':''} style="width:16px;height:16px;accent-color:#8e44ad;" onchange="this.closest('label').style.borderColor=this.checked?'#8e44ad':'#eee';this.closest('label').style.background=this.checked?'#f9f0ff':'white';">
+      <input type="checkbox" value="${tr.id}" ${assigned.includes(String(tr.id))?'checked':''} style="width:16px;height:16px;accent-color:#8e44ad;" onchange="_taToggle(this.value,this.checked);this.closest('label').style.borderColor=this.checked?'#8e44ad':'#eee';this.closest('label').style.background=this.checked?'#f9f0ff':'white';">
       <span style="font-weight:600;">${_esc(tr.name)}</span>${sug.has(String(tr.id))?'<span style="color:#8e44ad;font-size:11px;">משובץ אצל המדריך</span>':''}
       <span style="color:#888;font-size:12px;margin-right:auto;">שיעור נוכחי: ${_traineeCurrentLessonNum(tr)}</span>
     </label>`
@@ -1200,10 +1202,15 @@ async function openTraineeAssign(tripId) {
 
   // Store on window so inline onclick can access
   window._taCourses = courses;
-  window._taAssigned = assigned.length ? assigned : suggested;
+  window._taAssigned = (assigned.length ? assigned : suggested).map(String); // #306: עותק — נשמר במעבר בין קורסים
 
   _renderTraineeAssignList(courses, _traineeAssignCourseIdx, window._taAssigned);
   modal.style.display = 'flex';
+}
+function _taToggle(id, on) {
+  const list = (window._taAssigned || []).filter(x => x !== String(id));
+  if (on) list.push(String(id));
+  window._taAssigned = list;
 }
 function closeTraineeAssign() { const m=document.getElementById('traineeAssignModal');if(m)m.style.display='none';_traineeAssignTripId=null; }
 // ═════════════════════════════════════════════════════════════
@@ -1312,10 +1319,19 @@ function _manualConvertToDepot(tripId) {
   showToast('🏭 הנסיעה הומרה לשיעור דיפו', 'success');
 }
 
-function saveTraineeAssign() {
+async function saveTraineeAssign() {
   if (!_traineeAssignTripId) return;
-  const selected = [...document.querySelectorAll('#traineeAssignList input:checked')].map(cb=>String(cb.value));
-  const idx = trips.findIndex(t=>String(t.id)===String(_traineeAssignTripId));
+  const tripId = String(_traineeAssignTripId);
+  // #306: הבחירה נשמרת מכל הקורסים, לא רק מהלשונית הפתוחה
+  let selected = [...new Set((window._taAssigned || []).map(String))];
+  closeTraineeAssign();
+  const before = trips.find(t=>String(t.id)===tripId);
+  if (before && typeof tsdSyncFromTrip === 'function') {
+    const had = new Set((before.assignedTrainees || []).map(String));
+    try { selected = await tsdSyncFromTrip(currentDate, before, selected, selected.filter(x => !had.has(x))); }
+    catch (e) { console.warn('tsdSyncFromTrip:', e); }
+  }
+  const idx = trips.findIndex(t=>String(t.id)===tripId);
   if (idx>=0) {
     trips[idx].assignedTrainees = selected;
     const wasDepot = !!trips[idx].isDepotLesson;
@@ -1344,7 +1360,6 @@ function saveTraineeAssign() {
     renderLog();
     if (wasDepot || !trips[idx].isDepotLesson) showToast('✅ החניכים שויכו', 'success'); // #303: גם בנסיעת דיפו קיימת
   }
-  closeTraineeAssign();
 }
 
 function cancelEdit(){
