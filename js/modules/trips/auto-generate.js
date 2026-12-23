@@ -53,6 +53,8 @@ function openAutoGenModal(){
       </label>
     </div>`;
   }).join('');
+  const rp=document.getElementById('autoGenReplan');
+  if(rp)rp.checked=false; // #303: תמיד נפתח כ"הוספה בלבד"
   const modal=document.getElementById('autoGenModal');
   if(modal){modal.classList.add('open');showToast(`נמצאו ${datesWithEntries.length} ימים עם שיבוצים`,'info');}
   else showToast('שגיאה: חלונית autoGenModal חסרה בדף','warning');
@@ -80,43 +82,61 @@ async function runAutoGenSelected(){
     if(!selectedInstrByDate[d])selectedInstrByDate[d]=new Set();
     selectedInstrByDate[d].add(cb.value);
   });
-  closeAutoGenModal();
-  showToast(`🔄 מתכנן נסיעות עבור ${selected.length} ימים...`,'info');
+  // #303: ברירת מחדל = הוספה בלבד למי שאין לו נסיעות. תכנון מחדש (מחיקה) רק בבחירה מפורשת ובאישור.
+  const replan=!!document.getElementById('autoGenReplan')?.checked;
   const gap=(_settings&&_settings.defaultGap)||40;
   const breakMin_=(_settings&&_settings.minBreak)||75;
   let totalAdded=0,uidCounter=0;
   const baseTs=Date.now();
   const summaryLines=[];
+  const skipped=[];
   const nowMin=new Date().getHours()*60+new Date().getMinutes();
+  // שלב א': איסוף בלבד — שום דבר לא נכתב לפני האישור
+  const plan=[];
+  let delTrips=0,delWithTrainees=0;
+  const delTrainees=new Set();
   for(const date of selected){
-    const _selNames=selectedInstrByDate[date];
-    const entries=(schedData[date]||[]).filter(e=>{
+    const _selNames=selectedInstrByDate[date]||new Set(); // אף מדריך לא מסומן = אף אחד (ולא כולם)
+    let entries=(schedData[date]||[]).filter(e=>{
       if(e.status!=='approved'&&e.status!=='pending')return false;
       const tDef=taskDefs.find(t=>t.id===e.task);
       if(!tDef?.isTrip)return false;
-      if(_selNames&&!_selNames.has(e.name))return false; // instructor unchecked for this day
-      return true;
+      return _selNames.has(e.name);
     });
-    // Names of instructors who currently have a valid trip-task assignment
-    const assignedNames=new Set(entries.map(e=>e.name));
+    if(!entries.length)continue;
     let dateTrips=await loadTripsForDate(date);
     const isToday=(date===currentDate);
-    const removedIdsThisDate=[]; // 2026-09-07, #197: ר' הערה ב-saveTripsForDate
-    // Remove unexecuted trips for instructors whose assignment changed or was removed
-    // "Unexecuted" = trip end time hasn't passed yet (for today), or any future date
-    const tripsToKeep=dateTrips.filter(t=>{
-      if(assignedNames.has(t.name))return true; // still assigned → keep
-      // Not assigned anymore — keep only if already started/done today
-      if(isToday&&t.timeline&&t.timeline.length){
-        const tripEnd=t.timeline[t.timeline.length-1].endMin;
-        if(tripEnd<=nowMin)return true; // already finished — keep
-      }
-      removedIdsThisDate.push(String(t.id));
-      return false; // not assigned + not done → remove
-    });
-    const removedCount=dateTrips.length-tripsToKeep.length;
-    dateTrips=tripsToKeep;
-
+    const removedIds=[];
+    if(replan){
+      const names=new Set(entries.map(e=>e.name));
+      dateTrips=dateTrips.filter(t=>{
+        if(!names.has(t.name))return true; // לא מסומן — לא נוגעים
+        if(isToday&&t.timeline&&t.timeline.length&&t.timeline[t.timeline.length-1].endMin<=nowMin)return true; // כבר בוצעה
+        removedIds.push(String(t.id));
+        delTrips++;
+        if(t.assignedTrainees&&t.assignedTrainees.length){delWithTrainees++;t.assignedTrainees.forEach(x=>delTrainees.add(String(x)));}
+        return false;
+      });
+    }else{
+      const have=new Set(dateTrips.map(t=>t.name));
+      entries.filter(e=>have.has(e.name)).forEach(e=>skipped.push(`${e.name} (${date})`));
+      entries=entries.filter(e=>!have.has(e.name));
+    }
+    if(entries.length)plan.push({date,entries,dateTrips,removedIds});
+  }
+  if(delTrips>0){
+    const msg=`תכנון מחדש ימחק ${delTrips} נסיעות קיימות`+(delWithTrainees?`,\nמתוכן ${delWithTrainees} עם שיוך חניכים (${delTrainees.size} חניכים). השיוך יימחק.`:'.')+'\n\nלהמשיך?';
+    if(!confirm(msg)){showToast('התכנון בוטל — לא בוצע שינוי','info');return;}
+  }
+  closeAutoGenModal();
+  if(!plan.length){
+    showToast(skipped.length?'לכל המדריכים שנבחרו כבר יש נסיעות — לא בוצע שינוי':'לא נבחרו מדריכים לתכנון','warning');
+    return;
+  }
+  showToast(`🔄 מתכנן נסיעות...`,'info');
+  for(const {date,entries,dateTrips,removedIds} of plan){
+    const removedIdsThisDate=removedIds;
+    const removedCount=removedIds.length;
     let dayAdded=0;
     if(!entries.length){
       // No trip-task entries — just save cleaned trips if something was removed
@@ -131,17 +151,6 @@ async function runAutoGenSelected(){
       // Override endMin if task has fixed durationHours
       const _tDefOrbus=taskDefs.find(t=>t.id===entry.task);
       if(_tDefOrbus&&_tDefOrbus.durationHours){endMin=startMin+Math.round(_tDefOrbus.durationHours*60);}
-      // Remove this instructor's existing unexecuted trips before regenerating
-      const executedTrips=dateTrips.filter(t=>{
-        if(t.name!==entry.name)return true;
-        if(isToday&&t.timeline&&t.timeline.length){
-          const tripEnd=t.timeline[t.timeline.length-1].endMin;
-          if(tripEnd<=nowMin)return true; // already done — keep
-        }
-        removedIdsThisDate.push(String(t.id));
-        return false; // not done — remove so we can regenerate
-      });
-      dateTrips=executedTrips;
       const existingTls=dateTrips.filter(t=>t.name!==entry.name).map(t=>({name:t.name,timeline:t.timeline}));
       const row={name:entry.name,startMin,endMin,startSeg:'D3',endSeg:'any',breakMin:breakMin_};
       let instrTrips=[];
@@ -154,7 +163,7 @@ async function runAutoGenSelected(){
     if(dayAdded>0||removedCount>0){try{await saveTripsForDate(date,dateTrips,removedIdsThisDate);}catch(e){console.warn('saveTripsForDate error:',e);}}
     summaryLines.push(`<b>${date}:</b> ${dayAdded} נסיעות (${entries.map(e=>e.name).join(', ')})`);
   }
-  if(selected.includes(currentDate))await loadFromStorage();
+  if(plan.some(p=>p.date===currentDate))await loadFromStorage();
   renderCalendar();
   if(totalAdded===0){
     showToast('לא נוצרו נסיעות — בדוק שיש שיבוצים עם מסלולים זמינים','warning');
@@ -167,8 +176,9 @@ async function runAutoGenSelected(){
   if(titleEl)titleEl.innerHTML='⚡ נסיעות נוצרו בהצלחה!';
   if(previewEl)previewEl.innerHTML=`
     <div style="background:#eafaf1;border-radius:9px;padding:14px;">
-      <div style="font-size:15px;font-weight:bold;color:var(--success);margin-bottom:8px;">✅ ${totalAdded} נסיעות נוצרו ב-${selected.length} ימים</div>
+      <div style="font-size:15px;font-weight:bold;color:var(--success);margin-bottom:8px;">✅ ${totalAdded} נסיעות נוצרו ב-${plan.length} ימים</div>
       <div style="font-size:13px;color:#555;line-height:1.9;">${summaryLines.join('<br>')}</div>
+      ${skipped.length?`<div style="font-size:12px;color:#e67e22;margin-top:8px;">לא שונו (כבר יש להם נסיעות): ${_esc(skipped.join(', '))}</div>`:''}
       <div style="font-size:12px;color:#888;margin-top:10px;">ניתן לצפות ולערוך בדפדוף בין ימים ב"תכנון יום הדרכה".</div>
     </div>`;
   if(confirmBtn)confirmBtn.style.display='none';

@@ -16,20 +16,20 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 238</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 239</title>
 
-<link rel="stylesheet" href="css/base.css?v=302">
-<link rel="stylesheet" href="css/planner-trips.css?v=302">
-<link rel="stylesheet" href="css/responsive.css?v=302">
-<link rel="stylesheet" href="css/views.css?v=302">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=302">
+<link rel="stylesheet" href="css/base.css?v=303">
+<link rel="stylesheet" href="css/planner-trips.css?v=303">
+<link rel="stylesheet" href="css/responsive.css?v=303">
+<link rel="stylesheet" href="css/views.css?v=303">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=303">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/env.js?v=302"></script>
-<script src="js/core/boot.js?v=302"></script>
+<script src="js/core/env.js?v=303"></script>
+<script src="js/core/boot.js?v=303"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -555,6 +555,11 @@
       </div>
 
     </div>
+
+    <label style="display:flex;align-items:flex-start;gap:8px;margin:0 18px 8px;padding:8px 10px;background:#fdf2e9;border:1px solid #f5cba7;border-radius:8px;font-size:12px;color:#7e5109;cursor:pointer;flex-shrink:0;">
+      <input type="checkbox" id="autoGenReplan" style="width:15px;height:15px;margin:1px 0 0;flex-shrink:0;">
+      <span>תכנון מחדש גם למי שכבר יש לו נסיעות (ימחק את הנסיעות שלו). ללא סימון: מוסיף רק למי שאין לו.</span>
+    </label>
 
     <div id="autoGenDateList" style="overflow-y:auto;flex:1;padding:0 18px;max-height:340px;"></div>
 
@@ -2438,36 +2443,36 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=302"></script>
+<script src="js/modules/trainees/trainee-system.js?v=303"></script>
 
-<script src="js/core/helpers.js?v=302"></script>
-<script src="js/core/utils-auth.js?v=302"></script>
-<script src="js/modules/messages/messages.js?v=302"></script>
-<script src="js/shared/tracks.js?v=302"></script>
-<script src="js/core/nav.js?v=302"></script>
-<script src="js/core/data.js?v=302"></script>
-<script src="js/modules/trips/ui-renders.js?v=302"></script>
-<script src="js/modules/settings/settings.js?v=302"></script>
-<script src="js/modules/schedule/shifts-core.js?v=302"></script>
-<script src="js/modules/schedule/schedule.js?v=302"></script>
-<script src="js/modules/settings/reset.js?v=302"></script>
-<script src="js/modules/trips/auto-generate.js?v=302"></script>
-<script src="js/modules/schedule/shift-management.js?v=302"></script>
-<script src="js/modules/trips/trip-edit.js?v=302"></script>
-<script src="js/core/preview-and-weekly.js?v=302"></script>
-<script src="js/modules/guide/guide.js?v=302"></script>
-<script src="js/modules/schedule/approval.js?v=302"></script>
-<script src="js/modules/reports/dashboard.js?v=302"></script>
-<script src="js/modules/reports/unified-report.js?v=302"></script>
-<script src="js/modules/reports/task-reports.js?v=302"></script>
-<script src="js/modules/demo/demo.js?v=302"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=302"></script>
-<script src="js/modules/notes/notes.js?v=302"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=302"></script>
-<script src="js/modules/trainees/summary.js?v=302"></script>
-<script src="js/modules/trainee-sched/logic.js?v=302"></script>
-<script src="js/modules/trainee-sched/data.js?v=302"></script>
-<script src="js/modules/trainee-sched/test-seed.js?v=302"></script>
+<script src="js/core/helpers.js?v=303"></script>
+<script src="js/core/utils-auth.js?v=303"></script>
+<script src="js/modules/messages/messages.js?v=303"></script>
+<script src="js/shared/tracks.js?v=303"></script>
+<script src="js/core/nav.js?v=303"></script>
+<script src="js/core/data.js?v=303"></script>
+<script src="js/modules/trips/ui-renders.js?v=303"></script>
+<script src="js/modules/settings/settings.js?v=303"></script>
+<script src="js/modules/schedule/shifts-core.js?v=303"></script>
+<script src="js/modules/schedule/schedule.js?v=303"></script>
+<script src="js/modules/settings/reset.js?v=303"></script>
+<script src="js/modules/trips/auto-generate.js?v=303"></script>
+<script src="js/modules/schedule/shift-management.js?v=303"></script>
+<script src="js/modules/trips/trip-edit.js?v=303"></script>
+<script src="js/core/preview-and-weekly.js?v=303"></script>
+<script src="js/modules/guide/guide.js?v=303"></script>
+<script src="js/modules/schedule/approval.js?v=303"></script>
+<script src="js/modules/reports/dashboard.js?v=303"></script>
+<script src="js/modules/reports/unified-report.js?v=303"></script>
+<script src="js/modules/reports/task-reports.js?v=303"></script>
+<script src="js/modules/demo/demo.js?v=303"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=303"></script>
+<script src="js/modules/notes/notes.js?v=303"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=303"></script>
+<script src="js/modules/trainees/summary.js?v=303"></script>
+<script src="js/modules/trainee-sched/logic.js?v=303"></script>
+<script src="js/modules/trainee-sched/data.js?v=303"></script>
+<script src="js/modules/trainee-sched/test-seed.js?v=303"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">

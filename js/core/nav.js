@@ -803,6 +803,15 @@ async function confirmAssignTrips(){
 
   let dateTrips=await loadTripsForDate(date);
 
+  // #303: אישור לפני מחיקת נסיעות קיימות
+  const _gone=dateTrips.filter(t=>t.name===entry.name&&!(isToday&&t.timeline&&t.timeline.length&&t.timeline[t.timeline.length-1].endMin<=nowMin));
+  if(_gone.length){
+    const _wt=_gone.filter(t=>t.assignedTrainees&&t.assignedTrainees.length);
+    const _n=new Set(_wt.flatMap(t=>t.assignedTrainees.map(String))).size;
+    const _msg=`תכנון מחדש ימחק ${_gone.length} נסיעות קיימות של ${entry.name}`+(_wt.length?`,\nמתוכן ${_wt.length} עם שיוך חניכים (${_n} חניכים). השיוך יימחק.`:'.')+'\n\nלהמשיך?';
+    if(!confirm(_msg)){if(confirmBtn){confirmBtn.disabled=false;confirmBtn.textContent='✅ צור נסיעות';}closeAssignModal();showToast('התכנון בוטל — לא בוצע שינוי','info');return;}
+  }
+  const _goneIds=_gone.map(t=>String(t.id));
   // Remove unexecuted trips for this instructor
   dateTrips=dateTrips.filter(t=>{
     if(t.name!==entry.name)return true;
@@ -830,7 +839,7 @@ async function confirmAssignTrips(){
     dateTrips.push({id:`${baseTs}_${String(++uidCounter).padStart(5,'0')}`,name:entry.name,route:t.route.slice(),timeline:t.timeline.slice(),startStr:toHHMM(t.startMin),delayMin:0});
   });
 
-  try{await saveTripsForDate(date,dateTrips);}catch(e){console.warn('saveTripsForDate error:',e);}
+  try{await saveTripsForDate(date,dateTrips,_goneIds);}catch(e){console.warn('saveTripsForDate error:',e);}
   if(isToday)await loadFromStorage();
   renderCalendar();
 
@@ -934,8 +943,11 @@ function startInstrSync(){
   if(_instrSyncOff){_instrSyncOff();_instrSyncOff=null;}
 
   let unsubStatus, unsubTrips;
+  const _stPath=statusPath(), _trPath=dbPath(); // #303: הניתוק חייב להיות מאותו תאריך שחיברנו
+  window._tripsPaths.add(_trPath);
+
   try{
-    unsubStatus=_fbRef(_db,statusPath()).on('value',s=>{
+    unsubStatus=_fbRef(_db,_stPath).on('value',s=>{
       try{
         instrStatuses=s.exists()?s.val():{};
         renderInstrView();
@@ -945,7 +957,7 @@ function startInstrSync(){
   }catch(e){showToast('שגיאת חיבור לסטטוסים — נסה לרענן','warning');console.error('instrSync status listener:',e);}
 
   try{
-    unsubTrips=_fbRef(_db,dbPath()).on('value',snap=>{
+    unsubTrips=_fbRef(_db,_trPath).on('value',snap=>{
       try{
         trips=snap.exists()?Object.values(snap.val()).map(parseTrip):[];
         try{renderTimeline();}catch(e){}
@@ -961,9 +973,9 @@ function startInstrSync(){
 
   _instrSyncOff=()=>{
 
-    _fbRef(_db,statusPath()).off('value',unsubStatus);
+    _fbRef(_db,_stPath).off('value',unsubStatus);
 
-    _fbRef(_db,dbPath()).off('value',unsubTrips);
+    _fbRef(_db,_trPath).off('value',unsubTrips);
 
   };
 

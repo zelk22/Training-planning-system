@@ -3974,6 +3974,10 @@ window.TraineeSystem = {
         if (!this.settings) this.settings = this._defaultSettings();
         const overlay = this.$('ts-settings-overlay');
         if (!overlay) return;
+        // #303: החלון יושב בתוך "תיקים"; מהדשבורד עוברים זמנית כדי שיוצג
+        const files = document.getElementById('trainee-files-wrap');
+        this._settingsReturnToDash = !!(files && files.style.display === 'none');
+        if (this._settingsReturnToDash && typeof _setTraineeSubView === 'function') _setTraineeSubView('files');
         overlay.classList.add('open');
         this._alertsTabRendered = false; // #284
         this.switchSettingsTab('skills');
@@ -3983,6 +3987,8 @@ window.TraineeSystem = {
     closeSettings() {
         const overlay = this.$('ts-settings-overlay');
         if (overlay) overlay.classList.remove('open');
+        if (this._settingsReturnToDash && typeof _setTraineeSubView === 'function') _setTraineeSubView('dash');
+        this._settingsReturnToDash = false;
     },
 
     // ═══════════════════════════════════════════════════════════
