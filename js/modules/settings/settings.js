@@ -679,7 +679,6 @@ async function switchSettingsTab(tab,btn){
         await TraineeSystem.loadCourses();
       }
     }catch(e){}
-    renderSettingsMentorCourses();
   }
 
 }

@@ -1,6 +1,6 @@
   // גרסת קוד נוכחית — יש להעלות מספר זה ב-1 בכל deploy עתידי (ראה PROJECT_STATUS_7.txt, תיקון #65).
   // משמש למנגנון "טאב פתוח ישן מזהה גרסה חדשה ומציע רענון" למטה.
-  const APP_VERSION = 297;
+  const APP_VERSION = 301;
 
   // 2026-09-07, לפי בקשת לביא: היה קשה לבדוק באיזו גרסה הדפדפן בפועל טוען
   // (כותרת הטאב נחתכת כשיש הרבה טאבים פתוחים, ואי אפשר תמיד לראות "DEPLOYED
@@ -16,15 +16,8 @@
 
   function initFirebase() {
     try {
-      const firebaseConfig = {
-        apiKey: "AIzaSyC7oMxJlYkLaCTt3rymorGb9TElDv4Q58s",
-        authDomain: "training-planning-system.firebaseapp.com",
-        databaseURL: "https://training-planning-system-default-rtdb.europe-west1.firebasedatabase.app",
-        projectId: "training-planning-system",
-        storageBucket: "training-planning-system.firebasestorage.app",
-        messagingSenderId: "700538094136",
-        appId: "1:700538094136:web:ced2caa5e22bb59af71ccd"
-      };
+      // #301: החיבור (אמת/בדיקות) נבחר ב-js/core/env.js
+      const firebaseConfig = window.V100_ENV.main;
 
       if (typeof firebase !== 'undefined') {
         firebase.initializeApp(firebaseConfig);

@@ -1624,7 +1624,7 @@ async function renameInstructorPrompt(oldKey, oldName){
   showToast('🔄 מעדכן שם מדריך במערכת...','info');
   try{
     const result=await renameInstructorEverywhere(oldName,newName,oldKey);
-    showToast(`✅ השם עודכן ל-"${newName}" — עודכנו ${result.sched} שיבוצים, ${result.trips} נסיעות, ${result.reports} דיווחי משימות, ${result.lessons} רשומות חניכים, ${result.notes} פתקים`,'success');
+    showToast(`✅ השם עודכן ל-"${newName}" — עודכנו ${result.sched} שיבוצים, ${result.trips} נסיעות, ${result.reports} דיווחי משימות, ${result.lessons} רשומות חניכים, ${result.notes} פתקים, ${result.traineeSched||0} שיבוצי חניכים`,'success');
   }catch(e){
     console.error('renameInstructorEverywhere failed:',e);
     showToast('❌ שגיאה בעדכון השם — '+(e&&e.message||e),'error');
@@ -1773,6 +1773,11 @@ async function renameInstructorEverywhere(oldName,newName,oldKey){
       }
     }
   }catch(e){console.warn('renameInstructor trainee lessons scan failed:',e);}
+
+  // 7. Trainee scheduling (#301) — traineeSched/
+  try{
+    if(typeof tsRenameInstructor==='function')counts.traineeSched=await tsRenameInstructor(oldName,newName);
+  }catch(e){console.warn('renameInstructor traineeSched failed:',e);}
 
   return counts;
 }

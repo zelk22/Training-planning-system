@@ -571,6 +571,7 @@ function exitDemoMode(){
   // Reset TraineeSystem — disconnect all Firebase listeners first to clear SDK cache
   localStorage.removeItem('demo_trainee_data'); // ensure no stale demo trainees in memory
   window._traineeInitialized = false;
+  if(typeof tsResetListeners === 'function') tsResetListeners(); // #301
   if(typeof TraineeSystem !== 'undefined'){
     if(TraineeSystem._origLoadData) { TraineeSystem.loadData = TraineeSystem._origLoadData; TraineeSystem._origLoadData = null; }
     if(TraineeSystem._origPersist)  { TraineeSystem.persist  = TraineeSystem._origPersist;  TraineeSystem._origPersist  = null; }
@@ -695,6 +696,7 @@ function clearDemoData(){
   localStorage.removeItem('demo_trainee_data'); // ensure no stale demo trainees in memory
   _updateDemoBanner(false);
   window._traineeInitialized = false;
+  if(typeof tsResetListeners === 'function') tsResetListeners(); // #301
   if(typeof TraineeSystem !== 'undefined'){
     if(TraineeSystem._origLoadData){TraineeSystem.loadData=TraineeSystem._origLoadData;TraineeSystem._origLoadData=null;}
     if(TraineeSystem._origPersist){TraineeSystem.persist=TraineeSystem._origPersist;TraineeSystem._origPersist=null;}

@@ -1054,15 +1054,8 @@ window.TraineeSystem = {
     },
 
     initFirebase() {
-        const firebaseConfig = {
-            apiKey:            "AIzaSyCnv_TtezNA_vC2VaCKgW9uENlkXlPcOxs",
-            authDomain:        "dynamic-feedback-system.firebaseapp.com",
-            databaseURL:       "https://dynamic-feedback-system-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId:         "dynamic-feedback-system",
-            storageBucket:     "dynamic-feedback-system.firebasestorage.app",
-            messagingSenderId: "608824054092",
-            appId:             "1:608824054092:web:dedb20d936f223aa00ffe9"
-        };
+        // #301: החיבור (אמת/בדיקות) נבחר ב-js/core/env.js
+        const firebaseConfig = window.V100_ENV.trainee;
         let _tApp;try{_tApp=firebase.app('trainee');}catch(e){_tApp=firebase.initializeApp(firebaseConfig,'trainee');}
         this.db=_tApp.database();
         this.traineesRef    = this.db.ref('trainees_v20');
