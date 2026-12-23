@@ -1265,9 +1265,12 @@ async function saveWeeklySchedEntries(approved=false){
       const isMentorRow=rowSchedRole==='mentor'||(_weeklyTableMode==='mentors'&&!isCustom)||
         (isCustom&&row.dataset.wschedRole==='mentor');
 
+      // keep fields this table does not edit (the daily note etc.) of an existing entry
       const entry={
 
-        id:uniqueId,name:instrName,shift,task,startTime,endTime,note:'',
+        ...(ex||{note:''}),
+
+        id:uniqueId,name:instrName,shift,task,startTime,endTime,
 
         status:approved?'approved':'pending',
 
@@ -1276,6 +1279,8 @@ async function saveWeeklySchedEntries(approved=false){
         ...(isMentorRow?{role:'mentor'}:{})
 
       };
+
+      delete entry._extraTask;
 
       // Each entry saved independently — one failure doesn't block others
       try{await saveSchedEntry(dateISO,entry);saved++;}
@@ -1331,7 +1336,7 @@ async function copyWeekToNextWeek(){
 
     for(const e of entries){
 
-      const newEntry={...e,id:'e_'+Date.now()+'_'+copied,createdAt:Date.now(),status:'pending'};
+      const newEntry={...e,id:'e_'+Date.now()+'_'+copied,createdAt:Date.now(),status:'pending',note:''}; // the daily note belongs to its own date
 
       await saveSchedEntry(nextDateISO,newEntry);
 
