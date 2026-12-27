@@ -24,7 +24,7 @@ async function submitSchedEntry(approved=false){
 
     const endTime=shift==='custom'?document.getElementById('schedEndInstr')?.value||'15:30':sh.e;
 
-    const task=taskDefs[0]?.id||'training';
+    const task=currentRole==='mentor'?'':(taskDefs[0]?.id||'training'); // #311
 
     const id='e_'+Date.now();
 

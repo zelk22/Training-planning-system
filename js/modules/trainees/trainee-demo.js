@@ -302,7 +302,9 @@ function _applyTraineeSubViewVisibility() {
   var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
   var isAdmin = (typeof currentRole !== 'undefined') && currentRole === 'admin';
   var btnSched = document.getElementById('trainee-subtab-sched');
-  if (btnSched) btnSched.style.display = isAdmin ? '' : 'none';   // #310: למנהל בלבד
+  if (typeof tsdWatchPerm === 'function') tsdWatchPerm();
+  var canSched = (typeof tsCanSchedule === 'function') ? tsCanSchedule() : isAdmin;
+  if (btnSched) btnSched.style.display = canSched ? '' : 'none';   // #311: מנהל או מדריך מורשה
   if (!isStaff) {
     // חונך: אין לו תוכן דשבורד בכלל (ר' isStaff ב-_renderTraineeSummaryPanel) —
     // בלי סרגל טוגל מיותר, ישר לתיקים.
@@ -314,7 +316,7 @@ function _applyTraineeSubViewVisibility() {
   }
   if (bar) bar.style.display = 'flex';
   var which = window._traineeActiveSubView || 'dash';
-  if (which === 'sched' && !isAdmin) which = 'files';
+  if (which === 'sched' && !canSched) which = 'files';
   panel.style.display     = (which === 'dash') ? 'block' : 'none';
   filesWrap.style.display = (which === 'files') ? '' : 'none';
   if (schedView) schedView.style.display = (which === 'sched') ? 'block' : 'none';

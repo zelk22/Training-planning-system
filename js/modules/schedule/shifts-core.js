@@ -652,6 +652,8 @@ function changeSchedMonth(delta){
 }
 
 function renderCalendar(){
+  const _reqBtn=document.getElementById('instrSchedReqBtn');   // #311
+  if(_reqBtn) _reqBtn.textContent=currentRole==='mentor'?'📅 משמרות פנויות':'📅 בקשות שיבוץ';
 
   // Update approval badge count
   try{updateApprovalBadge();}catch(e){}

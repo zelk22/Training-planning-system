@@ -6,7 +6,17 @@ let _tsdTrainees = null;   // Map: traineeKey -> {key, id, t, courseId, courseNa
 let _tsdLoading = null;
 
 function _tsdKey(id) { return String(id).replace(/[.#$/\[\]]/g, '_'); }
-function _tsdCanEdit() { return currentRole === 'admin' && !_tsBlocked(); }
+function _tsdCanEdit() { return tsCanSchedule() && !_tsBlocked(); }
+// מדריך: ההרשאה מגיעה מהשרת, ולכן המסכים מתעדכנים כשהיא משתנה.
+function tsdWatchPerm() {
+    if (currentRole !== 'instructor') return;
+    tsWatchManagers(() => {
+        if (typeof _applyTraineeSubViewVisibility === 'function') _applyTraineeSubViewVisibility();
+        if (!tsCanSchedule() && typeof tsmClose === 'function') tsmClose();
+        tsvRefresh();
+        tsdDecorate();
+    });
+}
 
 // טוען חניכים, אבני דרך והגדרות מסלולים גם אם טאב החניכים לא נפתח.
 function tsdLoadTrainees(force) {
@@ -138,6 +148,7 @@ function tsdDecorate() {
     const wrap = document.getElementById('dailyScheduleSummary');
     if (!wrap) return;
     wrap.querySelectorAll('.tsd-box').forEach(n => n.remove());
+    tsdWatchPerm();
     if (!_tsdCanEdit()) return;
     const date = currentDate;
     _tsdEnsureSync(date);
@@ -271,9 +282,11 @@ async function _tsdLink(date, list, id, on) {
         changed.push(t);
     });
     if (!changed.length) return 0;
-    if (date === currentDate) { saveToStorage(); renderLog(); }
+    const admin = currentRole === 'admin';
+    if (date === currentDate && admin) { saveToStorage(); renderLog(); }
     else if (!_tsBlocked() && window._fbDb) {
         for (const t of changed) await _fbRef(_db, `trips/${date}/${t.id}`).update({ assignedTrainees: t.assignedTrainees });
+        if (date === currentDate) renderLog();
     }
     return changed.length;
 }

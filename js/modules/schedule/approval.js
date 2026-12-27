@@ -146,7 +146,7 @@ async function loadApprovalPanel(){
       </tr>`;
     }).join('');
     return`<div style="margin-bottom:16px;background:#f8faff;border-radius:10px;padding:12px;border:1px solid #dde6f0;">
-      <div style="font-weight:bold;font-size:14px;color:var(--primary);margin-bottom:8px;">👤 ${_esc(name)} <span style="font-size:12px;font-weight:normal;color:#888;">(${entries.length} בקשות)</span></div>
+      <div style="font-weight:bold;font-size:14px;color:var(--primary);margin-bottom:8px;">${entries.every(e=>e.role==='mentor')?'🎓':'👤'} ${_esc(name)}${entries.every(e=>e.role==='mentor')?' · משמרות פנויות של חונך':''} <span style="font-size:12px;font-weight:normal;color:#888;">(${entries.length} בקשות)</span></div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <thead><tr style="background:#eef2f8;">
           <th style="padding:6px;text-align:right;">תאריך</th>

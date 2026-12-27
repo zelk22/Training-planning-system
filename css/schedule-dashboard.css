@@ -521,6 +521,20 @@ body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
 .tsv-toolbar button{width:auto;margin:0;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
 .tsv-toolbar .tsv-btn.tsv-on{background:#8e44ad;border-color:#8e44ad;color:white;}
 .tsv-toolbar .tsv-suggest{background:#8e44ad;border-color:#8e44ad;color:white;font-weight:bold;margin-inline-start:auto;}
+.tsm-modal{width:min(560px,96vw);max-height:88vh;overflow-y:auto;text-align:right;}
+.tsm-tabs{display:flex;gap:6px;}
+.tsm-tabs button,.tsm-actions button,.tsm-row button,.tsm-form>button{width:auto;margin:0;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsm-tabs button.tsm-on,.tsm-form button.tsm-primary{background:#8e44ad;border-color:#8e44ad;color:white;font-weight:bold;}
+.tsm-body,.tsm-form{display:flex;flex-direction:column;gap:8px;}
+.tsm-field{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;}
+.tsm-field>span{width:120px;flex-shrink:0;}
+.tsm-field input,.tsm-field select{flex:1;min-width:0;margin:0;font-size:16px;}
+.tsm-actions{display:flex;flex-wrap:wrap;gap:6px;}
+.tsm-row{display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding-top:6px;}
+.tsm-row input,.tsm-row select{flex:1;min-width:0;margin:0;font-size:16px;}
+.tsm-text{display:flex;flex-direction:column;flex:1;font-size:13px;}
+.tsm-text span{color:#888;font-size:12px;}
+body.dark-mode .tsm-row{border-color:#3a4060;}
 .tsv-label{min-width:92px;text-align:center;font-size:13px;}
 .tsv-courses{display:flex;flex-wrap:wrap;gap:12px;width:100%;font-size:13px;}
 .tsv-course{display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;}

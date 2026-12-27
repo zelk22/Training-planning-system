@@ -51,6 +51,24 @@ function tsResetListeners() {
 function tsState() { return _tsState; }
 function tsDay(date) { return ((_tsState.days[String(date).slice(0, 7)] || {})[date]) || {}; }
 
+// ── הרשאת שיבוץ (#311): מנהל, או מדריך שסומן כמורשה ──
+// מאזין נפרד מ-tsStartSync כדי שההרשאה לא תתאפס בהחלפת חודש. ההגבלה היא בממשק בלבד.
+let _tsMgr = {}, _tsMgrOn = false;
+function tsWatchManagers(onChange) {
+    if (_tsMgrOn || _tsBlocked()) return;
+    _tsMgrOn = true;
+    window._db.ref(`${TS_ROOT}/managers`).on('value', snap => {
+        _tsMgr = snap.val() || {};
+        if (typeof onChange === 'function') onChange();
+    }, err => { _tsMgrOn = false; console.warn('traineeSched managers', err); });
+}
+function tsCanSchedule() {
+    if (typeof currentRole === 'undefined') return false;
+    if (currentRole === 'admin') return true;
+    if (currentRole !== 'instructor' || !currentUserName || _tsBlocked()) return false;
+    return !!_tsMgr[_msgKey(currentUserName)];
+}
+
 // ── שיבוץ יומי (טיוטה) ──
 // changes: { traineeKey: record | null }. null מוחק את השיבוץ של אותו חניך בלבד.
 async function tsWriteDay(date, changes) {
