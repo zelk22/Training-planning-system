@@ -513,3 +513,29 @@ body.dark-mode .tsd-trips{background:#2a3f52;color:#aed6f1;}
 body.dark-mode .tsd-modal{background:#242938;color:#dde;}
 body.dark-mode .tsd-item{background:#2d3348;color:#dde;border-color:#3a4060;}
 body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
+
+/* #310 — לשונית שיבוץ חניכים */
+#trainee-sched-view{padding:10px 8px;}
+.tsv-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;}
+.tsv-group{display:flex;gap:4px;align-items:center;}
+.tsv-toolbar button{width:auto;margin:0;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsv-toolbar .tsv-btn.tsv-on{background:#8e44ad;border-color:#8e44ad;color:white;}
+.tsv-toolbar .tsv-suggest{background:#8e44ad;border-color:#8e44ad;color:white;font-weight:bold;margin-inline-start:auto;}
+.tsv-label{min-width:92px;text-align:center;font-size:13px;}
+.tsv-courses{display:flex;flex-wrap:wrap;gap:12px;width:100%;font-size:13px;}
+.tsv-course{display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;}
+.tsv-course input{width:16px;height:16px;margin:0;}
+.tsv-day{border:1px solid #e1d5ea;border-radius:10px;margin-bottom:8px;overflow:hidden;}
+.tsv-day summary{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:#f7f2fa;cursor:pointer;font-size:13px;}
+.tsv-count{color:#777;font-size:12px;}
+.tsv-row{display:flex;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid #eee;}
+.tsv-who{display:flex;flex-direction:column;width:150px;flex-shrink:0;font-size:13px;}
+.tsv-hours{color:#888;font-size:11px;direction:ltr;text-align:right;}
+.tsv-extra{padding:8px 12px;border-top:1px solid #eee;font-size:12px;}
+.tsv-other{opacity:.55;}
+.tsv-note{font-size:12px;color:#888;text-align:center;padding:6px;}
+@media (max-width:600px){ .tsv-row{flex-direction:column;align-items:stretch;gap:4px;} .tsv-who{width:auto;flex-direction:row;gap:8px;} .tsv-toolbar .tsv-suggest{margin-inline-start:0;} }
+body.dark-mode .tsv-day{border-color:#3a4060;}
+body.dark-mode .tsv-day summary{background:#2d3348;}
+body.dark-mode .tsv-row,body.dark-mode .tsv-extra{border-color:#3a4060;}
+body.dark-mode .tsv-toolbar .tsv-btn:not(.tsv-on){background:#2d3348;border-color:#3a4060;color:#dde;}

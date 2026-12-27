@@ -43,8 +43,11 @@ function _tsdName(key) {
     const info = _tsdTrainees && _tsdTrainees.get(key);
     return info ? info.t.name : 'חניך לא מזוהה';
 }
-function _tsdPool(date) {
-    return tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, tsState().settings);
+// משבצות מדריכים וחונכים (לחונכים role:'mentor')
+function _tsdPool(date, settings) {
+    const cfg = settings || tsState().settings;
+    return tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, cfg)
+        .concat(tsMentorPool(schedData[date] || [], _hiddenInstrs, cfg));
 }
 function _tsdCtx(date) {
     const state = tsState();
@@ -65,7 +68,7 @@ function _tsdEnsureSync(date) {
     if (_tsRefs.length && _tsdMonth === month) return;
     _tsdMonth = month;
     const [y, m] = month.split('-').map(Number);
-    tsStartSync(y, m - 1, () => tsdDecorate());
+    tsStartSync(y, m - 1, () => { tsdDecorate(); if (typeof tsvRefresh === 'function') tsvRefresh(); });
 }
 
 function _tsdChip(date, key, rec, warns) {
@@ -125,6 +128,12 @@ function _tsdLooseChips(date, slot, list, assigns, canAdd) {
         return chip;
     }).filter(Boolean);
 }
+function _tsdOverChip(n) {
+    const chip = document.createElement('span');
+    chip.className = 'tsd-chip tsd-warn';
+    chip.textContent = `⚠️ ${n} חניכים למדריך`;
+    return chip;
+}
 function tsdDecorate() {
     const wrap = document.getElementById('dailyScheduleSummary');
     if (!wrap) return;
@@ -144,7 +153,7 @@ function tsdDecorate() {
     const slots = new Set(ctx.pool.map(s => s.entryId));
 
     // חיווי נסיעות מוצג גם למשמרת ממתינה; "➕ חניך" רק למאושרת
-    const view = tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, { allowPendingShifts: true });
+    const view = _tsdPool(date, { allowPendingShifts: true });
 
     wrap.querySelectorAll('.daily-plan-entry[data-entry]').forEach(row => {
         const entryId = row.getAttribute('data-entry');
@@ -162,9 +171,10 @@ function tsdDecorate() {
             shown.add(key);
             box.appendChild(_tsdChip(date, key, rec, warnsBy[key] || []));
         });
-        const list = _tsdSlotTrips(slot, view);
+        const isMentor = slot.role === 'mentor';
+        const list = isMentor ? [] : _tsdSlotTrips(slot, view.filter(s => s.role !== 'mentor'));
         const canAdd = slots.has(entryId);
-        box.append(..._tsdLooseChips(date, slot, list, assigns, canAdd));
+        if (!isMentor) box.append(..._tsdLooseChips(date, slot, list, assigns, canAdd));
         if (canAdd) {
             const add = document.createElement('button');
             add.type = 'button';
@@ -173,6 +183,8 @@ function tsdDecorate() {
             add.onclick = () => tsdOpenPicker(date, entryId);
             box.appendChild(add);
         }
+        const over = tsOverloaded(assigns, ctx.settings)[entryId];
+        if (over) box.appendChild(_tsdOverChip(over));
         tripBox.append(..._tsdTripInfo(list));
         const cell = sel => row.querySelector(sel);
         if (box.childElementCount && cell('.dp-trainees')) cell('.dp-trainees').appendChild(box);
@@ -215,7 +227,7 @@ async function tsdOpenPicker(date, entryId) {
     const assigns = tsDay(date).a || {};
     const list = [...map.values()]
         .map(info => Object.assign({ st: _tsdStage(info) }, info))
-        .filter(i => i.st && i.st.role === 'instructor' && !(assigns[i.key] && assigns[i.key].entryId === entryId))
+        .filter(i => i.st && i.st.role === (slot.role || 'instructor') && !(assigns[i.key] && assigns[i.key].entryId === entryId))
         .sort((a, b) => a.courseName.localeCompare(b.courseName, 'he') || a.t.name.localeCompare(b.t.name, 'he'));
     const modal = document.createElement('div');
     modal.id = 'tsdPicker';
@@ -223,7 +235,7 @@ async function tsdOpenPicker(date, entryId) {
     modal.innerHTML = `<div class="tsd-modal">
         <div class="tsd-head"><b>➕ חניך אצל ${_esc(slot.instr)} (${slot.start}–${slot.end})</b><button type="button" class="tsd-x">✕</button></div>
         <input type="search" class="tsd-search" placeholder="חיפוש לפי שם או קורס">
-        <label class="tsd-linkrow"><input type="checkbox" class="tsd-link" checked> שייך גם לנסיעות המדריך</label>
+        <label class="tsd-linkrow"${slot.role === 'mentor' ? ' style="display:none;"' : ''}><input type="checkbox" class="tsd-link" checked> שייך גם לנסיעות המדריך</label>
         <div class="tsd-list">${list.length ? '' : '<div class="tsd-empty">אין חניכים זמינים לשיבוץ</div>'}</div></div>`;
     const box = modal.querySelector('.tsd-list');
     list.forEach(i => {
@@ -244,24 +256,34 @@ async function tsdOpenPicker(date, entryId) {
     document.body.appendChild(modal);
 }
 
-// שיוך/ביטול שיוך של חניך לנסיעות המשמרת (היום המוצג בלבד). לא משנה את סוג הנסיעה.
-function _tsdLink(date, list, id, on) {
-    if (date !== currentDate) return 0;
-    let n = 0;
+// נסיעות של תאריך כלשהו (#310: גם לא של היום המוצג)
+async function _tsdTripsOn(date) {
+    return date === currentDate ? trips : loadTripsForDate(date);
+}
+// שיוך/ביטול שיוך של חניך לנסיעות. לא משנה את סוג הנסיעה.
+// בתאריך אחר נכתב רק השדה assignedTrainees של כל נסיעה.
+async function _tsdLink(date, list, id, on) {
+    const changed = [];
     list.forEach(t => {
         const cur = (t.assignedTrainees || []).map(String);
         if (cur.includes(id) === on) return;
         t.assignedTrainees = on ? cur.concat(id) : cur.filter(x => x !== id);
-        n++;
+        changed.push(t);
     });
-    if (n) { saveToStorage(); renderLog(); }
-    return n;
+    if (!changed.length) return 0;
+    if (date === currentDate) { saveToStorage(); renderLog(); }
+    else if (!_tsBlocked() && window._fbDb) {
+        for (const t of changed) await _fbRef(_db, `trips/${date}/${t.id}`).update({ assignedTrainees: t.assignedTrainees });
+    }
+    return changed.length;
 }
 // הנסיעות של רשומת שיבוץ. אם המשמרת כבר לא קיימת — כל נסיעות המדריך.
-function _tsdRecTrips(date, rec) {
-    const pool = _tsdPool(date);
+async function _tsdRecTrips(date, rec) {
+    if (rec.role === 'mentor') return [];
+    const list = await _tsdTripsOn(date);
+    const pool = _tsdPool(date).filter(s => s.role !== 'mentor');
     const slot = pool.find(s => s.entryId === rec.entryId);
-    return slot ? _tsdSlotTrips(slot, pool) : trips.filter(t => t.name === rec.instr);
+    return slot ? _tsdSlotTrips(slot, pool, list) : list.filter(t => t.name === rec.instr);
 }
 
 // משבץ חניך למשמרת (כולל התרעות והעברה ממדריך אחר). מחזיר true אם נשמר.
@@ -269,10 +291,17 @@ async function _tsdAssign(date, slot, key, link) {
     const info = _tsdTrainees && _tsdTrainees.get(key);
     if (!slot || !info) return false;
     const st = _tsdStage(info);
+    const mentor = slot.role === 'mentor';
+    if (mentor) {
+        const day = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
+        const other = Object.entries(day).find(([k, r]) => k !== key && r && r.entryId === slot.entryId);
+        if (other) { showToast(`ל${slot.instr} כבר משובץ ${_tsdName(other[0])} — חניך אחד לחונך במשמרת`, 'warning'); return false; }
+        link = false;
+    }
     const rec = {
-        courseId: info.courseId, role: 'instructor', instr: slot.instr, entryId: slot.entryId,
+        courseId: info.courseId, role: mentor ? 'mentor' : 'instructor', instr: slot.instr, entryId: slot.entryId,
         start: slot.start, end: slot.end, overnight: slot.overnight || null, cat: slot.cat,
-        stage: st ? (st.sub ? `${st.stage}-${st.sub}` : st.stage) : null, src: 'manual', link: link ? null : false
+        stage: st ? (st.sub ? `${st.stage}-${st.sub}` : st.stage) : null, src: 'manual', link: (link || mentor) ? null : false
     };
     const ctx = _tsdCtx(date);
     const lines = [];
@@ -284,13 +313,13 @@ async function _tsdAssign(date, slot, key, link) {
         const label = (ctx.types[c.typeId] || {}).label || 'אילוץ';
         if (bad || c.behavior === 'note') lines.push(`${label}${c.note ? ': ' + c.note : ''}`);
     });
-    const rest = tsRestCheck(date, rec, (ctx.prev || {})[key], (ctx.next || {})[key], ctx.settings);
+    const rest = mentor ? { ok: true } : tsRestCheck(date, rec, (ctx.prev || {})[key], (ctx.next || {})[key], ctx.settings);
     if (!rest.ok) { lines.push(`מנוחה של ${rest.hours} שעות בלבד.`); rec.restOverride = rest.hours; }
     if (lines.length && !confirm(`${info.t.name}:\n${lines.join('\n')}\n\nלשבץ בכל זאת?`)) return false;
     const res = await tsWriteAssign(date, key, rec).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ שמירת השיבוץ נכשלה', 'warning'); return false; }
-    if (busy && busy.entryId !== slot.entryId) _tsdLink(date, _tsdRecTrips(date, busy), info.id, false);
-    if (link) { const pool = _tsdPool(date); _tsdLink(date, _tsdSlotTrips(slot, pool), info.id, true); }
+    if (busy && busy.entryId !== slot.entryId) await _tsdLink(date, await _tsdRecTrips(date, busy), info.id, false);
+    if (link) await _tsdLink(date, await _tsdRecTrips(date, rec), info.id, true);
     return true;
 }
 
@@ -305,13 +334,13 @@ async function tsdAdd(date, entryId, key, link) {
 async function tsdRemove(date, key) {
     const rec = (tsDay(date).a || {})[key];
     const info = _tsdTrainees && _tsdTrainees.get(key);
-    const mine = rec && info && date === currentDate
-        ? _tsdRecTrips(date, rec).filter(t => (t.assignedTrainees || []).map(String).includes(info.id)) : [];
+    const mine = rec && info
+        ? (await _tsdRecTrips(date, rec)).filter(t => (t.assignedTrainees || []).map(String).includes(info.id)) : [];
     const more = mine.length ? `\nהשיוך יוסר גם מ-${mine.length} נסיעות של ${rec.instr}.` : '';
     if (!confirm(`להסיר את ${_tsdName(key)} מהשיבוץ ביום זה?${more}`)) return;
     const res = await tsWriteAssign(date, key, null).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ ההסרה נכשלה', 'warning'); return; }
-    if (mine.length) _tsdLink(date, mine, info.id, false);
+    if (mine.length) await _tsdLink(date, mine, info.id, false);
     tsdDecorate();
 }
 
@@ -322,7 +351,7 @@ async function tsdSyncFromTrip(date, trip, selected, added) {
     _tsdEnsureSync(date);
     await tsdLoadTrainees();
     const day = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
-    const pool = _tsdPool(date);
+    const pool = _tsdPool(date).filter(s => s.role !== 'mentor');
     const own = pool.filter(s => s.instr === trip.name);
     const slot = own.length > 1 ? own.find(s => _tsdSlotTrips(s, pool).some(t => String(t.id) === String(trip.id))) : own[0];
     let out = selected;
@@ -346,7 +375,7 @@ async function tsdAttachNewTrips(date, newTrips, allTrips) {
         const a = await _tsRead(`${traineeSchedDayPath(date)}/a`);
         if (!a) return 0;
         await tsdLoadTrainees();
-        const pool = _tsdPool(date);
+        const pool = _tsdPool(date).filter(s => s.role !== 'mentor');
         const changed = new Set();
         Object.entries(a).forEach(([key, rec]) => {
             if (!rec || rec.role === 'mentor' || rec.link === false) return;

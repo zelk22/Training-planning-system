@@ -295,35 +295,44 @@ function _syncTraineeTopControls() {
 function _applyTraineeSubViewVisibility() {
   var panel     = document.getElementById('trainee-summary-panel');
   var filesWrap = document.getElementById('trainee-files-wrap');
+  var schedView = document.getElementById('trainee-sched-view');
   var bar       = document.getElementById('trainee-subtab-bar');
   try { _syncTraineeTopControls(); } catch(e) {}
   if (!panel || !filesWrap) return;
   var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
+  var isAdmin = (typeof currentRole !== 'undefined') && currentRole === 'admin';
+  var btnSched = document.getElementById('trainee-subtab-sched');
+  if (btnSched) btnSched.style.display = isAdmin ? '' : 'none';   // #310: למנהל בלבד
   if (!isStaff) {
     // חונך: אין לו תוכן דשבורד בכלל (ר' isStaff ב-_renderTraineeSummaryPanel) —
     // בלי סרגל טוגל מיותר, ישר לתיקים.
     if (bar) bar.style.display = 'none';
     panel.style.display = 'none';
+    if (schedView) schedView.style.display = 'none';
     filesWrap.style.display = '';
     return;
   }
   if (bar) bar.style.display = 'flex';
   var which = window._traineeActiveSubView || 'dash';
+  if (which === 'sched' && !isAdmin) which = 'files';
   panel.style.display     = (which === 'dash') ? 'block' : 'none';
-  filesWrap.style.display = (which === 'dash') ? 'none'  : '';
-  var btnDash  = document.getElementById('trainee-subtab-dash');
-  var btnFiles = document.getElementById('trainee-subtab-files');
-  if (btnDash && btnFiles) {
-    btnDash.style.background  = (which === 'dash') ? '#2980b9' : '#f4f4f4';
-    btnDash.style.color       = (which === 'dash') ? 'white'   : '#555';
-    btnFiles.style.background = (which === 'dash') ? '#f4f4f4' : '#2980b9';
-    btnFiles.style.color      = (which === 'dash') ? '#555'    : 'white';
-  }
+  filesWrap.style.display = (which === 'files') ? '' : 'none';
+  if (schedView) schedView.style.display = (which === 'sched') ? 'block' : 'none';
+  // בלשונית השיבוץ יש בחירת קורסים משלה
+  var controls = document.getElementById('trainee-subtab-controls');
+  if (controls && which === 'sched') controls.style.display = 'none';
+  [['dash', 'trainee-subtab-dash'], ['files', 'trainee-subtab-files'], ['sched', 'trainee-subtab-sched']].forEach(function(p) {
+    var btn = document.getElementById(p[1]);
+    if (!btn) return;
+    btn.style.background = (which === p[0]) ? '#2980b9' : '#f4f4f4';
+    btn.style.color      = (which === p[0]) ? 'white'   : '#555';
+  });
 }
 
 function _setTraineeSubView(which) {
-  window._traineeActiveSubView = (which === 'files') ? 'files' : 'dash';
+  window._traineeActiveSubView = (which === 'files' || which === 'sched') ? which : 'dash';
   _applyTraineeSubViewVisibility();
+  if (which === 'sched' && typeof tsvRender === 'function') tsvRender();
 }
 
 function _updateTraineeBtnVisibility() {
