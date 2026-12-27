@@ -1347,7 +1347,7 @@ async function saveTraineeAssign() {
         const existingDepot = trips.find(t => t.name === trips[idx].name && t.isDepotLesson);
         if (existingDepot) {
           showToast('⚠️ כבר קיימת נסיעת דיפו למדריך הזה היום — לא בוצעה המרה נוספת', 'warning');
-        } else {
+        } else if (confirm('כל החניכים המשויכים בשלב טכני.\nלהמיר את הנסיעה לשיעור דיפו?\n\nאישור - המרה לדיפו\nביטול - הנסיעה נשארת נסיעת קו')) { // #309
           _convertTripToDepot(trips[idx].id);
           showToast('🏭 הנסיעה הומרה לשיעור דיפו — חניך בשלב טכני', 'success');
         }
