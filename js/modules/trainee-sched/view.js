@@ -103,12 +103,9 @@ function _tsvToolbar(courses) {
     const suggest = _tsvButton(_tsvBusy ? '⏳ משבץ...' : '✨ הצע שיבוץ', tsvSuggest, 'tsv-suggest');
     suggest.disabled = _tsvBusy;
     bar.append(modes, nav, suggest);
-    const run = _tsvLastRun();
-    if (run) {
-        const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
-        undo.disabled = _tsvBusy;
-        bar.appendChild(undo);
-    }
+    const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
+    undo.disabled = _tsvBusy;
+    bar.appendChild(undo);
     bar.appendChild(_tsvButton(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen, 'tsv-btn'));
 
     const list = _tsvEl('div', 'tsv-courses');
@@ -288,29 +285,46 @@ function _tsvSaveRun(run) {
 // מסיר רק שיבוצים שעדיין נושאים את מזהה הריצה (שינוי ידני מחליף את הרשומה),
 // ומהיום והלאה בלבד. שיוך לנסיעות מוסר רק מהנסיעות שהריצה הוסיפה אליהן.
 async function tsvUndo() {
+    if (_tsvBusy || !tsCanSchedule()) return;
     const run = _tsvLastRun();
-    if (_tsvBusy || !run || !tsCanSchedule()) return;
     _tsvBusy = true;
     tsvRender();
     let removed = 0;
     try {
         const today = _localDateStr(new Date());
         const plan = [];
-        for (const date of run.dates.filter(d => d >= today)) {
-            const a = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
-            const keys = Object.keys(a).filter(k => a[k] && a[k].run === run.id);
-            if (keys.length) plan.push({ date, keys });
-        }
+        // קודם ההצעה האחרונה שנשמרה בדפדפן; אם אין — כל השיבוצים האוטומטיים בתצוגה (#312)
+        const collect = async (dates, match) => {
+            for (const date of dates.filter(d => d >= today)) {
+                const a = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
+                const keys = Object.keys(a).filter(k => a[k] && match(a[k]));
+                if (keys.length) plan.push({ date, keys, a });
+            }
+        };
+        if (run) await collect(run.dates, r => r.run === run.id);
+        const saved = plan.length > 0;
+        if (!saved) await collect(_tsvRange(), r => r.src === 'auto');
         const total = plan.reduce((n, p) => n + p.keys.length, 0);
-        if (!total) { _tsvSaveRun(null); showToast('אין מה לבטל — השיבוצים מההצעה כבר שונו או הוסרו', 'warning'); }
-        else if (confirm(`לבטל את ההצעה האחרונה?\nיוסרו ${total} שיבוצים ב-${plan.length} ימים. שינויים ידניים נשארים.`)) {
+        const ask = saved
+            ? `לבטל את ההצעה האחרונה?\nיוסרו ${total} שיבוצים ב-${plan.length} ימים. שינויים ידניים נשארים.`
+            : `אין בדפדפן הזה הצעה אחרונה שמורה.\nלהסיר את כל השיבוצים האוטומטיים בתצוגה? ${total} שיבוצים ב-${plan.length} ימים, מהיום והלאה, כולל השיוך שלהם לנסיעות. שיבוצים ידניים נשארים.`;
+        if (!total) { _tsvSaveRun(null); showToast('אין בתצוגה שיבוצים אוטומטיים לביטול', 'warning'); }
+        else if (confirm(ask)) {
             await tsdLoadTrainees();
             for (const p of plan) {
+                // בלי רשומת ריצה: מאתרים את נסיעות המשמרת לפני מחיקת השיבוץ (כמו ב-✕)
+                const links = saved ? run.links.filter(l => l.date === p.date && p.keys.includes(l.key)) : [];
+                if (!saved) for (const key of p.keys) {
+                    const rec = p.a[key], info = _tsdTrainees.get(key);
+                    if (!info || rec.role === 'mentor') continue;
+                    const mine = (await _tsdRecTrips(p.date, rec)).filter(t => (t.assignedTrainees || []).map(String).includes(info.id));
+                    if (mine.length) links.push({ id: info.id, trips: mine.map(t => String(t.id)) });
+                }
                 const res = await tsWriteDay(p.date, Object.fromEntries(p.keys.map(k => [k, null])));
                 if (!res.ok) throw new Error(res.reason);
                 removed += p.keys.length;
                 const list = await _tsdTripsOn(p.date);
-                for (const l of run.links.filter(l => l.date === p.date && p.keys.includes(l.key))) {
+                for (const l of links) {
                     await _tsdLink(p.date, list.filter(t => l.trips.includes(String(t.id))), l.id, false);
                 }
             }
