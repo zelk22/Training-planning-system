@@ -160,7 +160,7 @@ function renderLog(){
           <button class="btn-sm delay" onclick="openDelayModal('${t.id}')" title="הוסף עיכוב">⏱️</button>
 
           <button class="btn-sm del" onclick="delTrip('${t.id}')" title="מחק נסיעה">🗑️</button>
-          <button class="btn-sm" onclick="openTraineeAssign('${t.id}')" title="שייך חניכים" style="background:#8e44ad;color:white;border-color:#8e44ad;">🎓</button>${!t.isDepotLesson?`<button class="btn-sm" onclick="_manualConvertToDepot('${t.id}')" title="המר לשיעור דיפו" style="background:#16a085;color:white;border-color:#16a085;">🏭</button>`:''}</td>
+          <button class="btn-sm tsd-add-trip" onclick="openTraineeAssign('${t.id}')" title="שיוך חניך לנסיעה">➕ חניך</button>${!t.isDepotLesson?`<button class="btn-sm" onclick="_manualConvertToDepot('${t.id}')" title="המר לשיעור דיפו" style="background:#16a085;color:white;border-color:#16a085;">🏭</button>`:''}</td>
 
     </tr>${t.isDepotLesson ? `<tr id="depotChecklist_admin_${t.id}" style="display:none;background:#f4fdf9;">
       <td colspan="10" style="padding:10px 16px;">
@@ -1231,6 +1231,7 @@ function commitAllPlanned(){
   });
 
   saveToStorage();renderLog();renderCalendar();
+  if(typeof tsdLinkCurrent==='function')tsdLinkCurrent(trips.slice(trips.length-count).map(t=>t.id)); // #306
 
   const preview=document.getElementById('plannerPreview');
 

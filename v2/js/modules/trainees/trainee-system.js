@@ -1054,15 +1054,8 @@ window.TraineeSystem = {
     },
 
     initFirebase() {
-        const firebaseConfig = {
-            apiKey:            "AIzaSyCnv_TtezNA_vC2VaCKgW9uENlkXlPcOxs",
-            authDomain:        "dynamic-feedback-system.firebaseapp.com",
-            databaseURL:       "https://dynamic-feedback-system-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId:         "dynamic-feedback-system",
-            storageBucket:     "dynamic-feedback-system.firebasestorage.app",
-            messagingSenderId: "608824054092",
-            appId:             "1:608824054092:web:dedb20d936f223aa00ffe9"
-        };
+        // #301: החיבור (אמת/בדיקות) נבחר ב-js/core/env.js
+        const firebaseConfig = window.V100_ENV.trainee;
         let _tApp;try{_tApp=firebase.app('trainee');}catch(e){_tApp=firebase.initializeApp(firebaseConfig,'trainee');}
         this.db=_tApp.database();
         this.traineesRef    = this.db.ref('trainees_v20');
@@ -3981,6 +3974,10 @@ window.TraineeSystem = {
         if (!this.settings) this.settings = this._defaultSettings();
         const overlay = this.$('ts-settings-overlay');
         if (!overlay) return;
+        // #303: החלון יושב בתוך "תיקים"; מהדשבורד עוברים זמנית כדי שיוצג
+        const files = document.getElementById('trainee-files-wrap');
+        this._settingsReturnToDash = !!(files && files.style.display === 'none');
+        if (this._settingsReturnToDash && typeof _setTraineeSubView === 'function') _setTraineeSubView('files');
         overlay.classList.add('open');
         this._alertsTabRendered = false; // #284
         this.switchSettingsTab('skills');
@@ -3990,6 +3987,8 @@ window.TraineeSystem = {
     closeSettings() {
         const overlay = this.$('ts-settings-overlay');
         if (overlay) overlay.classList.remove('open');
+        if (this._settingsReturnToDash && typeof _setTraineeSubView === 'function') _setTraineeSubView('dash');
+        this._settingsReturnToDash = false;
     },
 
     // ═══════════════════════════════════════════════════════════

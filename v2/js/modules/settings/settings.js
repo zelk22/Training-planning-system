@@ -679,7 +679,6 @@ async function switchSettingsTab(tab,btn){
         await TraineeSystem.loadCourses();
       }
     }catch(e){}
-    renderSettingsMentorCourses();
   }
 
 }
@@ -1149,12 +1148,18 @@ function renderDashboard(){
   renderDailyScheduleSummary();
 }
 
+// #306: מדריך מוסתר משיבוץ (לא בשירות) — לא מוצג ולא מתוכנן מהיום והלאה; ימים שעברו נשארים
+function _instrNotInService(name,date){
+  return date>=_localDateStr(new Date())&&!!_hiddenInstrs&&(_hiddenInstrs.has(name)||_hiddenInstrs.has(_msgKey(name||'')));
+}
+
 function renderDailyScheduleSummary(){
   const wrap=document.getElementById('dailyScheduleSummary');
   if(!wrap)return;
 
-  const todayEntries=schedData[currentDate]||[];
-  if(!todayEntries.length){wrap.innerHTML='';return;}
+  // #306: מדריך מוסתר משיבוץ (לא בשירות) לא מוצג בלוז מהיום והלאה; ימים שעברו נשארים כפי שהיו
+  const todayEntries=(schedData[currentDate]||[]).filter(e=>!_instrNotInService(e.name,currentDate));
+  if(!todayEntries.length){wrap.innerHTML='';try{tsdDecorate();}catch(e){}return;}
 
   const byInstr={};
   todayEntries.forEach(e=>{
@@ -1200,6 +1205,9 @@ function renderDailyScheduleSummary(){
   // columns מדריך/שעות/משימה/הערות, no per-row shift icons (kept only on the group
   // header). Notes are a real editable <input>, not a tooltip-only icon.
   const date=currentDate;
+  // #307: עמודות "חניכים" ו"נסיעות" — למי שרשאי לשבץ בלבד (daily-ui ממלא אותן)
+  const withTs=typeof _tsdCanEdit==='function'&&_tsdCanEdit();
+  const tsCls=withTs?' with-ts':'';
   const entryRowHtml=(name,e)=>{
     const sh=SHIFT_HOURS[e.shift]||{s:e.startTime||'',e:e.endTime||''};
     const timeStr=e.shift==='custom'?`${e.startTime||''}–${e.endTime||''}`:`${sh.s}–${sh.e}`;
@@ -1215,10 +1223,11 @@ function renderDailyScheduleSummary(){
     }
     const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     const noteVal=_esc(e.note||'');
-    return`<div class="daily-plan-entry" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
+    return`<div class="daily-plan-entry${tsCls}" data-entry="${_esc(e.id)}" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
       <div class="dp-name">${_esc(name)}</div>
       <div class="dp-hours">${hoursHtml}</div>
       <div class="dp-task">${taskHtml}</div>
+      ${withTs?'<div class="dp-trainees"></div><div class="dp-trips"></div>':''}
       <div class="dp-note" onclick="event.stopPropagation();">
         <textarea class="dp-note-input" rows="1" placeholder="➕ הערה..."
           onblur="_saveDailyPlanNote('${date}','${e.id}',this.value)"
@@ -1240,9 +1249,11 @@ function renderDailyScheduleSummary(){
   wrap.innerHTML=`
     <div style="font-size:12px;font-weight:bold;color:${_muted};margin:12px 0 8px;letter-spacing:.3px;">📋 לוז יומי — כל המדריכים</div>
     <div style="background:${_cardBg};border-radius:10px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.06);">
-      <div class="daily-plan-header"><div>מדריך</div><div>שעות</div><div>משימה</div><div>הערות</div></div>
+      <div class="daily-plan-header${tsCls}"><div>מדריך</div><div>שעות</div><div>משימה</div>${withTs?'<div>חניכים</div><div>נסיעות</div>':''}<div>הערות</div></div>
       ${groupsHtml}
     </div>`;
+
+  try{tsdDecorate();}catch(e){console.warn('tsdDecorate:',e);} // #304
 
   // Fix #94: auto-size every note textarea to its pre-filled content on first paint
   // (the oninput handler only grows it while actively typing, not on initial render).

@@ -265,9 +265,10 @@ async function submitWeeklySchedRequest(){
       name:currentUserName,
       shift,
       note,
-      task:'training',
+      task:_iwmIsMentor()?'':'training',
       status:'pending',
-      createdAt:Date.now()
+      createdAt:Date.now(),
+      role:currentRole
     };
     if(shift==='custom'){ entry.startTime=startTime; entry.endTime=endTime; }
     try{await saveSchedEntry(dateStr,entry); savedCount++;}catch(e){}
@@ -295,7 +296,7 @@ async function copySchedToNextWeek(){
     dstDate.setDate(srcDate.getDate()+7);
     const dstStr=dstDate.toISOString().slice(0,10);
 
-    const srcEntries=(schedData[srcStr]||[]).filter(e=>e.name===currentUserName);
+    const srcEntries=(schedData[srcStr]||[]).filter(e=>e.name===currentUserName&&(_iwmIsMentor()?e.role==='mentor':e.role!=='mentor'));
     for(const e of srcEntries){
       const newEntry={...e, id:'e_'+Date.now()+'_cp'+i, status:'pending', createdAt:Date.now()};
       try{await saveSchedEntry(dstStr,newEntry); copiedCount++;}catch(e2){}
@@ -321,6 +322,13 @@ function openInstrWeeklyModal(baseDateStr){
   // must NOT reset it, or every "‹"/"›" click silently threw away unsaved selections.
   window._iwmDraft={};
   openInstrWeeklyModalFromDate(baseDateStr||new Date().toISOString().slice(0,10),0);
+}
+
+// #311: חונך מזין "משמרות פנויות" (role:'mentor', בלי משימה) — כך הן לא נכנסות
+// למאגר המדריכים ולתכנון הנסיעות.
+function _iwmIsMentor(){return currentRole==='mentor';}
+function _iwmMine(dateStr){
+  return (schedData[dateStr]||[]).find(e=>e.name===currentUserName&&(_iwmIsMentor()?e.role==='mentor':e.role!=='mentor'));
 }
 
 function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
@@ -358,7 +366,7 @@ function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
   const dayRows=days.map((d,i)=>{
     const dateStr=d.toISOString().slice(0,10);
     const dayLabel=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'short'});
-    const existing=(schedData[dateStr]||[]).find(e=>e.name===currentUserName);
+    const existing=_iwmMine(dateStr);
     return`<tr>
       <td style="font-size:13px;font-weight:bold;white-space:nowrap;padding:8px 6px;">${dayLabel}</td>
       <td style="padding:6px;">
@@ -382,7 +390,7 @@ function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
   modal.innerHTML=`
     <div style="background:white;border-radius:16px;padding:20px;width:min(580px,95vw);max-height:90vh;overflow-y:auto;direction:rtl;box-shadow:0 8px 40px rgba(0,0,0,.25);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;font-size:16px;color:var(--primary);">📅 בקשות שיבוץ</h3>
+        <h3 style="margin:0;font-size:16px;color:var(--primary);">${_iwmIsMentor()?'📅 משמרות פנויות':'📅 בקשות שיבוץ'}</h3>
         <button onclick="_iwmClose()" style="background:none;border:2px solid #ccc;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:18px;color:#666;padding:0;">×</button>
       </div>
       <!-- Week navigation -->
@@ -391,7 +399,7 @@ function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
         <span style="font-size:13px;font-weight:bold;color:var(--primary);white-space:nowrap;">${weekLabel}</span>
         <button onclick="openInstrWeeklyModalFromDate(window._instrWeekBase,7)" style="background:#fff;border:1.5px solid #ccc;border-radius:6px;width:32px;height:32px;cursor:pointer;font-size:18px;padding:0;font-weight:bold;">›</button>
       </div>
-      <div style="font-size:12px;color:#888;margin-bottom:10px;">בחר משמרת לכל יום ושלח בקשה לאישור המנהל. אין צורך לציין סוג משימה.</div>
+      <div style="font-size:12px;color:#888;margin-bottom:10px;">${_iwmIsMentor()?'בחר את המשמרות שבהן אתה פנוי לחניכה ושלח לאישור המנהל.':'בחר משמרת לכל יום ושלח בקשה לאישור המנהל. אין צורך לציין סוג משימה.'}</div>
       <table style="width:100%;border-collapse:collapse;">
         <thead><tr style="background:#f0f4f8;">
           <th style="padding:8px;font-size:12px;text-align:right;">יום</th>
@@ -402,7 +410,7 @@ function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
         <tbody>${dayRows}</tbody>
       </table>
       <div style="margin-top:16px;display:flex;gap:8px;flex-direction:column;">
-        <button onclick="_submitInstrWeekly()" style="width:100%;padding:12px;background:#27ae60;color:white;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;">📨 שלח בקשות לאישור</button>
+        <button onclick="_submitInstrWeekly()" style="width:100%;padding:12px;background:#27ae60;color:white;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;">${_iwmIsMentor()?'📨 שלח משמרות פנויות':'📨 שלח בקשות לאישור'}</button>
         <button onclick="_submitInstrWeeklyAndCopyNext()" style="width:100%;padding:11px;background:#eaf4fd;color:var(--secondary);border:1.5px solid var(--secondary);border-radius:10px;font-size:13px;font-weight:bold;cursor:pointer;">📋 שלח + העתק לשבוע הבא</button>
         <button onclick="_iwmClose()" style="width:100%;padding:10px;background:#f5f5f5;color:#666;border:none;border-radius:10px;font-size:13px;cursor:pointer;">ביטול</button>
       </div>
@@ -415,7 +423,7 @@ function openInstrWeeklyModalFromDate(baseDateStr,deltaDays){
   days.forEach((d,i)=>{
     const dateStr=d.toISOString().slice(0,10);
     const draft=window._iwmDraft&&window._iwmDraft[dateStr];
-    const ex=(schedData[dateStr]||[]).find(e=>e.name===currentUserName);
+    const ex=_iwmMine(dateStr);
     const src=draft||(ex?{shift:ex.shift,startTime:ex.startTime,endTime:ex.endTime}:null);
     if(src){
       const sel=document.getElementById(`_iwm_shift_${i}`);
@@ -491,7 +499,7 @@ async function _submitInstrWeekly(copyNext=false){
     // it), but re-sending the whole batch used to re-submit that unchanged day too —
     // creating a brand-new duplicate 'pending' request alongside the real (often already
     // 'approved') entry. Skip days where nothing actually changed from what's saved.
-    const existing=(schedData[dateStr]||[]).find(e=>e.name===currentUserName);
+    const existing=_iwmMine(dateStr);
     if(existing&&existing.shift===d.shift&&(d.shift!=='custom'||(existing.startTime===d.startTime&&existing.endTime===d.endTime))){
       continue;
     }
@@ -500,10 +508,11 @@ async function _submitInstrWeekly(copyNext=false){
       id:`e_${baseTs}_iw${i}`,
       name:currentUserName,
       shift:d.shift,
-      task:'training',
+      task:_iwmIsMentor()?'':'training',
       status:'pending',
       note:'',
-      createdAt:baseTs
+      createdAt:baseTs,
+      role:currentRole
     };
     if(d.shift==='custom'){
       entry.startTime=d.startTime||'07:00';
@@ -526,7 +535,7 @@ async function _submitInstrWeekly(copyNext=false){
   window._iwmDraft={}; // cleared only after a successful submit — cross-week selections were sent together
   modal?.remove();
   renderCalendar();
-  showToast(`✅ נשלחו ${saved} בקשות שיבוץ לאישור`,'success');
+  showToast(_iwmIsMentor()?`✅ נשלחו ${saved} משמרות פנויות לאישור`:`✅ נשלחו ${saved} בקשות שיבוץ לאישור`,'success');
 }
 
 async function _submitInstrWeeklyAndCopyNext(){

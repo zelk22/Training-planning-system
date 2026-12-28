@@ -243,7 +243,7 @@ function renderInstrTripJournal(){
         <button class="btn-sm edit" onclick="openTripEditModal('${t.id}')" title="ערוך מסלול">✏️</button>
         ${isStarted?`<button class="btn-sm delay" onclick="openDelayModal('${t.id}')" title="הוסף עיכוב" style="background:#fff3cd;border:1px solid #f0ad4e;color:#856404;">⏱️</button>`:''}
         <button class="btn-sm del" onclick="delTrip('${t.id}')" title="מחק נסיעה">🗑️</button>
-        <button class="btn-sm" onclick="openTraineeAssign('${t.id}')" title="שייך חניכים לנסיעה" style="background:#8e44ad;color:white;border-color:#8e44ad;">🎓</button>
+        <button class="btn-sm tsd-add-trip" onclick="openTraineeAssign('${t.id}')" title="שיוך חניך לנסיעה">➕ חניך</button>
       </td>
     </tr>${t.isDepotLesson ? `<tr id="depotChecklist_instr_${t.id}" style="display:none;background:#f4fdf9;">
       <td colspan="8" style="padding:10px 16px;">
