@@ -150,7 +150,7 @@ function _tsdLooseChips(date, slot, list, assigns, canAdd) {
 }
 function _tsdOverChip(n) {
     const chip = document.createElement('span');
-    chip.className = 'tsd-chip tsd-warn';
+    chip.className = 'tsd-chip tsd-warn tsd-over';
     chip.textContent = `⚠️ ${n} חניכים למדריך`;
     return chip;
 }

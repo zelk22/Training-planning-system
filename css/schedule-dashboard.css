@@ -492,12 +492,34 @@ body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
 @media (min-width:1200px){
   .daily-plan-header.with-ts,.daily-plan-entry.with-ts{grid-template-columns:120px 80px 80px minmax(0,1fr) 130px 300px;}
 }
-/* #318: כרטיס לכל שורה בלוז היומי — פס בצבע המשמרת ורקע לסירוגין לפי מדריך */
-.daily-plan-entry{margin:3px 6px;padding-top:4px;padding-bottom:4px;border:1px solid #b4c1d0;border-right:6px solid var(--dp-cat,#b4c1d0);border-radius:7px;background:#fff;}
-.daily-plan-entry.dp-alt{background:#edf2f8;}
-body.dark-mode .daily-plan-entry{background:#242938;border-color:#4a5270;border-right-color:var(--dp-cat,#4a5270);}
-body.dark-mode .daily-plan-entry.dp-alt{background:#2d3348;}
-.daily-plan-entry.with-ts:hover,.daily-plan-entry:hover{box-shadow:inset 0 0 0 100px rgba(41,128,185,.06);}
+/* #318–#319: כרטיס לכל שורה בלוז היומי, פס בצבע המשמרת; שמות כטקסט נקי */
+.daily-plan-entry{margin:5px 6px;padding-top:4px;padding-bottom:4px;border:1px solid #e3e8ee;border-right:6px solid var(--dp-cat,#e3e8ee);border-radius:7px;background:#fff;}
+/* בריחוף הרקע לא משתנה — רק המסגרת מודגשת */
+.daily-plan-entry:hover{background:#fff;border-top-color:#2980b9;border-bottom-color:#2980b9;border-left-color:#2980b9;box-shadow:0 0 0 1px #2980b9;}
+.daily-plan-entry .dp-task b{font-weight:normal;color:#666;}
+.daily-plan-entry .dp-trainees .tsd-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:2px 12px;align-items:center;}
+.daily-plan-entry .dp-trainees .tsd-chip{background:none;border:1px solid transparent;border-radius:8px;color:#2c3e50;padding:1px 6px;font-size:12.5px;justify-content:flex-start;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-loose{color:#8a96a3;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-warn{background:#fdf2e9;border-color:#f5cba7;color:#935116;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-pending{border:1px dashed #a569bd;opacity:.75;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-over{background:none;border-color:transparent;font-size:12px;}
+.daily-plan-entry .dp-trainees .tsd-add{border:none;color:#9b8fa8;width:auto;justify-self:start;padding:1px 6px;margin:0;}
+.daily-plan-entry .tsd-trips{background:none;padding:0;color:#4a6a85;}
+/* ✕ ושדה הערה ריק — בריחוף; במסך מגע גלויים תמיד */
+@media (hover:hover){
+  .daily-plan-entry .dp-trainees .tsd-chip:not(.tsd-loose) button{opacity:0;}
+  .daily-plan-entry .dp-trainees .tsd-chip:hover button,.daily-plan-entry .dp-trainees .tsd-chip button:focus-visible{opacity:1;}
+  .daily-plan-entry .dp-note-input::placeholder{color:transparent;}
+  .daily-plan-entry:hover .dp-note-input::placeholder,.daily-plan-entry .dp-note-input:focus::placeholder{color:#999;}
+}
+body.dark-mode .daily-plan-entry{background:#242938;border-color:#3a4060;border-right-color:var(--dp-cat,#3a4060);}
+body.dark-mode .daily-plan-entry:hover{background:#242938;border-top-color:#5dade2;border-bottom-color:#5dade2;border-left-color:#5dade2;box-shadow:0 0 0 1px #5dade2;}
+body.dark-mode .daily-plan-entry .dp-task b,body.dark-mode .daily-plan-entry .tsd-trips{color:#aab7c8;background:none;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip{background:none;border-color:transparent;color:#dde;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-loose{color:#8a93a8;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-warn{background:#4a3526;border-color:#7a5536;color:#f5cba7;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-pending{border:1px dashed #a569bd;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-over{background:none;border-color:transparent;}
 .tsd-chip.tsd-loose{background:#f0f0f0;color:#555;border-color:#ccc;}
 body.dark-mode .tsd-chip.tsd-loose{background:#333a4d;color:#bbc;border-color:#4a5270;}
 @media (max-width:768px){
