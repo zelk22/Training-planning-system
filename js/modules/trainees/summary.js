@@ -348,7 +348,7 @@ function _generateTraineeSummary() {
     // 2026-11-12, מסלולים ספרינט 4: "השתלמות אורבוס" → "הסבה לנייד" (הרכב — בריחוף),
     // כי ההסבה יכולה להיות גם בסיטאדיס. טכני/תפעולי/מסחרי — לפי ההכשרה לנהג של
     // כל חניך, כל סוגי הרישיון יחד (מחושב לפי שלב מאז ספרינט 1).
-    const LEVEL_LABELS = ['טרם התחיל','שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','חניכה','חניכה']; // 2026-12-19, #297: "מוכן לחניכה" (5) ו"בחניכה" (6) אוחדו לשלב "חניכה"; confirmedLevel נשאר 5/6 לשאר הלוגיקה
+    const LEVEL_LABELS = ['קורס עיוני','שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','חניכה','חניכה']; // 2026-12-19, #297: "מוכן לחניכה" (5) ו"בחניכה" (6) אוחדו לשלב "חניכה"; confirmedLevel נשאר 5/6 לשאר הלוגיקה
     let stage = LEVEL_LABELS[confirmedLevel];
 
     // 2026-08-30, לפי בקשת לביא: "טסט ממתין" — הטסט שהעלה את החניך לשלב
@@ -481,11 +481,11 @@ function _generateTraineeSummary() {
     byStage[t.stage] = (byStage[t.stage] || 0) + 1;
     if (t.pendingTest) pendingByStage[t.stage] = (pendingByStage[t.stage] || 0) + 1;
   });
-  // 2026-12-19, #296: פעילים בלי אף שיעור (לא ב-perTrainee) נספרים ב"טרם התחיל", כדי שסכום כרטיסי
+  // 2026-12-19, #296: פעילים בלי אף שיעור (לא ב-perTrainee) נספרים ב"קורס עיוני", כדי שסכום כרטיסי
   // השלבים יהיה שווה ל"פעילים". נשמרים ברשימה נפרדת — לא נכנסים לממוצעים ולרמות.
   const noLessonTrainees = activeTrainees
     .filter(t => (t.lessons || []).length === 0)
-    .map(t => ({ id: t.id, name: t.name, stage: _POST_STAGE_LABEL[t.postStage] || 'טרם התחיל', finalStatus: null, pendingTest: false, pendingTestKey: null }));
+    .map(t => ({ id: t.id, name: t.name, stage: _POST_STAGE_LABEL[t.postStage] || 'קורס עיוני', finalStatus: null, pendingTest: false, pendingTestKey: null }));
   noLessonTrainees.forEach(t => { byStage[t.stage] = (byStage[t.stage] || 0) + 1; });
 
   // בקשה 2026-08-19: התפלגות רמות (אדום/צהוב/ירוק) — אותם ספים מוגדרים
@@ -1176,6 +1176,10 @@ function _renderTraineeSummaryPanel() {
   var _nDropped=_allT.filter(function(t){return t.archived&&!_isCompleted(t);}).length;
   function _kpiCard(lbl,val,fg,bg,cat){
     var clickable=_isAdm&&cat;
+    if(cat==='tracks') return '<button onclick="var b=document.getElementById(\'ts-track-breakdown\');if(b)b.style.display=b.style.display===\'none\'?\'flex\':\'none\';" '
+      +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:pointer;background:'+bg+';border-radius:10px;padding:10px 6px;text-align:center;">'
+      +'<div style="font-size:11px;color:#888;margin-bottom:4px;white-space:nowrap;">'+lbl+' ▾</div>'
+      +'<div style="font-size:22px;font-weight:bold;color:'+fg+';">'+val+'</div></button>';
     return '<button '+(clickable?'onclick="try{TraineeSystem.showArchivedTrainees(\''+cat+'\');}catch(e){}" ':'')
       +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(clickable?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:10px 6px;text-align:center;">'
       +'<div style="font-size:11px;color:#888;margin-bottom:4px;white-space:nowrap;">'+lbl+'</div>'
@@ -1183,12 +1187,19 @@ function _renderTraineeSummaryPanel() {
   }
   // שורה אחת: חניכים · פעילים · סיימו בהצלחה · נשרו · ממוצע (במסך צר עוטפת לשורות).
   h.push('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:4px;direction:rtl;">');
-  h.push(_kpiCard('🎓 חניכים',String(summary.totalTrainees),'#2c3e50','#f8fafc'));
+  h.push(_kpiCard('🎓 חניכים',String(summary.totalTrainees),'#2c3e50','#f8fafc','tracks'));
   h.push(_kpiCard('⚡ פעילים',String(summary.activeTrainees),'#2980b9','#f8fafc'));
   h.push(_kpiCard('✅ סיימו בהצלחה',String(_nCompleted),'#1e8449','#eafaf1','completed'));
   h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
   h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
   h.push('</div>');
+  // #316: פילוח כל החניכים לפי מסלול (כולל יעד אישי), נפתח בלחיצה על "חניכים".
+  var _byTrack={};
+  _allT.forEach(function(t){var l=_trackLabelForTrainee(t);_byTrack[l]=(_byTrack[l]||0)+1;});
+  h.push('<div id="ts-track-breakdown" style="display:none;flex-wrap:wrap;gap:6px;margin-top:6px;direction:rtl;">'
+    +Object.keys(_byTrack).sort(function(a,b){return _byTrack[b]-_byTrack[a];}).map(function(l){
+      return '<span style="background:#f4f6f7;color:#2c3e50;border-radius:8px;padding:4px 10px;font-size:12px;">'+_esc(l)+' · <b>'+_byTrack[l]+'</b></span>';
+    }).join('')+'</div>');
   // 2026-12-19, #296, לפי לביא: כפתורי "מגמת ירידה/שיפור" הוסרו מהדשבורד (חישוב המגמה עצמו
   // נשאר — ההתרעות משתמשות בו).
   h.push(_tsSectionClose());
@@ -1199,9 +1210,9 @@ function _renderTraineeSummaryPanel() {
   var byStage=summary.byStage||{}, pByStage=summary.pendingByStage||{};
   // התפלגות שלבים — כרטיס לכל שלב: מספר חניכים בשלב + (אם יש) כמה מהם ממתינים לטסט הבא.
   // טכני = חניך שטרם סומן לו שעבר טסט טכני, תפעולי = עבר טכני וטרם עבר תפעולי, וכן הלאה.
-  var sColors={'טרם התחיל':['#95a5a6','#f4f6f7'],'שלב טכני':['#3498db','#ebf5fb'],'שלב תפעולי':['#f39c12','#fef9e7'],'שלב מסחרי':['#8e44ad','#f5eef8'],'הסבה לנייד':['#e67e22','#fdf2e9'],'חניכה':['#27ae60','#eafaf1'],'נהיגה עצמאית':['#16a085','#e8f8f5'],'הסמכה':['#b7950b','#fcf3cf'],'🎓 השלים מסלול':['#1e8449','#e9f7ef']};
+  var sColors={'קורס עיוני':['#95a5a6','#f4f6f7'],'שלב טכני':['#3498db','#ebf5fb'],'שלב תפעולי':['#f39c12','#fef9e7'],'שלב מסחרי':['#8e44ad','#f5eef8'],'הסבה לנייד':['#e67e22','#fdf2e9'],'חניכה':['#27ae60','#eafaf1'],'נהיגה עצמאית':['#16a085','#e8f8f5'],'הסמכה':['#b7950b','#fcf3cf'],'🎓 השלים מסלול':['#1e8449','#e9f7ef']};
   var sCore=['שלב טכני','שלב תפעולי','שלב מסחרי','הסבה לנייד','חניכה','נהיגה עצמאית','הסמכה']; // מוצגים תמיד
-  var sExtra=['טרם התחיל','🎓 השלים מסלול'];                                           // רק כשיש בהם חניכים
+  var sExtra=['קורס עיוני','🎓 השלים מסלול'];                                           // רק כשיש בהם חניכים
   var sShow=sCore.concat(sExtra.filter(function(s){return byStage[s];}));
   function _stageCard(s){
     var c=sColors[s]||['#7f8c8d','#f9f9f9'];

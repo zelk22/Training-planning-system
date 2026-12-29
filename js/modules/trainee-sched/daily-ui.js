@@ -93,7 +93,12 @@ function _tsdChip(date, key, rec, warns) {
 // הנסיעות של משמרת. למדריך עם שתי משמרות ביום — לפי שעת היציאה.
 function _tsdSlotTrips(slot, pool, list) {
     const mine = (list || trips).filter(t => t.name === slot.instr && t.timeline && t.timeline.length);
-    const own = pool.filter(s => s.instr === slot.instr);
+    let own = pool.filter(s => s.instr === slot.instr);
+    // #316: כשיש למדריך משמרת נסיעה — הנסיעות שייכות רק לה
+    if (own.some(s => s.trip)) {
+        if (!slot.trip) return [];
+        own = own.filter(s => s.trip);
+    }
     if (own.length < 2) return mine;
     const dist = (s, m) => {
         const a = timeToMin(s.start), b = timeToMin(s.end) + (s.overnight ? 1440 : 0);
@@ -240,10 +245,14 @@ async function tsdOpenPicker(date, entryId) {
     const map = await tsdLoadTrainees(true);
     tsdClosePicker();
     const assigns = tsDay(date).a || {};
+    const state = tsState();
+    const types = tsConstraintTypes(state.settings);
+    // אילוץ שלא מאפשר את המשמרת הזו — החניך אפור, בסוף הרשימה ולא לחיץ (#316)
+    const blockOf = key => tsConstraintsOn(state.constraints, key, date, types).find(c => !tsConstraintAllows(c, slot));
     const list = [...map.values()]
-        .map(info => Object.assign({ st: _tsdStage(info) }, info))
+        .map(info => Object.assign({ st: _tsdStage(info), block: blockOf(info.key) }, info))
         .filter(i => i.st && i.st.role === (slot.role || 'instructor') && !(assigns[i.key] && assigns[i.key].entryId === entryId))
-        .sort((a, b) => a.courseName.localeCompare(b.courseName, 'he') || a.t.name.localeCompare(b.t.name, 'he'));
+        .sort((a, b) => !!a.block - !!b.block || a.courseName.localeCompare(b.courseName, 'he') || a.t.name.localeCompare(b.t.name, 'he'));
     const modal = document.createElement('div');
     modal.id = 'tsdPicker';
     modal.className = 'tsd-overlay';
@@ -256,9 +265,12 @@ async function tsdOpenPicker(date, entryId) {
     list.forEach(i => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tsd-item';
         const busy = assigns[i.key];
-        btn.innerHTML = `<b>${_esc(i.t.name)}</b><span>${_esc(i.courseName)} · ${_tsdStageLabel(i.st)}${busy ? ' · משובץ אצל ' + _esc(busy.instr) : ''}</span>`;
+        btn.className = 'tsd-item' + (i.block ? ' tsd-blocked' : (busy ? ' tsd-busy' : ''));
+        const lesson = i.st.stage === 'chinuch' ? 0 : _trackMaxLesson(i.t, i.st.stage === 'conv' ? 'conv' : 'main');
+        const blockText = i.block ? ' · 🚫 ' + _esc((types[i.block.typeId] || {}).label || 'אילוץ') : '';
+        btn.innerHTML = `<b>${_esc(i.t.name)}</b><span>${_esc(i.courseName)} · ${_tsdStageLabel(i.st)}${lesson ? ' · שיעור ' + lesson : ''}${busy ? ' · משובץ אצל ' + _esc(busy.instr) : ''}${blockText}</span>`;
+        btn.disabled = !!i.block;
         btn.onclick = () => tsdAdd(date, entryId, i.key, modal.querySelector('.tsd-link').checked);
         box.appendChild(btn);
     });
@@ -353,8 +365,11 @@ async function tsdRemove(date, key) {
     const info = _tsdTrainees && _tsdTrainees.get(key);
     const mine = rec && info
         ? (await _tsdRecTrips(date, rec)).filter(t => (t.assignedTrainees || []).map(String).includes(info.id)) : [];
-    const more = mine.length ? `\nהשיוך יוסר גם מ-${mine.length} נסיעות של ${rec.instr}.` : '';
-    if (!confirm(`להסיר את ${_tsdName(key)} מהשיבוץ ביום זה?${more}`)) return;
+    const times = mine.map(t => `${minToHHMM(t.timeline[0].startMin)}–${minToHHMM(t.timeline[t.timeline.length - 1].endMin)}`).join(', ');
+    const more = mine.length
+        ? `\nהוא יוסר גם ${mine.length === 1 ? 'מהנסיעה' : `מ-${mine.length} הנסיעות`} שלו אצל ${rec.instr} (${times}). הנסיעה עצמה נשארת.` : '';
+    const day = date.split('-').reverse().join('/');
+    if (!confirm(`החניך ${_tsdName(key)} יוסר מהשיבוץ ליום ${day}.${more}`)) return;
     const res = await tsWriteAssign(date, key, null).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ ההסרה נכשלה', 'warning'); return; }
     if (mine.length) await _tsdLink(date, mine, info.id, false);

@@ -510,8 +510,12 @@ body.dark-mode .tsd-trips{background:#2a3f52;color:#aed6f1;}
 .tsd-item{display:flex;justify-content:space-between;gap:8px;text-align:right;margin:0;background:#faf7fc;color:#333;border:1px solid #e8daef;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:13px;}
 .tsd-item span{color:#888;font-size:12px;}
 .tsd-empty{color:#999;text-align:center;padding:20px;}
+.tsd-item.tsd-busy{background:#eaf2fb;border-color:#85b7e0;}
+.tsd-item.tsd-blocked{background:#f0f0f0;border-color:#ddd;color:#999;opacity:.65;cursor:not-allowed;}
 body.dark-mode .tsd-modal{background:#242938;color:#dde;}
 body.dark-mode .tsd-item{background:#2d3348;color:#dde;border-color:#3a4060;}
+body.dark-mode .tsd-item.tsd-busy{background:#24405c;border-color:#4a7fb5;}
+body.dark-mode .tsd-item.tsd-blocked{background:#262a36;color:#777;border-color:#333848;}
 body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
 
 /* #310 — לשונית שיבוץ חניכים */

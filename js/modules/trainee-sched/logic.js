@@ -37,12 +37,18 @@ function tsStageOf(t, msEntry) {
 // מאגר המשבצות ליום מתוך רשומות schedule/. משמרת מפוצלת = שתי משבצות.
 function tsInstructorPool(entries, taskDefList, hidden, settings) {
     const trip = new Set((taskDefList || []).filter(d => d.isTrip === true).map(d => d.id));
-    return _tsSlots(entries, hidden, settings, e => e.role !== 'mentor' && trip.has(e.task));
+    // #316: כל משמרת מדריך, לא רק נסיעה. trip = משימת נסיעה (רק אליה מגיעה הצעה אוטומטית).
+    return _tsSlots(entries, hidden, settings, e => e.role !== 'mentor' && !_tsAway(e))
+        .map(s => Object.assign(s, { trip: trip.has(s.task) }));
 }
 // משבצות החונכים (#310): כל משמרת חונך מאושרת, חוץ ממשימת "מנוחה".
 function tsMentorPool(entries, hidden, settings) {
-    return _tsSlots(entries, hidden, settings, e => e.role === 'mentor' && e.task !== 'rest')
+    return _tsSlots(entries, hidden, settings, e => e.role === 'mentor' && !_tsAway(e))
         .map(s => Object.assign(s, { role: 'mentor' }));
+}
+// #316: מנוחה וחופש — המדריך/חונך לא נמצא. משמרת גמישה נשארת (רק השעות מותאמות).
+function _tsAway(e) {
+    return e.task === 'rest' || (typeof _isVacationShiftKey === 'function' && _isVacationShiftKey(e.shift));
 }
 function _tsSlots(entries, hidden, settings, accept) {
     const cfg = tsSettings(settings);
@@ -58,7 +64,7 @@ function _tsSlots(entries, hidden, settings, accept) {
         const start = e.startTime || std.s, end = e.endTime || std.e;
         if (!start || !end || seen.has(e.id)) return;
         seen.add(e.id);
-        const slot = { entryId: e.id, instr: e.name, start, end, overnight: end < start,
+        const slot = { entryId: e.id, instr: e.name, task: e.task, start, end, overnight: end < start,
                        cat: _entryShiftCategory(Object.assign({}, e, { startTime: start, endTime: end })) };
         if (pending) slot.pending = true;
         pool.push(slot);

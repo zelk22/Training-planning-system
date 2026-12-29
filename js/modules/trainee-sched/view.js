@@ -68,7 +68,7 @@ function _tsvInput(date, trainees, extra) {
     const ctx = _tsdCtx(date);
     return Object.assign({
         date, trainees,
-        pool: ctx.pool.filter(s => s.role !== 'mentor'), mentorPool: ctx.pool.filter(s => s.role === 'mentor'),
+        pool: ctx.pool.filter(s => s.role !== 'mentor' && s.trip), mentorPool: ctx.pool.filter(s => s.role === 'mentor'),
         assigns: tsDay(date).a || {}, constraints: ctx.constraints, types: ctx.types,
         prev: ctx.prev, next: ctx.next, settings: ctx.settings
     }, extra || {});
