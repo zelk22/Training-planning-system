@@ -1,4 +1,4 @@
-// שיבוץ חניכים (#310, שלב 7א) — לשונית "📅 שיבוץ" בחניכים: יום / שבוע / חודש, הצעה אוטומטית ועריכה ידנית.
+// שיבוץ חניכים (#310, שלב 7א; המבטים ב-view-grid.js) — לשונית "📅 שיבוץ" בחניכים: יום / שבוע / חודש, הצעה אוטומטית ועריכה ידנית.
 // טיוטה בלבד. הכתיבה עוברת דרך data.js, וההוספה/ההסרה הידנית דרך daily-ui.js.
 
 let _tsvMode = 'week';
@@ -93,98 +93,41 @@ function _tsvToolbar(courses) {
     [['day', 'יום'], ['week', 'שבוע'], ['month', 'חודש']].forEach(([id, label]) =>
         modes.appendChild(_tsvButton(label, () => { _tsvMode = id; tsvRender(); }, 'tsv-btn' + (_tsvMode === id ? ' tsv-on' : ''))));
     const range = _tsvRange();
-    const short = d => `${+d.slice(8)}/${+d.slice(5, 7)}`;
-    const label = _tsvMode === 'day' ? _tsvDayName(_tsvDate)
-        : (_tsvMode === 'week' ? `${short(range[0])} – ${short(range[6])}` : `${+_tsvDate.slice(5, 7)}/${_tsvDate.slice(0, 4)}`);
+    const unit = { day: 'יום', week: 'שבוע', month: 'חודש' }[_tsvMode];
+    const today = _localDateStr(new Date());
+    const label = _tsvMode === 'day' ? _tsvDayHead(_tsvDate) + (_tsvDate === today ? ' (היום)' : '')
+        : _tsvMode === 'week' ? `${_tsvDayHead(range[0])} – ${_tsvDayHead(range[6])}`
+        : `${_TSV_MONTHS[+_tsvDate.slice(5, 7) - 1]} ${_tsvDate.slice(0, 4)}`;
     const nav = _tsvEl('div', 'tsv-group');
-    nav.append(_tsvButton('▶', () => _tsvShift(-1), 'tsv-btn'), _tsvEl('b', 'tsv-label', label),
-               _tsvButton('◀', () => _tsvShift(1), 'tsv-btn'),
-               _tsvButton('היום', () => { _tsvDate = _tsvClamp(_localDateStr(new Date())); tsvRender(); }, 'tsv-btn'));
+    nav.append(_tsvButton(`‹ ${unit} קודם`, () => _tsvShift(-1), 'tsv-btn'), _tsvEl('b', 'tsv-label', label),
+               _tsvButton(`${unit} הבא ›`, () => _tsvShift(1), 'tsv-btn'),
+               _tsvButton('היום', () => { _tsvDate = _tsvClamp(today); tsvRender(); }, 'tsv-btn'));
     const suggest = _tsvButton(_tsvBusy ? '⏳ משבץ...' : '✨ הצע שיבוץ', tsvSuggest, 'tsv-suggest');
     suggest.disabled = _tsvBusy;
     bar.append(modes, nav, suggest);
     const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
     undo.disabled = _tsvBusy;
     bar.appendChild(undo);
+    if (_tsvMode === 'day') {
+        const reset = _tsvButton('🗑️ איפוס יום', tsvResetDay, 'tsv-btn');
+        reset.disabled = _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length;
+        bar.appendChild(reset);
+    }
     bar.appendChild(_tsvButton(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen, 'tsv-btn'));
 
     const list = _tsvEl('div', 'tsv-courses');
     courses.forEach(([id, name]) => {
-        const lab = _tsvEl('label', 'tsv-course');
-        const box = _tsvEl('input');
-        box.type = 'checkbox';
-        box.checked = !_tsvOffSet().has(id);
-        box.onchange = () => {
-            if (box.checked) _tsvOffSet().delete(id); else _tsvOffSet().add(id);
+        const on = !_tsvOffSet().has(id);
+        const chip = _tsvButton(name, () => {
+            if (on) _tsvOffSet().add(id); else _tsvOffSet().delete(id);
             try { localStorage.setItem('v100_tsv_off', JSON.stringify([..._tsvOffSet()])); } catch (e) {}
             tsvRender();
-        };
-        lab.append(box, _tsvEl('span', '', name));
-        list.appendChild(lab);
+        }, 'tsv-chip' + (on ? ' tsv-on' : ''));
+        chip.setAttribute('aria-pressed', on);
+        list.appendChild(chip);
     });
     bar.appendChild(list);
     return bar;
-}
-
-function _tsvDayCard(date, trainees) {
-    const assigns = tsDay(date).a || {};
-    const ctx = _tsdCtx(date);
-    const warns = {};
-    tsConflicts(date, assigns, ctx).forEach(w => (warns[w.traineeKey] || (warns[w.traineeKey] = [])).push(w));
-    if (!ctx.pool.length && !Object.keys(assigns).length) return null;
-    const selected = new Set(trainees.map(t => t.key));
-    const trial = tsSuggestDay(_tsvInput(date, trainees));
-    const reasons = {};
-    trial.unassigned.forEach(u => { reasons[u.key] = _TSV_REASONS[u.reason]; });
-    const missing = trainees.filter(t => !assigns[t.key]);
-
-    const over = tsOverloaded(assigns, ctx.settings);
-    const overCount = Object.keys(over).length;
-    const card = _tsvEl('details', 'tsv-day');
-    card.dataset.date = date;
-    const head = _tsvEl('summary', '');
-    head.append(_tsvEl('b', '', _tsvDayName(date)),
-        _tsvEl('span', 'tsv-count', `${trainees.length - missing.length} משובצים · ${missing.length} לא משובצים`
-            + (Object.keys(warns).length ? ` · ⚠️ ${Object.keys(warns).length}` : '')
-            + (overCount ? ` · ⚠️ עומס אצל ${overCount} מדריכים` : '')));
-    card.appendChild(head);
-
-    const shown = new Set();
-    ctx.pool.slice().sort((a, b) => (a.role === 'mentor') - (b.role === 'mentor') || a.start.localeCompare(b.start)).forEach(slot => {
-        const row = _tsvEl('div', 'tsv-row');
-        row.dataset.entry = slot.entryId;
-        const who = _tsvEl('div', 'tsv-who');
-        who.append(_tsvEl('b', '', (slot.role === 'mentor' ? '🎓 ' : '') + slot.instr),
-                   _tsvEl('span', 'tsv-hours', `${slot.start}–${slot.end}`));
-        const box = _tsvEl('div', 'tsd-box');
-        Object.entries(assigns).forEach(([key, rec]) => {
-            if (rec.entryId !== slot.entryId) return;
-            shown.add(key);
-            const chip = _tsdChip(date, key, rec, warns[key] || []);
-            if (!selected.has(key)) chip.classList.add('tsv-other');
-            box.appendChild(chip);
-        });
-        box.appendChild(_tsvButton('➕ חניך', () => tsdOpenPicker(date, slot.entryId), 'tsd-add'));
-        if (over[slot.entryId]) box.appendChild(_tsdOverChip(over[slot.entryId]));
-        row.append(who, box);
-        card.appendChild(row);
-    });
-
-    const orphans = Object.entries(assigns).filter(([key]) => !shown.has(key));
-    if (orphans.length) {
-        const box = _tsvEl('div', 'tsd-box tsv-extra');
-        box.appendChild(_tsvEl('span', '', '⚠️ המשמרת נמחקה או אינה מאושרת:'));
-        orphans.forEach(([key, rec]) => box.appendChild(_tsdChip(date, key, rec, [{ type: 'instrChanged' }])));
-        card.appendChild(box);
-    }
-    if (missing.length) {
-        const box = _tsvEl('div', 'tsd-box tsv-extra');
-        box.appendChild(_tsvEl('span', '', 'לא משובצים:'));
-        missing.forEach(t => box.appendChild(_tsvEl('span', 'tsd-chip tsd-loose',
-            _tsdName(t.key) + (reasons[t.key] ? ` · ${reasons[t.key]}` : ''))));
-        card.appendChild(box);
-    }
-    return card;
 }
 
 async function tsvRender() {
@@ -198,22 +141,29 @@ async function tsvRender() {
         await tsdLoadTrainees();
         if (!_tsdTrainees || !_tsvVisible()) return;
     }
-    const open = new Set([...wrap.querySelectorAll('details.tsv-day[open]')].map(d => d.dataset.date));
     const courses = [...new Map([..._tsdTrainees.values()].filter(i => _tsdStage(i))
         .map(i => [i.courseId, i.courseName])).entries()];
     const trainees = _tsvTrainees();
+    const range = _tsvRange();
+    const rangeKey = `${_tsvMode}:${range[0]}`;
+    const old = wrap.querySelector('.tsv-scroll');
+    if (old) _tsvScroll = { range: old.dataset.range, left: old.scrollLeft };
     wrap.textContent = '';
     wrap.appendChild(_tsvToolbar(courses));
-    let cards = 0;
-    _tsvRange().forEach(date => {
-        const card = _tsvDayCard(date, trainees);
-        if (!card) return;
-        card.open = _tsvMode !== 'month' || open.has(date);
-        wrap.appendChild(card);
-        cards++;
-    });
-    if (!cards) wrap.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות בטווח הזה'));
+    wrap.appendChild(_tsvMode === 'day' ? _tsvDayView(_tsvDate, trainees) : _tsvMatrixView(range, trainees));
+    const bar = _tsvEl('div', 'tsv-exportbar');
+    bar.append(_tsvButton('📊 ייצוא ל-Excel', tsvExport, 'tsv-btn'), _tsvButton('🖨️ הדפסה', tsvPrint, 'tsv-btn'));
+    wrap.appendChild(bar);
     wrap.appendChild(_tsvEl('div', 'tsv-note', 'השיבוץ נשמר כטיוטה. החניכים לא רואים אותו.'));
+    const scroll = wrap.querySelector('.tsv-scroll');
+    if (scroll) {
+        scroll.dataset.range = rangeKey;
+        if (_tsvScroll && _tsvScroll.range === rangeKey) scroll.scrollLeft = _tsvScroll.left;
+        else {   // פתיחה ראשונה של הטווח: גלילה אל היום
+            const th = scroll.querySelector('th.tsv-today');
+            if (th) scroll.scrollLeft = th.getBoundingClientRect().right - scroll.getBoundingClientRect().right + 170;
+        }
+    }
 }
 
 // משלים שיבוץ לימים מהיום והלאה בטווח המוצג. לא משנה שיבוצים קיימים.

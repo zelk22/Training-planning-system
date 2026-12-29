@@ -535,21 +535,64 @@ body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
 .tsm-text{display:flex;flex-direction:column;flex:1;font-size:13px;}
 .tsm-text span{color:#888;font-size:12px;}
 body.dark-mode .tsm-row{border-color:#3a4060;}
-.tsv-label{min-width:92px;text-align:center;font-size:13px;}
+.tsv-label{min-width:170px;text-align:center;font-size:13px;}
 .tsv-courses{display:flex;flex-wrap:wrap;gap:12px;width:100%;font-size:13px;}
-.tsv-course{display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;}
-.tsv-course input{width:16px;height:16px;margin:0;}
-.tsv-day{border:1px solid #e1d5ea;border-radius:10px;margin-bottom:8px;overflow:hidden;}
-.tsv-day summary{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:#f7f2fa;cursor:pointer;font-size:13px;}
-.tsv-count{color:#777;font-size:12px;}
-.tsv-row{display:flex;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid #eee;}
-.tsv-who{display:flex;flex-direction:column;width:150px;flex-shrink:0;font-size:13px;}
-.tsv-hours{color:#888;font-size:11px;direction:ltr;text-align:right;}
-.tsv-extra{padding:8px 12px;border-top:1px solid #eee;font-size:12px;}
+.tsv-hint{font-size:12px;color:#777;margin:4px 0 8px;}
+.tsv-summary{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px;}
+.tsv-stat{min-width:110px;padding:8px 16px;border:1px solid #d7dee4;border-radius:8px;background:#f8fafb;}
+.tsv-stat b{display:block;font-size:20px;color:#0f2942;}
+.tsv-stat span{font-size:11.5px;color:#777;}
+.tsv-instrs{display:flex;flex-wrap:wrap;gap:6px;align-content:center;flex:1 1 320px;}
+.tsv-instrs .tsv-instr{width:auto;margin:0;padding:4px 11px;border:1px solid;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;}
+.tsv-toolbar .tsv-chip{border-radius:20px;background:#fff;color:#4a6a85;}
+.tsv-toolbar .tsv-chip.tsv-on{background:#8e44ad;border-color:#8e44ad;color:#fff;}
+.tsv-table{width:100%;border-collapse:collapse;font-size:13px;}
+.tsv-table td{padding:7px 10px;border-bottom:1px solid #e3e8ee;text-align:right;vertical-align:middle;}
+.tsv-table td.tsv-cat{font-size:15px;font-weight:800;padding:9px 14px;}
+.tsv-table td.tsv-none{background:#41505a;color:#fff;}
+.tsv-table td.tsv-slot{border-right:5px solid;padding:6px 12px;}
+.tsv-table tr.tsv-cols td{font-size:11px;font-weight:600;color:#888;background:#fafcfd;padding:4px 10px;}
+.tsv-slotline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px;}
+.tsv-slot .tsv-slotline{margin:0;}
+.tsv-slot .tsv-slotline .tsd-add{margin-inline-start:auto;margin-top:0;margin-bottom:0;width:auto;}
+.tsv-badge{display:inline-block;padding:2px 9px;border-radius:20px;background:#e7f4ea;color:#2f7d4f;font-size:11px;font-weight:600;}
+.tsv-mark{display:inline-block;margin-inline-start:8px;font-size:11px;color:#777;}
+.tsv-mark.tsv-bad{color:#c0432f;font-weight:600;}
+.tsv-table select.tsv-select{width:100%;max-width:260px;margin:0;padding:5px 8px;font-size:12.5px;}
 .tsv-other{opacity:.55;}
+.tsv-scroll{overflow-x:auto;}
+.tsv-matrix{border-collapse:collapse;width:100%;font-size:12.5px;}
+.tsv-matrix th,.tsv-matrix td{border:1px solid #d7dee4;padding:6px;text-align:center;white-space:nowrap;}
+.tsv-matrix th{background:#f4f7f9;color:#6b7f90;font-size:11.5px;}
+.tsv-matrix th.tsv-today{background:#0f2942;}
+.tsv-matrix th.tsv-today .tsv-headbtn{color:#fff;}
+.tsv-matrix .tsv-headbtn{width:auto;margin:0;padding:2px 4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;}
+.tsv-matrix .tsv-name{position:sticky;right:0;z-index:1;background:#fff;text-align:right;font-weight:600;}
+.tsv-matrix th.tsv-name{background:#f4f7f9;}
+.tsv-matrix td{cursor:pointer;}
+.tsv-matrix td.tsv-picked{outline:2px solid #8e44ad;outline-offset:-2px;}
+.tsv-shift{display:inline-block;padding:2px 8px;border-radius:12px;border:1px solid #cfcfcf;font-size:11px;font-weight:600;}
+.tsv-empty{color:#c3cdd4;}
+.tsv-detail{margin-top:12px;padding:12px;border:1px solid #d7dee4;border-radius:8px;background:#f8fafb;font-size:13px;}
+.tsv-quick{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid #d7dee4;}
+.tsv-quick label{margin:0;}
+.tsv-quick select,.tsv-quick input{width:auto;margin:0;}
+.tsv-detail button,.tsv-exportbar button{width:auto;margin:0;padding:5px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#4a6a85;font-size:12.5px;cursor:pointer;}
+.tsv-exportbar{display:flex;gap:8px;margin-top:10px;}
 .tsv-note{font-size:12px;color:#888;text-align:center;padding:6px;}
-@media (max-width:600px){ .tsv-row{flex-direction:column;align-items:stretch;gap:4px;} .tsv-who{width:auto;flex-direction:row;gap:8px;} .tsv-toolbar .tsv-suggest{margin-inline-start:0;} }
-body.dark-mode .tsv-day{border-color:#3a4060;}
-body.dark-mode .tsv-day summary{background:#2d3348;}
-body.dark-mode .tsv-row,body.dark-mode .tsv-extra{border-color:#3a4060;}
-body.dark-mode .tsv-toolbar .tsv-btn:not(.tsv-on){background:#2d3348;border-color:#3a4060;color:#dde;}
+@media (max-width:600px){ .tsv-toolbar .tsv-suggest{margin-inline-start:0;} .tsv-instrs{flex-basis:100%;} .tsv-label{min-width:0;} .tsv-stat{min-width:0;flex:1;}
+  .tsv-table tr.tsv-cols{display:none;} .tsv-table tr.tsv-trainee{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-bottom:1px solid #e3e8ee;padding:6px 4px;}
+  .tsv-table tr.tsv-trainee td{border:0;padding:0;} .tsv-table tr.tsv-trainee td:last-child{width:100%;} .tsv-table select.tsv-select{max-width:none;} }
+body.dark-mode .tsv-table td,body.dark-mode .tsv-matrix th,body.dark-mode .tsv-matrix td,body.dark-mode .tsv-detail,body.dark-mode .tsv-quick{border-color:#3a4060;}
+body.dark-mode .tsv-matrix th,body.dark-mode .tsv-table tr.tsv-cols td{background:#2d3348;color:#aab;}
+body.dark-mode .tsv-matrix th.tsv-today{background:#8e44ad;}
+body.dark-mode .tsv-matrix .tsv-name,body.dark-mode .tsv-detail{background:#23283a;}
+body.dark-mode .tsv-toolbar .tsv-btn:not(.tsv-on),body.dark-mode .tsv-toolbar .tsv-chip:not(.tsv-on),body.dark-mode .tsv-stat,body.dark-mode .tsv-detail button,body.dark-mode .tsv-exportbar button{background:#2d3348;border-color:#3a4060;color:#dde;}
+body.dark-mode .tsv-stat b{color:#dde;}
+#tsvPrint{display:none;}
+@media print{
+  body.tsv-printing>*:not(#tsvPrint){display:none!important;}
+  body.tsv-printing #tsvPrint{display:block!important;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body.tsv-printing #tsvPrint button.tsv-headbtn{display:inline!important;}
+  body.tsv-printing #tsvPrint .tsv-name{position:static;}
+}
