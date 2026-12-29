@@ -1208,7 +1208,7 @@ function renderDailyScheduleSummary(){
   // #307: עמודות "חניכים" ו"נסיעות" — למי שרשאי לשבץ בלבד (daily-ui ממלא אותן)
   const withTs=typeof _tsdCanEdit==='function'&&_tsdCanEdit();
   const tsCls=withTs?' with-ts':'';
-  const entryRowHtml=(name,e)=>{
+  const entryRowHtml=(name,e,cat,alt)=>{
     const sh=SHIFT_HOURS[e.shift]||{s:e.startTime||'',e:e.endTime||''};
     const timeStr=e.shift==='custom'?`${e.startTime||''}–${e.endTime||''}`:`${sh.s}–${sh.e}`;
     const hoursHtml=_isFlexShift(e.shift)?'—':_esc(timeStr);
@@ -1223,7 +1223,7 @@ function renderDailyScheduleSummary(){
     }
     const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     const noteVal=_esc(e.note||'');
-    return`<div class="daily-plan-entry${tsCls}" data-entry="${_esc(e.id)}" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
+    return`<div class="daily-plan-entry${tsCls}${alt?' dp-alt':''}" data-entry="${_esc(e.id)}" style="--dp-cat:${cat};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
       <div class="dp-name">${_esc(name)}</div>
       <div class="dp-hours">${hoursHtml}</div>
       <div class="dp-task">${taskHtml}</div>
@@ -1242,7 +1242,7 @@ function renderDailyScheduleSummary(){
     const spacer=_isFirstGroup?'':'<div style="height:10px;"></div>';
     _isFirstGroup=false;
     const header=`<div style="background:${b.bg};color:${b.text};border-right:6px solid ${b.border};font-size:14px;font-weight:bold;padding:8px 12px;">${b.label} <span style="opacity:.8;font-weight:normal;font-size:11.5px;">· ${grouped[b.key].length} מדריכים</span></div>`;
-    const rows=grouped[b.key].map(name=>byInstr[name].map(e=>entryRowHtml(name,e)).join('')).join('');
+    const rows=grouped[b.key].map((name,i)=>byInstr[name].map(e=>entryRowHtml(name,e,b.border,i%2===1)).join('')).join('');
     return spacer+header+rows;
   }).join('');
 
