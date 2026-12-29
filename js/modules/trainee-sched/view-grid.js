@@ -15,7 +15,7 @@ function _tsvDayHead(date, short) {
     return `${(short ? _TSV_DAYS_SHORT : _TSV_DAYS)[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
 }
 // טווח שעות נשאר משמאל לימין גם בתוך טקסט עברי
-function _tsvHours(r) { return `\u2066${r.start}–${r.end}\u2069`; }
+function _tsvHours(r) { return _tsdFlexHours(r.entryId) ? 'שעות מותאמות' : `\u2066${r.start}–${r.end}\u2069`; }
 function _tsvCatStyle(cat) { return _catStyleMap()[cat] || _catStyleMap().other; }
 function _tsvPaint(el, st) { el.style.background = st.bg; el.style.borderColor = st.border; el.style.color = st.text; }
 function _tsvCourseName(key) {

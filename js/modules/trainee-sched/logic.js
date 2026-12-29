@@ -86,6 +86,11 @@ function _tsEndOf(date, rec) {
 // בדיקת מנוחה מול היום הקודם והיום הבא. מחזיר {ok, hours} (hours = המנוחה הקצרה).
 function tsRestCheck(date, rec, prevRec, nextRec, settings) {
     const need = tsSettings(settings).restHours;
+    // #317: למשמרת "שעות מותאמות" אין שעות ידועות — לא בודקים מולה מנוחה
+    const flex = r => !!r && typeof _tsdFlexHours === 'function' && _tsdFlexHours(r.entryId);
+    if (flex(rec)) return { ok: true, hours: null };
+    if (flex(prevRec)) prevRec = null;
+    if (flex(nextRec)) nextRec = null;
     const gaps = [];
     if (prevRec && prevRec.end) gaps.push((_tsStartOf(date, rec) - _tsEndOf(tsAddDays(date, -1), prevRec)) / 36e5);
     if (nextRec && nextRec.start) gaps.push((_tsStartOf(tsAddDays(date, 1), nextRec) - _tsEndOf(date, rec)) / 36e5);

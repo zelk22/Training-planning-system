@@ -31,7 +31,7 @@ function tsdLoadTrainees(force) {
         const map = new Map();
         (await _loadCoursesForAssignAsync()).forEach(c => (c.trainees || []).forEach(t => {
             if (!t || t.id === undefined) return;
-            map.set(_tsdKey(t.id), { key: _tsdKey(t.id), id: String(t.id), t, courseId: c.id, courseName: c.name });
+            map.set(_tsdKey(t.id), { key: _tsdKey(t.id), id: String(t.id), t, courseId: c.id, courseName: c.name, courseDate: c.startDate || '' });
         }));
         _tsdTrainees = map;
         return map;
@@ -54,6 +54,11 @@ function _tsdName(key) {
     return info ? info.t.name : 'חניך לא מזוהה';
 }
 // משבצות מדריכים וחונכים (לחונכים role:'mentor')
+// #317: משמרת גמישה בלי שעות משלה — מציגים "שעות מותאמות" ולא את שעות ברירת המחדל
+function _tsdFlexHours(entryId) {
+    return Object.values(schedData).some(list => Object.values(list || {}).some(e =>
+        e && e.id === entryId && e.shift !== 'custom' && !e.startTime && _isFlexShift(e.shift)));
+}
 function _tsdPool(date, settings) {
     const cfg = settings || tsState().settings;
     return tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, cfg)
@@ -253,12 +258,17 @@ async function tsdOpenPicker(date, entryId) {
         .map(info => Object.assign({ st: _tsdStage(info), block: blockOf(info.key) }, info))
         .filter(i => i.st && i.st.role === (slot.role || 'instructor') && !(assigns[i.key] && assigns[i.key].entryId === entryId))
         .sort((a, b) => !!a.block - !!b.block || a.courseName.localeCompare(b.courseName, 'he') || a.t.name.localeCompare(b.t.name, 'he'));
+    // #317: סינון לפי כמה קורסים — החדשים ראשונים, 3 האחרונים מסומנים מראש
+    const courses = [...new Map(list.map(i => [i.courseId, i])).values()]
+        .sort((a, b) => (b.courseDate || '').localeCompare(a.courseDate || '') || String(b.courseId).localeCompare(String(a.courseId)));
+    const picked = new Set(courses.slice(0, 3).map(c => c.courseId));
     const modal = document.createElement('div');
     modal.id = 'tsdPicker';
     modal.className = 'tsd-overlay';
     modal.innerHTML = `<div class="tsd-modal">
-        <div class="tsd-head"><b>➕ חניך אצל ${_esc(slot.instr)} (${slot.start}–${slot.end})</b><button type="button" class="tsd-x">✕</button></div>
+        <div class="tsd-head"><b>➕ חניך אצל ${_esc(slot.instr)} (${_tsdFlexHours(slot.entryId) ? 'שעות מותאמות' : `${slot.start}–${slot.end}`})</b><button type="button" class="tsd-x">✕</button></div>
         <input type="search" class="tsd-search" placeholder="חיפוש לפי שם או קורס">
+        <div class="tsd-courses"></div>
         <label class="tsd-linkrow"${slot.role === 'mentor' ? ' style="display:none;"' : ''}><input type="checkbox" class="tsd-link" checked> שייך גם לנסיעות המדריך</label>
         <div class="tsd-list">${list.length ? '' : '<div class="tsd-empty">אין חניכים זמינים לשיבוץ</div>'}</div></div>`;
     const box = modal.querySelector('.tsd-list');
@@ -271,15 +281,56 @@ async function tsdOpenPicker(date, entryId) {
         const blockText = i.block ? ' · 🚫 ' + _esc((types[i.block.typeId] || {}).label || 'אילוץ') : '';
         btn.innerHTML = `<b>${_esc(i.t.name)}</b><span>${_esc(i.courseName)} · ${_tsdStageLabel(i.st)}${lesson ? ' · שיעור ' + lesson : ''}${busy ? ' · משובץ אצל ' + _esc(busy.instr) : ''}${blockText}</span>`;
         btn.disabled = !!i.block;
+        btn.dataset.course = i.courseId;
         btn.onclick = () => tsdAdd(date, entryId, i.key, modal.querySelector('.tsd-link').checked);
         box.appendChild(btn);
     });
     modal.querySelector('.tsd-x').onclick = tsdClosePicker;
     modal.onclick = e => { if (e.target === modal) tsdClosePicker(); };
-    modal.querySelector('.tsd-search').oninput = e => {
-        const q = e.target.value.trim();
-        box.querySelectorAll('.tsd-item').forEach(b => { b.style.display = b.textContent.includes(q) ? '' : 'none'; });
+    const search = modal.querySelector('.tsd-search');
+    const none = document.createElement('div');
+    none.className = 'tsd-empty';
+    none.textContent = 'אין התאמה בקורסים שנבחרו';
+    box.appendChild(none);
+    const filter = () => {
+        const q = search.value.trim();
+        let shown = 0;
+        box.querySelectorAll('.tsd-item').forEach(b => {
+            const on = (courses.length < 2 || picked.has(b.dataset.course)) && b.textContent.includes(q);
+            b.style.display = on ? '' : 'none';
+            if (on) shown++;
+        });
+        none.style.display = list.length && !shown ? '' : 'none';
     };
+    search.oninput = filter;
+    const bar = modal.querySelector('.tsd-courses');
+    const draw = all => {
+        bar.innerHTML = '';
+        if (courses.length < 2) return;
+        (all ? courses : courses.slice(0, 3)).forEach(c => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            const paint = () => {
+                const on = picked.has(c.courseId);
+                chip.className = 'tsd-course' + (on ? ' tsd-on' : '');
+                chip.setAttribute('aria-pressed', on);
+                chip.textContent = (on ? '✓ ' : '') + c.courseName;
+            };
+            chip.onclick = () => { picked.has(c.courseId) ? picked.delete(c.courseId) : picked.add(c.courseId); paint(); filter(); };
+            paint();
+            bar.appendChild(chip);
+        });
+        if (!all && courses.length > 3) {
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'tsd-course';
+            more.textContent = `עוד ${courses.length - 3} ▾`;
+            more.onclick = () => draw(true);
+            bar.appendChild(more);
+        }
+    };
+    draw(false);
+    filter();
     document.body.appendChild(modal);
 }
 

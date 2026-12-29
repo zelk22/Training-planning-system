@@ -1193,12 +1193,20 @@ function _renderTraineeSummaryPanel() {
   h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
   h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
   h.push('</div>');
-  // #316: פילוח כל החניכים לפי מסלול (כולל יעד אישי), נפתח בלחיצה על "חניכים".
+  // #317: רשימת כל החניכים מקובצת לפי מסלול, מהנפוץ להכי פחות. נפתחת בלחיצה על "חניכים".
   var _byTrack={};
-  _allT.forEach(function(t){var l=_trackLabelForTrainee(t);_byTrack[l]=(_byTrack[l]||0)+1;});
-  h.push('<div id="ts-track-breakdown" style="display:none;flex-wrap:wrap;gap:6px;margin-top:6px;direction:rtl;">'
-    +Object.keys(_byTrack).sort(function(a,b){return _byTrack[b]-_byTrack[a];}).map(function(l){
-      return '<span style="background:#f4f6f7;color:#2c3e50;border-radius:8px;padding:4px 10px;font-size:12px;">'+_esc(l)+' · <b>'+_byTrack[l]+'</b></span>';
+  _allT.forEach(function(t){var l=_trackLabelForTrainee(t);(_byTrack[l]=_byTrack[l]||[]).push(t);});
+  h.push('<div id="ts-track-breakdown" style="display:none;flex-direction:column;gap:8px;margin-top:6px;direction:rtl;">'
+    +Object.keys(_byTrack).sort(function(a,b){return _byTrack[b].length-_byTrack[a].length||a.localeCompare(b,'he');}).map(function(l){
+      var group=_byTrack[l].slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'he');});
+      var names=group.map(function(t){
+        var open='try{_setTraineeSubView(\'files\');}catch(ex0){}try{if(typeof TraineeSystem!==\'undefined\')TraineeSystem.openTrainee&&TraineeSystem.openTrainee('+JSON.stringify(t.id).replace(/"/g,'&quot;')+');}catch(ex){}';
+        var mark=_isCompleted(t)?'✅ ':(t.archived?'🚪 ':'');
+        return '<button onclick="'+open+'" style="width:auto;margin:0;font-family:inherit;font-size:12px;cursor:pointer;background:transparent;color:inherit;border:1px solid #d5dbe1;border-radius:16px;padding:4px 10px;">'+mark+_esc(t.name)+'</button>';
+      }).join('');
+      return '<div style="border:1px solid #e1e6eb;border-radius:8px;padding:8px 10px;text-align:right;">'
+        +'<div style="font-size:12px;margin-bottom:6px;"><b>'+_esc(l)+'</b> — '+(group.length===1?'חניך אחד':group.length+' חניכים')+'</div>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:6px;">'+names+'</div></div>';
     }).join('')+'</div>');
   // 2026-12-19, #296, לפי לביא: כפתורי "מגמת ירידה/שיפור" הוסרו מהדשבורד (חישוב המגמה עצמו
   // נשאר — ההתרעות משתמשות בו).

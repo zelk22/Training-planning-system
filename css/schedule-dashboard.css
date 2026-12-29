@@ -506,6 +506,11 @@ body.dark-mode .tsd-trips{background:#2a3f52;color:#aed6f1;}
 .tsd-head button{width:auto;margin:0;background:none;border:none;font-size:16px;cursor:pointer;color:#888;}
 .tsd-linkrow{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;}
 .tsd-linkrow input{width:16px;height:16px;margin:0;}
+.tsd-courses{display:flex;flex-wrap:wrap;gap:6px;}
+.tsd-courses:empty{display:none;}
+.tsd-courses .tsd-course{width:auto;margin:0;padding:4px 12px;border-radius:20px;border:1px solid #d7bde2;background:#fff;color:#6c3483;font-family:inherit;font-size:12px;cursor:pointer;}
+.tsd-courses .tsd-course.tsd-on{background:#8e44ad;border-color:#8e44ad;color:#fff;}
+body.dark-mode .tsd-courses .tsd-course:not(.tsd-on){background:#2d3348;border-color:#5b4370;color:#d7bde2;}
 .tsd-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
 .tsd-item{display:flex;justify-content:space-between;gap:8px;text-align:right;margin:0;background:#faf7fc;color:#333;border:1px solid #e8daef;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:13px;}
 .tsd-item span{color:#888;font-size:12px;}
