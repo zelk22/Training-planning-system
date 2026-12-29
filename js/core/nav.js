@@ -365,6 +365,12 @@ function _v100SyncNavHighlight() {
     const b = document.getElementById(subBtn[k]);
     if (b) b.classList.toggle('v100-sub-active', k === tab);
   });
+  // #323: "שבועי" ו"חודשי" הם אותו מקטע (sched), לפי מצב הלוח
+  const week = tab === 'sched' && typeof _calViewMode !== 'undefined' && _calViewMode === 'week';
+  const wb = document.getElementById('navSubSchedWeek');
+  if (wb) wb.classList.toggle('v100-sub-active', week);
+  const mb = document.getElementById('navSubSched');
+  if (mb && week) mb.classList.remove('v100-sub-active');
   const subNav = document.getElementById('v100SubNav');
   let anyGroup = false;
   if (subNav) {
@@ -480,6 +486,12 @@ function _refreshTabVisibility() {
   }
 
   try { _v100SyncNavHighlight(); } catch (e) {}
+}
+
+function v100SchedView(mode) {
+  v100NavTo('sched');
+  setCalViewMode(mode);
+  _v100SyncNavHighlight();
 }
 
 // מעבר למימד: חוזר לתת-הטאב האחרון שנבחר בו (ברירת מחדל: סגל > יומי, תוכנית > דשבורד חודשי)

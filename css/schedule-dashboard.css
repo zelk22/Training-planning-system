@@ -682,3 +682,26 @@ body.dark-mode .tsv-stat b{color:#dde;}
   body.tsv-printing #tsvPrint button.tsv-headbtn{display:inline!important;}
   body.tsv-printing #tsvPrint .tsv-name{position:static;}
 }
+
+/* #323: טאבים יומי / שבועי / חודשי */
+.sched-more{display:inline-block;position:relative;vertical-align:middle;margin:2px;}
+.sched-more summary{list-style:none;padding:8px 14px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#555;font-size:12px;font-weight:bold;cursor:pointer;}
+.sched-more summary::-webkit-details-marker{display:none;}
+.sched-more-menu{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;min-width:180px;display:flex;flex-direction:column;gap:4px;padding:8px;background:#fff;border:1px solid #d7dee4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);}
+.sched-more-menu button{margin:0;padding:8px 12px;border:1px solid #ddd;border-radius:7px;background:#fff;color:#4a6a85;font-size:12px;font-weight:bold;text-align:right;cursor:pointer;}
+.daily-add-sched{width:auto !important;margin:0 0 6px;padding:6px 14px;border:1px solid #2980b9;border-radius:7px;background:#fff;color:#2980b9;font-size:12px;font-weight:bold;cursor:pointer;}
+.mwk-scroll{overflow-x:auto;}
+.mwk{width:100%;min-width:720px;table-layout:fixed;border-collapse:collapse;}
+.mwk th,.mwk td{border:1px solid #e3e8ee;padding:5px;vertical-align:top;text-align:center;}
+.mwk th{background:#f4f7f9;color:#6b7f90;font-size:12px;cursor:pointer;}
+.mwk th.mwk-today{background:#0f2942;color:#fff;}
+.mwk-sec{text-align:right;font-size:11px;font-weight:bold;color:#888;margin:6px 0 2px;}
+.mwk-chip{margin:3px 0;padding:3px 6px;border-right:3px solid;border-radius:6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mwk-chip.mwk-pending{border:1px dashed #e67e22 !important;border-right-width:3px !important;}
+.mwk-none{color:#c3cdd4;}
+.mwk-note{cursor:pointer;}
+body.dark-mode .mwk th,body.dark-mode .mwk td{border-color:#3a4060;}
+body.dark-mode .mwk th{background:#2d3348;color:#aab;}
+body.dark-mode .mwk th.mwk-today{background:#8e44ad;color:#fff;}
+body.dark-mode .sched-more summary,body.dark-mode .sched-more-menu,body.dark-mode .sched-more-menu button,body.dark-mode .daily-add-sched{background:#242938;border-color:#3a4060;color:#dde;}
+.month-nav button.cal-today-btn{width:auto !important;padding:4px 12px;font-size:12px;}

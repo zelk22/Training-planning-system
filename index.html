@@ -16,20 +16,20 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 258</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 259</title>
 
-<link rel="stylesheet" href="css/base.css?v=322">
-<link rel="stylesheet" href="css/planner-trips.css?v=322">
-<link rel="stylesheet" href="css/responsive.css?v=322">
-<link rel="stylesheet" href="css/views.css?v=322">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=322">
+<link rel="stylesheet" href="css/base.css?v=323">
+<link rel="stylesheet" href="css/planner-trips.css?v=323">
+<link rel="stylesheet" href="css/responsive.css?v=323">
+<link rel="stylesheet" href="css/views.css?v=323">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=323">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/env.js?v=322"></script>
-<script src="js/core/boot.js?v=322"></script>
+<script src="js/core/env.js?v=323"></script>
+<script src="js/core/boot.js?v=323"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -977,7 +977,8 @@
     <div class="v100-sub-nav" id="v100SubNav" style="display:none;">
       <div class="v100-sub-group" data-dim="staff">
         <button class="v100-sub-tab" onclick="v100NavTo('staffDay')" id="navSubStaffDay">יומי</button>
-        <button class="v100-sub-tab" onclick="v100NavTo('sched')" id="navSubSched">שבוע / חודש</button>
+        <button class="v100-sub-tab" onclick="v100SchedView('week')" id="navSubSchedWeek">שבועי</button>
+        <button class="v100-sub-tab" onclick="v100SchedView('month')" id="navSubSched">חודשי</button>
       </div>
       <div class="v100-sub-group" data-dim="plan">
         <button class="v100-sub-tab" onclick="v100NavTo('dash')" id="navSubDash">דשבורד חודשי</button>
@@ -1355,6 +1356,7 @@
 
     <div id="dashBarsWrap"></div>
 
+    <button type="button" class="daily-add-sched" onclick="openSchedModal(currentDate)">➕ שיבוץ</button>
     <div id="dailyScheduleSummary" style="margin-top:14px;"></div>
 
     <!-- ── DAY SUMMARY button + panel ── -->
@@ -1399,30 +1401,33 @@
       <td><h4 style="margin:0;color:var(--primary);">🗓️ לוח שיבוצים</h4></td>
       <td style="text-align:center;">
         <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div class="cal-view-toggle" id="calViewToggle">
+          <div class="cal-view-toggle" id="calViewToggle" style="display:none;">
             <button data-mode="month" class="active" onclick="setCalViewMode('month')">חודשי</button>
             <button data-mode="week" onclick="setCalViewMode('week')">שבועי</button>
           </div>
           <div class="month-nav" style="display:inline-flex;">
             <button onclick="navCal(-1)">&#8249;</button>
             <span id="schedMonthLabel"></span>
-            <button onclick="navCal(1)">&#8250;</button>
+            <button onclick="navCal(1)">&#8250;</button><button type="button" class="cal-today-btn" onclick="schedToday()">היום</button>
           </div>
         </div>
       </td>
       <td style="text-align:left;white-space:nowrap;">
-        <button onclick="copyPrevMonthSched()" style="width:auto !important;padding:5px 9px;background:#8e44ad;color:white;border:none;border-radius:7px;cursor:pointer;font-size:11px;font-weight:bold;display:inline-block;">📋 העתק חודש קודם</button>
+        
 
       </td>
     </tr></table>
 
     <!-- ── ROW 2: action buttons — centered in one line ──── -->
     <div class="sched-action-row" style="text-align:center;margin-bottom:10px;">
-      <button onclick="openWeeklySchedModal()" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#2980b9;color:white;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">📅 שיבוץ שבועי</button>
-      <button onclick="autoGenerateTripsFromSchedule()" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#27ae60;color:white;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">⚡ תכנן נסיעות</button>
-      <button onclick="toggleMonthlyDash()" id="monthlyDashBtn" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#eaf4fd;border:1px solid var(--secondary);color:var(--secondary);border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">📊 דשבורד חודשי</button>
+      <button onclick="openWeeklySchedModal(_weekAnchorDate)" id="schedEditWeekBtn" style="display:none;width:auto !important;margin:2px;padding:8px 14px;background:#2980b9;color:white;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">✏️ עריכה</button>
       <button onclick="toggleApprovalPanel()" id="approvalToggleBtn" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#fef9e7;border:1px solid #f0c050;color:#856404;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;position:relative;">📋 אישור שיבוצים <span id="approvalBadge" style="display:none;background:#e74c3c;color:white;border-radius:10px;padding:1px 5px;font-size:10px;font-weight:bold;margin-right:3px;"></span></button>
-      <button onclick="openNotesModal()" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#fef08a;border:1px solid #eab308;color:#713f12;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">📌 פתקים</button>
+      <details class="sched-more"><summary>⋯ עוד</summary><div class="sched-more-menu">
+        <button type="button" onclick="this.closest('details').open=false;autoGenerateTripsFromSchedule()">⚡ תכנן נסיעות</button>
+        <button type="button" onclick="this.closest('details').open=false;openNotesModal()">📌 פתקים</button>
+        <button type="button" onclick="this.closest('details').open=false;copyPrevMonthSched()">📋 העתק חודש קודם</button>
+        <button type="button" id="monthlyDashBtn" onclick="this.closest('details').open=false;toggleMonthlyDash()">📊 דשבורד חודשי</button>
+      </div></details>
     </div>
 
     <!-- Legend -->
@@ -1450,6 +1455,8 @@
     <div class="cal-grid" id="calHeader" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:2px;"></div>
 
     <div class="cal-grid" id="calGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:3px;min-height:200px;"></div>
+
+    <div id="mgrWeekView" style="display:none;"></div>
 
   </div>
 
@@ -2445,40 +2452,40 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=322"></script>
+<script src="js/modules/trainees/trainee-system.js?v=323"></script>
 
-<script src="js/core/helpers.js?v=322"></script>
-<script src="js/core/utils-auth.js?v=322"></script>
-<script src="js/modules/messages/messages.js?v=322"></script>
-<script src="js/shared/tracks.js?v=322"></script>
-<script src="js/core/nav.js?v=322"></script>
-<script src="js/core/data.js?v=322"></script>
-<script src="js/modules/trips/ui-renders.js?v=322"></script>
-<script src="js/modules/settings/settings.js?v=322"></script>
-<script src="js/modules/schedule/shifts-core.js?v=322"></script>
-<script src="js/modules/schedule/schedule.js?v=322"></script>
-<script src="js/modules/settings/reset.js?v=322"></script>
-<script src="js/modules/trips/auto-generate.js?v=322"></script>
-<script src="js/modules/schedule/shift-management.js?v=322"></script>
-<script src="js/modules/trips/trip-edit.js?v=322"></script>
-<script src="js/core/preview-and-weekly.js?v=322"></script>
-<script src="js/modules/guide/guide.js?v=322"></script>
-<script src="js/modules/schedule/approval.js?v=322"></script>
-<script src="js/modules/reports/dashboard.js?v=322"></script>
-<script src="js/modules/reports/unified-report.js?v=322"></script>
-<script src="js/modules/reports/task-reports.js?v=322"></script>
-<script src="js/modules/demo/demo.js?v=322"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=322"></script>
-<script src="js/modules/notes/notes.js?v=322"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=322"></script>
-<script src="js/modules/trainees/summary.js?v=322"></script>
-<script src="js/modules/trainee-sched/logic.js?v=322"></script>
-<script src="js/modules/trainee-sched/data.js?v=322"></script>
-<script src="js/modules/trainee-sched/daily-ui.js?v=322"></script>
-<script src="js/modules/trainee-sched/view.js?v=322"></script>
-<script src="js/modules/trainee-sched/view-grid.js?v=322"></script>
-<script src="js/modules/trainee-sched/manage.js?v=322"></script>
-<script src="js/modules/trainee-sched/test-seed.js?v=322"></script>
+<script src="js/core/helpers.js?v=323"></script>
+<script src="js/core/utils-auth.js?v=323"></script>
+<script src="js/modules/messages/messages.js?v=323"></script>
+<script src="js/shared/tracks.js?v=323"></script>
+<script src="js/core/nav.js?v=323"></script>
+<script src="js/core/data.js?v=323"></script>
+<script src="js/modules/trips/ui-renders.js?v=323"></script>
+<script src="js/modules/settings/settings.js?v=323"></script>
+<script src="js/modules/schedule/shifts-core.js?v=323"></script>
+<script src="js/modules/schedule/schedule.js?v=323"></script>
+<script src="js/modules/settings/reset.js?v=323"></script>
+<script src="js/modules/trips/auto-generate.js?v=323"></script>
+<script src="js/modules/schedule/shift-management.js?v=323"></script>
+<script src="js/modules/trips/trip-edit.js?v=323"></script>
+<script src="js/core/preview-and-weekly.js?v=323"></script>
+<script src="js/modules/guide/guide.js?v=323"></script>
+<script src="js/modules/schedule/approval.js?v=323"></script>
+<script src="js/modules/reports/dashboard.js?v=323"></script>
+<script src="js/modules/reports/unified-report.js?v=323"></script>
+<script src="js/modules/reports/task-reports.js?v=323"></script>
+<script src="js/modules/demo/demo.js?v=323"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=323"></script>
+<script src="js/modules/notes/notes.js?v=323"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=323"></script>
+<script src="js/modules/trainees/summary.js?v=323"></script>
+<script src="js/modules/trainee-sched/logic.js?v=323"></script>
+<script src="js/modules/trainee-sched/data.js?v=323"></script>
+<script src="js/modules/trainee-sched/daily-ui.js?v=323"></script>
+<script src="js/modules/trainee-sched/view.js?v=323"></script>
+<script src="js/modules/trainee-sched/view-grid.js?v=323"></script>
+<script src="js/modules/trainee-sched/manage.js?v=323"></script>
+<script src="js/modules/trainee-sched/test-seed.js?v=323"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
