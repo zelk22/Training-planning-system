@@ -92,6 +92,41 @@ async function tsvApprove() {
     tsdDecorate();
 }
 
+// ── מצב פרסום ליום ופרסום הטווח המוצג (7ג) ──
+const _TSV_PUB = {
+    published: ['✓ פורסם', 'שינוי ידני ביום זה מתעדכן מייד'],
+    changed:   ['● שינויים לא פורסמו', 'יש שינויים שהחניכים עוד לא רואים'],
+    draft:     ['● לא פורסם', 'החניכים לא רואים את היום הזה']
+};
+function _tsvDayStatus(date) {
+    const day = tsDay(date), meta = day.meta || {};
+    if (meta.pubAt) return meta.dirty ? 'changed' : 'published';
+    return Object.values(day.a || {}).some(r => !r.pending) ? 'draft' : '';
+}
+function _tsvPubBadge(date) {
+    const st = _tsvDayStatus(date);
+    if (!st) return null;
+    const el = _tsvEl('span', `tsv-pub tsv-pub-${st}`, _TSV_PUB[st][0]);
+    el.title = _TSV_PUB[st][1];
+    return el;
+}
+function _tsvToPublish() { return _tsvRange().filter(d => ['draft', 'changed'].includes(_tsvDayStatus(d))); }
+async function tsvPublishRange() {
+    if (_tsvBusy || !tsCanSchedule()) return;
+    const dates = _tsvToPublish();
+    if (!dates.length) return;
+    const what = dates.length === 1 ? _tsvDayName(dates[0]) : `${dates.length} ימים`;
+    if (!confirm(`לפרסם לחניכים את השיבוץ של ${what} (כל הקורסים)?\nהצעות שלא אושרו לא מתפרסמות. אחרי הפרסום, שינוי ידני בימים האלה מתעדכן מייד.`)) return;
+    _tsvBusy = true;
+    tsvRender();
+    const res = await tsPublish(dates).catch(e => ({ ok: false, reason: e.message }));
+    _tsvBusy = false;
+    if (res.ok) showToast(res.published === 1 ? '📤 פורסם יום אחד' : `📤 פורסמו ${res.published} ימים`, 'success');
+    else { console.warn('tsvPublishRange:', res.reason); showToast('❌ הפרסום נכשל', 'warning'); }
+    tsvRender();
+    tsdDecorate();
+}
+
 // ── שינוי שיבוץ מהרשימה הנפתחת ──
 async function _tsvChange(date, key, entryId) {
     const rec = (tsDay(date).a || {})[key];
@@ -198,6 +233,8 @@ function _tsvDayView(date, trainees) {
         card.append(_tsvEl('b', '', String(n)), _tsvEl('span', '', label));
         sum.appendChild(card);
     });
+    const pubBadge = _tsvPubBadge(date);
+    if (pubBadge) sum.appendChild(pubBadge);
     if (ctx.pool.length) sum.appendChild(_tsvInstrStrip(ctx.pool, assigns, over));
     box.appendChild(sum);
     const table = _tsvEl('table', 'tsv-table');
@@ -312,6 +349,8 @@ function _tsvMatrixView(dates, trainees) {
     dates.forEach(date => {
         const th = _tsvEl('th', date === today ? 'tsv-today' : '');
         th.appendChild(_tsvButton(_tsvDayHead(date, _tsvMode === 'month') + (date === today ? ' (היום)' : ''), () => _tsvGoDay(date), 'tsv-headbtn'));
+        const badge = _tsvPubBadge(date);
+        if (badge) th.appendChild(badge);
         head.appendChild(th);
         const ctx = ctxByDate[date] = _tsdCtx(date);
         const w = warnByDate[date] = {};

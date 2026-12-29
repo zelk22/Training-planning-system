@@ -214,7 +214,8 @@ function tsdDecorate() {
         bar.appendChild(label);
         orphans.forEach(([key, rec]) => bar.appendChild(_tsdChip(date, key, rec, [{ type: 'instrChanged' }])));
     }
-    if (meta.dirty) {
+    const approved = Object.values(assigns).length - waiting;
+    if (meta.dirty && (meta.pubAt || approved)) {
         const pub = document.createElement('button');
         pub.type = 'button';
         pub.className = 'tsd-publish';
@@ -228,7 +229,7 @@ function tsdDecorate() {
     }
     if (waiting) bar.appendChild(Object.assign(document.createElement('span'),
         { textContent: `${waiting} הצעות ממתינות לאישור ב"חניכים ← 📅 שיבוץ"` }));
-    wrap.appendChild(bar);
+    if (bar.childElementCount) wrap.appendChild(bar);
 }
 
 function tsdClosePicker() { const m = document.getElementById('tsdPicker'); if (m) m.remove(); }

@@ -76,50 +76,82 @@ async function tsWriteDay(date, changes) {
     const keys = Object.keys(changes || {});
     if (!keys.length) return { ok: true };
     if (!keys.every(_tsIsKey)) return { ok: false, reason: 'bad-key' };
+    const blocked = _tsBlocked();
+    if (blocked) return { ok: false, reason: blocked };
     const base = traineeSchedDayPath(date);
-    const updates = {};
+    // יום שכבר פורסם (7ג): שינוי שאינו הצעה נכתב גם לעותק שהחניכים רואים, באותה כתיבה.
+    const published = !!(await _tsRead(`${base}/meta/pubAt`));
+    const updates = {}, live = [];
     keys.forEach(k => {
         const rec = changes[k];
-        if (!rec) { updates[`${base}/a/${k}`] = null; return; }
-        const clean = {};
-        Object.entries(rec).forEach(([f, v]) => { if (v !== undefined && v !== null && v !== '') clean[f] = v; });
-        updates[`${base}/a/${k}`] = Object.assign(clean, { by: _tsUser(), at: Date.now() });
+        let value = null;
+        if (rec) {
+            const clean = {};
+            Object.entries(rec).forEach(([f, v]) => { if (v !== undefined && v !== null && v !== '') clean[f] = v; });
+            value = Object.assign(clean, { by: _tsUser(), at: Date.now() });
+        }
+        updates[`${base}/a/${k}`] = value;
+        if (published && !(value && value.pending)) {
+            updates[`${base}/pub/${k}`] = value;
+            if (value) live.push(k);
+        }
     });
-    updates[`${base}/meta/dirty`] = true;
+    if (!published) updates[`${base}/meta/dirty`] = true;
+    else if (Object.keys(updates).some(p => p.startsWith(`${base}/pub/`))) {
+        updates[`${base}/meta/pubAt`] = Date.now();
+        updates[`${base}/meta/pubBy`] = _tsUser();
+        Object.assign(updates, await _tsRosterUpdates(live));
+    }
     const res = await _tsUpdate(updates);
     if (res.ok) _tsLog('trainee_sched_save', `${date} · ${keys.length} חניכים`);
     return res;
 }
 function tsWriteAssign(date, traineeKey, rec) { return tsWriteDay(date, { [traineeKey]: rec }); }
 
+// roster/: שם וקורס בלבד, לדף החניכים. לא נמחק — ימים שפורסמו מפנים אליו.
+async function _tsRosterUpdates(keys) {
+    const out = {};
+    if (!keys.length || typeof tsdLoadTrainees !== 'function') return out;
+    const map = await tsdLoadTrainees();
+    keys.forEach(k => {
+        const i = map && map.get(k);
+        if (i && i.t && i.t.name) out[`${TS_ROOT}/roster/${k}`] = { name: i.t.name, courseId: i.courseId || '' };
+    });
+    return out;
+}
+
 // ── פרסום: a/ → pub/, מקריאה טרייה מהשרת ──
 async function tsPublish(dates) {
     const reason = _tsBlocked();
     if (reason) return { ok: false, reason };
     const list = (dates || []).filter(_tsIsDate);
-    const fresh = {};
-    for (const d of list) fresh[d] = await _tsRead(`${traineeSchedDayPath(d)}/a`);
-    const updates = {};
-    list.forEach(d => {
+    const fresh = {}, updates = {}, done = [], names = new Set();
+    for (const d of list) {
         const base = traineeSchedDayPath(d);
+        fresh[d] = await _tsRead(`${base}/a`);
         // הצעה שטרם אושרה (#314) לא מתפרסמת
         const ok = Object.entries(fresh[d] || {}).filter(([, r]) => r && !r.pending);
+        // יום שאין בו מה לפרסם ולא פורסם מעולם לא מסומן כמפורסם
+        if (!ok.length && !(await _tsRead(`${base}/meta/pubAt`))) continue;
+        done.push(d);
+        ok.forEach(([k]) => names.add(k));
         updates[`${base}/pub`] = ok.length ? Object.fromEntries(ok) : null;
         updates[`${base}/meta/pubAt`] = Date.now();
         updates[`${base}/meta/pubBy`] = _tsUser();
         updates[`${base}/meta/dirty`] = false;
-    });
+    }
+    Object.assign(updates, await _tsRosterUpdates([...names]));
     const res = await _tsUpdate(updates);
     if (!res.ok) return res;
     // אם מישהו ערך בין הקריאה לכתיבה, היום נשאר מסומן לפרסום.
     const again = {};
-    for (const d of list) {
+    for (const d of done) {
         const now = await _tsRead(`${traineeSchedDayPath(d)}/a`);
         if (_tsStable(now) !== _tsStable(fresh[d])) again[`${traineeSchedDayPath(d)}/meta/dirty`] = true;
     }
     await _tsUpdate(again);
-    _tsLog('trainee_sched_publish', list.join(', '));
-    return { ok: true, changedDuringPublish: Object.keys(again).length };
+    _tsLog('trainee_sched_publish', done.join(', '));
+    return { ok: true, published: done.length, changedDuringPublish: Object.keys(again).length };
 }
 function _tsStable(v) {
     if (v === undefined) v = null;

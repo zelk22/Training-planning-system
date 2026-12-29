@@ -111,6 +111,12 @@ function _tsvToolbar(courses) {
         ok.disabled = _tsvBusy;
         bar.appendChild(ok);
     }
+    const toPub = _tsvToPublish();
+    if (toPub.length) {
+        const pub = _tsvButton(_tsvMode === 'day' ? '📤 פרסם' : `📤 פרסם (${toPub.length === 1 ? 'יום אחד' : toPub.length + ' ימים'})`, tsvPublishRange, 'tsv-btn');
+        pub.disabled = _tsvBusy;
+        bar.appendChild(pub);
+    }
     const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
     undo.disabled = _tsvBusy;
     bar.appendChild(undo);
@@ -160,7 +166,7 @@ async function tsvRender() {
     const bar = _tsvEl('div', 'tsv-exportbar');
     bar.append(_tsvButton('📊 ייצוא ל-Excel', tsvExport, 'tsv-btn'), _tsvButton('🖨️ הדפסה', tsvPrint, 'tsv-btn'));
     wrap.appendChild(bar);
-    wrap.appendChild(_tsvEl('div', 'tsv-note', 'השיבוץ נשמר כטיוטה. החניכים לא רואים אותו.'));
+    wrap.appendChild(_tsvEl('div', 'tsv-note', 'החניכים יראו רק ימים שפורסמו (דף החניכים עדיין לא נפתח). ביום שפורסם, שינוי ידני מתעדכן מייד.'));
     const scroll = wrap.querySelector('.tsv-scroll');
     if (scroll) {
         scroll.dataset.range = rangeKey;

@@ -584,6 +584,12 @@ body.dark-mode .tsm-row{border-color:#3a4060;}
 .tsv-quick label{margin:0;}
 .tsv-quick select,.tsv-quick input{width:auto;margin:0;}
 .tsv-detail button,.tsv-exportbar button{width:auto;margin:0;padding:5px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#4a6a85;font-size:12.5px;cursor:pointer;}
+.tsv-pub{display:inline-block;align-self:center;font-size:11px;font-weight:600;padding:2px 7px;border-radius:9px;white-space:nowrap;}
+.tsv-matrix th .tsv-pub{display:block;width:max-content;margin:3px auto 0;}
+.tsv-pub-published{background:#e3f3e9;color:#1e7a45;}
+.tsv-pub-draft{background:#eceff3;color:#55606d;}
+.tsv-pub-changed{background:#fff0d6;color:#8a5a00;}
+@media print{body.tsv-printing #tsvPrint .tsv-pub{display:none!important;}}
 .tsv-exportbar{display:flex;gap:8px;margin-top:10px;}
 .tsv-note{font-size:12px;color:#888;text-align:center;padding:6px;}
 @media (max-width:600px){ .tsv-toolbar .tsv-suggest{margin-inline-start:0;} .tsv-instrs{flex-basis:100%;} .tsv-label{min-width:0;} .tsv-stat{min-width:0;flex:1;}
