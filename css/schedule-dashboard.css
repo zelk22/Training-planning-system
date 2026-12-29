@@ -494,8 +494,9 @@ body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
 }
 /* #318–#319: כרטיס לכל שורה בלוז היומי, פס בצבע המשמרת; שמות כטקסט נקי */
 .daily-plan-entry{margin:5px 6px;padding-top:4px;padding-bottom:4px;border:1px solid #e3e8ee;border-right:6px solid var(--dp-cat,#e3e8ee);border-radius:7px;background:#fff;}
-/* בריחוף הרקע לא משתנה — רק המסגרת מודגשת */
-.daily-plan-entry:hover{background:#fff;border-top-color:#2980b9;border-bottom-color:#2980b9;border-left-color:#2980b9;box-shadow:0 0 0 1px #2980b9;}
+/* #320: בריחוף הרקע לא משתנה — רק המסגרת מקבלת גוון תכלת עדין, במעבר רך */
+.daily-plan-entry{transition:border-color .25s;}
+.daily-plan-entry:hover{background:#fff;border-top-color:#b5cfe6;border-bottom-color:#b5cfe6;border-left-color:#b5cfe6;}
 .daily-plan-entry .dp-task b{font-weight:normal;color:#666;}
 .daily-plan-entry .dp-trainees .tsd-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:2px 12px;align-items:center;}
 .daily-plan-entry .dp-trainees .tsd-chip{background:none;border:1px solid transparent;border-radius:8px;color:#2c3e50;padding:1px 6px;font-size:12.5px;justify-content:flex-start;}
@@ -513,7 +514,7 @@ body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
   .daily-plan-entry:hover .dp-note-input::placeholder,.daily-plan-entry .dp-note-input:focus::placeholder{color:#999;}
 }
 body.dark-mode .daily-plan-entry{background:#242938;border-color:#3a4060;border-right-color:var(--dp-cat,#3a4060);}
-body.dark-mode .daily-plan-entry:hover{background:#242938;border-top-color:#5dade2;border-bottom-color:#5dade2;border-left-color:#5dade2;box-shadow:0 0 0 1px #5dade2;}
+body.dark-mode .daily-plan-entry:hover{background:#242938;border-top-color:#52668a;border-bottom-color:#52668a;border-left-color:#52668a;}
 body.dark-mode .daily-plan-entry .dp-task b,body.dark-mode .daily-plan-entry .tsd-trips{color:#aab7c8;background:none;}
 body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip{background:none;border-color:transparent;color:#dde;}
 body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-loose{color:#8a93a8;}
