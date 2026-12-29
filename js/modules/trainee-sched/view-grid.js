@@ -139,44 +139,6 @@ async function _tsvChange(date, key, entryId) {
     }
     tsvRender();
 }
-function _tsvSlotSelect(date, key, rec, pool) {
-    const info = _tsdTrainees.get(key);
-    const st = info && _tsdStage(info);
-    const role = rec ? (rec.role || 'instructor') : (st && st.role);
-    const sel = _tsvEl('select', 'tsv-select');
-    sel.add(new Option('— לא משובץ —', ''));
-    const slots = pool.filter(s => (s.role || 'instructor') === role);
-    slots.forEach(s => sel.add(new Option(`${s.role === 'mentor' ? '🎓 ' : ''}${s.instr} (${_TSV_CATS[s.cat] || ''} ${_tsvHours(s)})`, s.entryId)));
-    if (rec && !slots.some(s => s.entryId === rec.entryId)) {
-        const o = new Option(`⚠️ ${rec.instr} (${_tsvHours(rec)})`, rec.entryId);
-        o.disabled = true;
-        sel.add(o);
-    }
-    sel.value = rec ? rec.entryId : '';
-    if (!info) sel.disabled = true;
-    sel.onchange = () => { sel.disabled = true; _tsvChange(date, key, sel.value); };
-    return sel;
-}
-
-// ── עומס לפי מדריך: לחיצה קופצת לחניכים שלו ──
-function _tsvInstrStrip(pool, assigns, over) {
-    const strip = _tsvEl('div', 'tsv-instrs');
-    const order = Object.keys(_TSV_CATS);
-    const rank = s => (order.indexOf(s.cat) + 1) || order.length;
-    [...pool].sort((a, b) => rank(a) - rank(b) || (a.role === 'mentor') - (b.role === 'mentor') || a.start.localeCompare(b.start) || a.instr.localeCompare(b.instr, 'he'))
-        .forEach(slot => {
-            const n = Object.values(assigns).filter(r => r.entryId === slot.entryId).length;
-            const chip = _tsvButton(`${slot.role === 'mentor' ? '🎓 ' : ''}${slot.instr}${pool.filter(s => s.instr === slot.instr).length > 1 ? ` (${_TSV_CATS[slot.cat] || 'אחר'})` : ''} · ${n}${over[slot.entryId] ? ' ⚠️' : ''}`, () => {
-                const head = [...document.querySelectorAll('#trainee-sched-view td.tsv-slot')].find(td => td.dataset.entry === slot.entryId);
-                if (head) head.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 'tsv-instr');
-            _tsvPaint(chip, _tsvCatStyle(slot.cat));
-            chip.title = `${_TSV_CATS[slot.cat] || 'אחר'} ${_tsvHours(slot)} — ${n} חניכים`;
-            strip.appendChild(chip);
-        });
-    return strip;
-}
-
 // ── איפוס יום: מסיר את כל השיבוצים של היום, גם ידניים ──
 async function tsvResetDay() {
     if (_tsvBusy || !tsCanSchedule()) return;
@@ -214,61 +176,159 @@ async function tsvResetDay() {
     tsdDecorate();
 }
 
-// ── מבט יומי ──
+// ── מבט יומי (#322): כרטיס לכל מדריך + "לא משובצים" בצד. גרירה או לחיצה מעבירות חניך. ──
+let _tsvPick = null;     // {date, key} — חניך שנבחר בלחיצה, ממתין ללחיצה על כרטיס
+let _tsvDrag = null;     // {date, key, el, x, y, ghost}
+let _tsvMoving = false;
+
+// entryId ריק = הסרה מהשיבוץ. כל הכתיבה דרך tsdRemove / _tsdAssign, עם אותן התרעות.
+async function _tsvMove(date, key, entryId) {
+    _tsvPick = null;
+    const rec = (tsDay(date).a || {})[key];
+    if (_tsvMoving || (!entryId && !rec) || (rec && rec.entryId === entryId)) { tsvRender(); return; }
+    if (entryId) {
+        const slot = _tsdPool(date).find(s => s.entryId === entryId);
+        const info = _tsdTrainees.get(key);
+        const st = info && _tsdStage(info);
+        if (slot && st && st.role !== (slot.role || 'instructor')) {
+            showToast(st.role === 'mentor' ? 'חניך בשלב חניכה משובץ רק אצל חונך 🎓' : 'אצל חונך משובצים רק חניכים בשלב חניכה', 'warning');
+            tsvRender();
+            return;
+        }
+    }
+    _tsvMoving = true;
+    try { await _tsvChange(date, key, entryId); }
+    catch (e) { console.warn('_tsvMove:', e); showToast('❌ העדכון נכשל', 'warning'); }
+    _tsvMoving = false;
+}
+
+function _tsvDragClear() {
+    document.querySelectorAll('.tsv-over').forEach(e => e.classList.remove('tsv-over'));
+}
+function _tsvDragEnd() {
+    if (!_tsvDrag) return;
+    if (_tsvDrag.ghost) _tsvDrag.ghost.remove();
+    _tsvDrag.el.classList.remove('tsv-src');
+    _tsvDrag = null;
+    _tsvDragClear();
+}
+function _tsvZone(x, y) {
+    const e = document.elementFromPoint(x, y);
+    return e && e.closest('#trainee-sched-view [data-drop]');
+}
+document.addEventListener('pointermove', e => {
+    const d = _tsvDrag;
+    if (!d) return;
+    if (!d.ghost) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+        d.ghost = _tsvEl('div', 'tsv-ghost', _tsdName(d.key));
+        document.body.appendChild(d.ghost);
+        d.el.classList.add('tsv-src');
+    }
+    d.ghost.style.left = `${e.clientX - d.ghost.offsetWidth / 2}px`;
+    d.ghost.style.top = `${e.clientY - d.ghost.offsetHeight - 10}px`;
+    _tsvDragClear();
+    const zone = _tsvZone(e.clientX, e.clientY);
+    if (zone) zone.classList.add('tsv-over');
+    if (e.clientY < 70) window.scrollBy(0, -14);
+    else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+});
+document.addEventListener('pointerup', e => {
+    const d = _tsvDrag;
+    if (!d) return;
+    const dragged = !!d.ghost;
+    const zone = dragged ? _tsvZone(e.clientX, e.clientY) : null;
+    _tsvDragEnd();
+    if (dragged) {
+        if (zone) _tsvMove(d.date, d.key, zone.dataset.drop);
+        return;
+    }
+    // לחיצה: בחירה / ביטול בחירה. לחיצה על חניך בכרטיס אחר מעבירה את הנבחר לשם.
+    const pick = _tsvPick;
+    const zoneOf = d.el.closest('[data-drop]');
+    const rec = pick && (tsDay(pick.date).a || {})[pick.key];
+    if (pick && pick.date === d.date && pick.key !== d.key && zoneOf && zoneOf.dataset.drop !== ((rec && rec.entryId) || '')) {
+        _tsvMove(pick.date, pick.key, zoneOf.dataset.drop);
+        return;
+    }
+    _tsvPick = pick && pick.key === d.key ? null : { date: d.date, key: d.key };
+    setTimeout(tsvRender, 0);
+});
+document.addEventListener('pointercancel', _tsvDragEnd);
+
 function _tsvDayView(date, trainees) {
     const assigns = tsDay(date).a || {};
     const ctx = _tsdCtx(date);
     const warns = {};
     tsConflicts(date, assigns, ctx).forEach(w => (warns[w.traineeKey] || (warns[w.traineeKey] = [])).push(w));
     const missing = trainees.filter(t => !assigns[t.key]);
-    const trial = tsSuggestDay(_tsvInput(date, trainees));
     const reasons = {};
-    trial.unassigned.forEach(u => { reasons[u.key] = _TSV_REASONS[u.reason]; });
+    tsSuggestDay(_tsvInput(date, trainees)).unassigned.forEach(u => { reasons[u.key] = _TSV_REASONS[u.reason]; });
     const over = tsOverloaded(assigns, ctx.settings);
+    if (_tsvPick && (_tsvPick.date !== date || !_tsdTrainees.has(_tsvPick.key))) _tsvPick = null;
+
+    const chip = (key, rec) => {
+        const el = _tsvEl('div', 'tsv-person' + (_tsvSelectedCourse(key) ? '' : ' tsv-other'));
+        el.dataset.key = key;
+        const cons = tsConstraintsOn(ctx.constraints, key, date, ctx.types);
+        const bad = warns[key] || [];
+        if (bad.length || (!rec && cons.length)) el.classList.add('tsv-person-warn');
+        if (rec && rec.pending) el.classList.add('tsv-person-pending');
+        if (_tsvPick && _tsvPick.key === key) el.classList.add('tsv-picked');
+        el.appendChild(_tsvEl('span', '', `${el.classList.contains('tsv-person-warn') ? '⚠️ ' : ''}${_tsdName(key)}`));
+        el.title = [_tsvCourseName(key), _tsvStageText(key), rec && rec.pending ? 'הצעה — ממתינה לאישור' : '']
+            .concat(cons.map(c => ((ctx.types[c.typeId] || {}).label || 'אילוץ') + (c.note ? ': ' + c.note : '')))
+            .concat(bad.map(_tsdWarnText), !rec && reasons[key] ? reasons[key] : '').filter(Boolean).join(' · ');
+        if (rec) {
+            const x = _tsvButton('✕', () => tsdRemove(date, key), 'tsv-remove');
+            x.title = 'הסר שיוך';
+            x.addEventListener('pointerdown', e => e.stopPropagation());
+            el.appendChild(x);
+        }
+        if (_tsdTrainees.has(key)) el.addEventListener('pointerdown', e => {
+            if (e.button) return;
+            e.preventDefault();
+            _tsvDragEnd();
+            _tsvDrag = { date, key, el, x: e.clientX, y: e.clientY, ghost: null };
+        });
+        return el;
+    };
+    // לחיצה על שטח ריק בכרטיס מעבירה לשם את החניך שנבחר
+    const dropZone = (el, entryId) => {
+        el.dataset.drop = entryId;
+        el.addEventListener('click', e => {
+            if (!_tsvPick || e.target.closest('.tsv-person, button')) return;
+            _tsvMove(_tsvPick.date, _tsvPick.key, entryId);
+        });
+    };
 
     const box = _tsvEl('div', 'tsv-dayview');
-    const sum = _tsvEl('div', 'tsv-summary');
-    [[trainees.length - missing.length, 'משובצים'], [missing.length, 'לא משובצים'], [ctx.pool.length, 'משמרות מאושרות']].forEach(([n, label]) => {
-        const card = _tsvEl('div', 'tsv-stat');
-        card.append(_tsvEl('b', '', String(n)), _tsvEl('span', '', label));
-        sum.appendChild(card);
-    });
+    const info = _tsvEl('div', 'tsv-dayinfo');
     const pubBadge = _tsvPubBadge(date);
-    if (pubBadge) sum.appendChild(pubBadge);
-    if (ctx.pool.length) sum.appendChild(_tsvInstrStrip(ctx.pool, assigns, over));
-    box.appendChild(sum);
-    const table = _tsvEl('table', 'tsv-table');
-    const body = table.createTBody();
-    const fullRow = (cls, text, st) => {
-        const td = body.insertRow().insertCell();
-        td.colSpan = 4;
-        td.className = cls;
-        td.textContent = text;
-        if (st) st(td);
-        return td;
+    if (pubBadge) info.appendChild(pubBadge);
+    info.appendChild(_tsvEl('span', 'tsv-hint', _tsvPick
+        ? `נבחר: ${_tsdName(_tsvPick.key)} — לחיצה על כרטיס מעבירה אליו`
+        : 'גוררים שם לכרטיס של מדריך, או לוחצים על שם ואז על כרטיס'));
+    box.appendChild(info);
+    const layout = _tsvEl('div', 'tsv-layout');
+    const board = _tsvEl('div', 'tsv-board');
+    layout.appendChild(board);
+
+    const card = (title, hours, st, keys) => {
+        const el = _tsvEl('div', 'tsv-card');
+        el.style.setProperty('--tsv-cat', st.border);
+        const head = _tsvEl('div', 'tsv-cardhead');
+        head.append(_tsvEl('b', '', title), _tsvEl('span', 'tsv-cardhours', hours));
+        el.appendChild(head);
+        keys.sort(_tsvByName).forEach(k => el.appendChild(chip(k, assigns[k])));
+        return el;
     };
-    const colRow = () => {
-        const tr = body.insertRow();
-        tr.className = 'tsv-cols';
-        ['חניך', 'קורס', 'שלב נוכחי', 'מדריך משובץ'].forEach(t => { tr.insertCell().textContent = t; });
-    };
-    const traineeRow = (key, rec) => {
-        const tr = body.insertRow();
-        tr.className = 'tsv-trainee' + (_tsvSelectedCourse(key) ? '' : ' tsv-other');
-        tr.dataset.key = key;
-        const name = tr.insertCell();
-        name.appendChild(_tsvEl('span', '', _tsdName(key)));
-        if (rec && rec.pending) name.appendChild(_tsvEl('span', 'tsv-mark tsv-proposed', 'הצעה'));
-        tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
-            const label = (ctx.types[c.typeId] || {}).label || 'אילוץ';
-            name.appendChild(_tsvEl('span', 'tsv-mark', `${_TSV_ICONS[c.behavior] || '📝'} ${label}`));
-        });
-        (warns[key] || []).forEach(w => name.appendChild(_tsvEl('span', 'tsv-mark tsv-bad', `⚠️ ${_tsdWarnText(w)}`)));
-        if (!rec && reasons[key]) name.appendChild(_tsvEl('span', 'tsv-mark', reasons[key]));
-        const course = tr.insertCell();
-        if (_tsvCourseName(key)) course.appendChild(_tsvEl('span', 'tsv-badge', _tsvCourseName(key)));
-        tr.insertCell().textContent = _tsvStageText(key);
-        tr.insertCell().appendChild(_tsvSlotSelect(date, key, rec, ctx.pool));
+    const section = (label, st) => {
+        const sec = _tsvEl('div', 'tsv-sec', label);
+        _tsvPaint(sec, st);
+        const cards = _tsvEl('div', 'tsv-cards');
+        board.append(sec, cards);
+        return cards;
     };
 
     const shown = new Set();
@@ -277,35 +337,32 @@ function _tsvDayView(date, trainees) {
             .sort((a, b) => (a.role === 'mentor') - (b.role === 'mentor') || a.start.localeCompare(b.start) || a.instr.localeCompare(b.instr, 'he'));
         if (!slots.length) return;
         const st = _tsvCatStyle(cat);
-        const ids = new Set(slots.map(s => s.entryId));
-        const n = Object.values(assigns).filter(r => ids.has(r.entryId)).length;
-        fullRow('tsv-cat', `${_TSV_CATS[cat]} — ${n} חניכים`, td => { td.style.background = st.border; td.style.color = '#1c2b38'; });
+        const cards = section(_TSV_CATS[cat], st);
         slots.forEach(slot => {
-            const keys = Object.keys(assigns).filter(k => assigns[k].entryId === slot.entryId).sort(_tsvByName);
-            const head = fullRow('tsv-slot', '', td => { _tsvPaint(td, st); td.dataset.entry = slot.entryId; });
-            const line = _tsvEl('div', 'tsv-slotline');
-            line.appendChild(_tsvEl('b', '', `${slot.role === 'mentor' ? '🎓 חונך' : 'מדריך'}: ${slot.instr} · ${_tsvHours(slot)}`));
-            line.appendChild(_tsvEl('span', '', `${keys.length} חניכים`));
-            if (over[slot.entryId]) line.appendChild(_tsdOverChip(over[slot.entryId]));
-            line.appendChild(_tsvButton('➕ חניך', () => tsdOpenPicker(date, slot.entryId), 'tsd-add'));
-            head.appendChild(line);
-            if (keys.length) colRow();
-            keys.forEach(k => { shown.add(k); traineeRow(k, assigns[k]); });
+            const keys = Object.keys(assigns).filter(k => assigns[k].entryId === slot.entryId);
+            keys.forEach(k => shown.add(k));
+            const el = card(`${slot.role === 'mentor' ? '🎓 ' : ''}${slot.instr}`, _tsvHours(slot), st, keys);
+            if (over[slot.entryId]) el.appendChild(_tsdOverChip(over[slot.entryId]));
+            const add = _tsvButton('➕ חניך', () => tsdOpenPicker(date, slot.entryId), 'tsd-add');
+            add.title = 'הוסף שיוך';
+            el.appendChild(add);
+            dropZone(el, slot.entryId);
+            cards.appendChild(el);
         });
     });
-    const orphans = Object.keys(assigns).filter(k => !shown.has(k)).sort(_tsvByName);
+    const orphans = Object.keys(assigns).filter(k => !shown.has(k));
     if (orphans.length) {
-        fullRow('tsv-cat tsv-none', '⚠️ המשמרת נמחקה או אינה מאושרת');
-        colRow();
-        orphans.forEach(k => traineeRow(k, assigns[k]));
+        const st = _tsvCatStyle('other');
+        section('⚠️ המשמרת נמחקה או אינה מאושרת', st).appendChild(card('ללא משמרת', '', st, orphans));
     }
-    if (missing.length) {
-        fullRow('tsv-cat tsv-none', `לא משובץ — ${missing.length} חניכים`);
-        colRow();
-        missing.map(t => t.key).sort(_tsvByName).forEach(k => traineeRow(k, null));
-    }
-    if (!ctx.pool.length && !orphans.length) box.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות ביום זה'));
-    box.appendChild(table);
+    if (!ctx.pool.length && !orphans.length) board.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות ביום זה'));
+
+    const side = _tsvEl('div', 'tsv-pool');
+    side.appendChild(_tsvEl('b', '', `לא משובצים (${missing.length})`));
+    missing.map(t => t.key).sort(_tsvByName).forEach(k => side.appendChild(chip(k, null)));
+    dropZone(side, '');
+    layout.appendChild(side);
+    box.appendChild(layout);
     return box;
 }
 
@@ -478,14 +535,12 @@ function tsvExport() {
     XLSX.utils.book_append_sheet(wb, ws, 'שיבוץ חניכים');
     XLSX.writeFile(wb, `שיבוץ-חניכים-${dates[0]}${dates.length > 1 ? '-עד-' + dates[dates.length - 1] : ''}.xlsx`);
 }
-// מדפיס עותק של הטבלה בלבד, לרוחב; רשימות נפתחות הופכות לטקסט
+// מדפיס עותק של הטבלה/הכרטיסים בלבד, לרוחב
 function tsvPrint() {
-    const src = document.querySelector('#trainee-sched-view .tsv-table, #trainee-sched-view .tsv-matrix');
+    const src = document.querySelector('#trainee-sched-view .tsv-board, #trainee-sched-view .tsv-matrix');
     if (!src) return;
     const copy = src.cloneNode(true);
-    const values = [...src.querySelectorAll('select')].map(s => s.value ? s.selectedOptions[0].text : '—');
-    copy.querySelectorAll('select').forEach((s, i) => s.replaceWith(document.createTextNode(values[i])));
-    copy.querySelectorAll('.tsd-add').forEach(b => b.remove());
+    copy.querySelectorAll('.tsd-add, .tsv-remove').forEach(b => b.remove());
     const range = _tsvRange();
     const area = _tsvEl('div', '');
     area.id = 'tsvPrint';

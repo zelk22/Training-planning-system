@@ -1228,7 +1228,7 @@ function renderDailyScheduleSummary(){
       <div class="dp-hours">${hoursHtml}</div>
       <div class="dp-task">${taskHtml}</div>
       ${withTs?'<div class="dp-trainees"></div><div class="dp-trips"></div>':''}
-      <div class="dp-note" onclick="event.stopPropagation();">
+      <div class="dp-note" onclick="event.stopPropagation();" title="${noteVal?'ערוך הערה':'הוסף הערה'}">
         <textarea class="dp-note-input" rows="1" placeholder="➕ הערה..."
           onblur="_saveDailyPlanNote('${date}','${e.id}',this.value)"
           onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"

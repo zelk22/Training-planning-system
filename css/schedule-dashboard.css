@@ -506,12 +506,10 @@ body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
 .daily-plan-entry .dp-trainees .tsd-chip.tsd-over{background:none;border-color:transparent;font-size:12px;}
 .daily-plan-entry .dp-trainees .tsd-add{border:none;color:#9b8fa8;width:auto;justify-self:start;padding:1px 6px;margin:0;}
 .daily-plan-entry .tsd-trips{background:none;padding:0;color:#4a6a85;}
-/* ✕ ושדה הערה ריק — בריחוף; במסך מגע גלויים תמיד */
+/* ✕ — בריחוף; במסך מגע גלוי תמיד. שדה ההערה גלוי תמיד (#321) */
 @media (hover:hover){
   .daily-plan-entry .dp-trainees .tsd-chip:not(.tsd-loose) button{opacity:0;}
   .daily-plan-entry .dp-trainees .tsd-chip:hover button,.daily-plan-entry .dp-trainees .tsd-chip button:focus-visible{opacity:1;}
-  .daily-plan-entry .dp-note-input::placeholder{color:transparent;}
-  .daily-plan-entry:hover .dp-note-input::placeholder,.daily-plan-entry .dp-note-input:focus::placeholder{color:#999;}
 }
 body.dark-mode .daily-plan-entry{background:#242938;border-color:#3a4060;border-right-color:var(--dp-cat,#3a4060);}
 body.dark-mode .daily-plan-entry:hover{background:#242938;border-top-color:#52668a;border-bottom-color:#52668a;border-left-color:#52668a;}
@@ -619,6 +617,40 @@ body.dark-mode .tsm-row{border-color:#3a4060;}
 .tsv-matrix th.tsv-name{background:#f4f7f9;}
 .tsv-matrix td{cursor:pointer;}
 .tsv-matrix td.tsv-picked{outline:2px solid #8e44ad;outline-offset:-2px;}
+/* #322: מבט יומי — כרטיס לכל מדריך, גרירה */
+.tsv-more{position:relative;}
+.tsv-more summary{list-style:none;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsv-more summary::-webkit-details-marker{display:none;}
+.tsv-menu{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;background:#fff;border:1px solid #d7dee4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);}
+.tsv-toolbar .tsv-menu button{text-align:right;background:#fff;}
+.tsv-toolbar .tsv-menu button:disabled{opacity:.45;cursor:default;}
+.tsv-dayinfo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.tsv-layout{display:flex;gap:14px;align-items:flex-start;}
+.tsv-board{flex:1;min-width:0;}
+.tsv-sec{font-size:14px;font-weight:bold;padding:7px 12px;margin:8px 0;border:0;border-right:6px solid;}
+.tsv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:start;}
+.tsv-card{border:1px solid #e3e8ee;border-top:5px solid var(--tsv-cat,#ccc);border-radius:9px;padding:10px 12px;background:#fff;}
+.tsv-cardhead{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.tsv-cardhours{font-size:12px;color:#8a93a0;}
+.tsv-person{display:flex;width:fit-content;max-width:100%;align-items:center;gap:6px;margin:2px 0;padding:4px 10px;border:1px solid transparent;border-radius:12px;font-size:13px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;}
+.tsv-person:hover{background:#f0f4f8;}
+.tsv-person.tsv-person-warn{background:#fdf1e6;border-color:#f0b27a;color:#935116;}
+.tsv-person.tsv-person-pending{border:1px dashed #a569bd;}
+.tsv-person.tsv-picked{outline:2px solid #2980b9;}
+.tsv-person.tsv-src{opacity:.3;}
+.tsv-person .tsv-remove{width:auto;margin:0;padding:0 3px;border:0;background:none;color:#aab;font-size:11px;cursor:pointer;touch-action:auto;}
+.tsv-person .tsv-remove:hover{color:#c0392b;}
+.tsv-card .tsd-add{width:auto;margin:4px 0 0;padding:2px 8px;border:0;background:none;color:#9b8fa8;font-size:13px;cursor:pointer;}
+.tsv-card .tsd-chip{display:inline-block;margin-top:4px;}
+.tsv-pool{width:220px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;margin-top:8px;padding:10px 12px;border:1px dashed #cfd6df;border-radius:9px;background:#fafbfc;}
+.tsv-over{background:#eaf4fb;border-color:#2980b9;}
+.tsv-ghost{position:fixed;z-index:10000;pointer-events:none;padding:5px 12px;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:13px;white-space:nowrap;direction:rtl;}
+body.dark-mode .tsv-card,body.dark-mode .tsv-pool,body.dark-mode .tsv-menu,body.dark-mode .tsv-more summary,body.dark-mode .tsv-ghost,body.dark-mode .tsv-toolbar .tsv-menu button{background:#242938;border-color:#3a4060;color:#dde;}
+body.dark-mode .tsv-card{border-top-color:var(--tsv-cat,#3a4060);}
+body.dark-mode .tsv-person:hover,body.dark-mode .tsv-over{background:#2d3348;}
+body.dark-mode .tsv-person.tsv-person-warn{color:#f0b27a;background:#3a2f26;}
+@media (max-width:700px){.tsv-layout{flex-direction:column;align-items:stretch;}.tsv-pool{order:-1;width:auto;position:static;max-height:180px;}.tsv-cards{grid-template-columns:1fr;}}
+@media print{body.tsv-printing #tsvPrint .tsv-card{break-inside:avoid;}body.tsv-printing #tsvPrint .tsv-cards{grid-template-columns:repeat(4,1fr);}}
 .tsv-shift{display:inline-block;padding:2px 8px;border-radius:12px;border:1px solid #cfcfcf;font-size:11px;font-weight:600;}
 .tsv-empty{color:#c3cdd4;}
 .tsv-detail{margin-top:12px;padding:12px;border:1px solid #d7dee4;border-radius:8px;background:#f8fafb;font-size:13px;}

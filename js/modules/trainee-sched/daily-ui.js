@@ -201,6 +201,7 @@ function tsdDecorate() {
             add.type = 'button';
             add.className = 'tsd-add';
             add.textContent = '➕ חניך';
+            add.title = 'הוסף שיוך';
             add.onclick = () => tsdOpenPicker(date, entryId);
             box.appendChild(add);
         }

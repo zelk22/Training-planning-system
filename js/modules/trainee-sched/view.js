@@ -6,6 +6,7 @@ let _tsvDate = null;
 let _tsvOff = null;          // Set של courseId שבוטלו בבחירה
 let _tsvTimer = null;
 let _tsvBusy = false;
+let _tsvMore = false;        // תפריט "⋯ עוד" פתוח
 
 function _tsvVisible() {
     return window._traineeActiveSubView === 'sched' && tsCanSchedule();
@@ -105,27 +106,35 @@ function _tsvToolbar(courses) {
     const suggest = _tsvButton(_tsvBusy ? '⏳ משבץ...' : '✨ הצע שיבוץ', tsvSuggest, 'tsv-suggest');
     suggest.disabled = _tsvBusy;
     bar.append(modes, nav, suggest);
+    // #322: כפתור ראשי אחד — אישור ההצעה (כולל פרסום), ואם אין הצעה — פרסום מה שממתין
     const waiting = _tsvPendingCount();
+    const toPub = _tsvToPublish();
     if (waiting) {
-        const ok = _tsvButton(`✅ אשר הצעה (${waiting})`, tsvApprove, 'tsv-approve');
+        const ok = _tsvButton(`✅ אשר ופרסם (${waiting})`, tsvApprove, 'tsv-approve');
+        ok.title = 'מאשר את ההצעה, משייך לנסיעות ומפרסם';
         ok.disabled = _tsvBusy;
         bar.appendChild(ok);
-    }
-    const toPub = _tsvToPublish();
-    if (toPub.length) {
-        const pub = _tsvButton(_tsvMode === 'day' ? '📤 פרסם' : `📤 פרסם (${toPub.length === 1 ? 'יום אחד' : toPub.length + ' ימים'})`, tsvPublishRange, 'tsv-btn');
+    } else if (toPub.length) {
+        const pub = _tsvButton(_tsvMode === 'day' ? '📤 פרסם' : `📤 פרסם (${toPub.length === 1 ? 'יום אחד' : toPub.length + ' ימים'})`, tsvPublishRange, 'tsv-approve');
         pub.disabled = _tsvBusy;
         bar.appendChild(pub);
     }
-    const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
-    undo.disabled = _tsvBusy;
-    bar.appendChild(undo);
-    if (_tsvMode === 'day') {
-        const reset = _tsvButton('🗑️ איפוס יום', tsvResetDay, 'tsv-btn');
-        reset.disabled = _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length;
-        bar.appendChild(reset);
-    }
-    bar.appendChild(_tsvButton(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen, 'tsv-btn'));
+    const more = _tsvEl('details', 'tsv-more');
+    more.open = _tsvMore;
+    more.ontoggle = () => { _tsvMore = more.open; };
+    const menu = _tsvEl('div', 'tsv-menu');
+    const item = (text, run, disabled) => {
+        const b = _tsvButton(text, () => { _tsvMore = false; more.open = false; run(); }, 'tsv-btn');
+        b.disabled = !!disabled;
+        menu.appendChild(b);
+    };
+    item('↩ בטל הצעה', tsvUndo, _tsvBusy);
+    if (_tsvMode === 'day') item('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
+    item(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen);
+    item('📊 ייצוא ל-Excel', tsvExport);
+    item('🖨️ הדפסה', tsvPrint);
+    more.append(_tsvEl('summary', '', '⋯ עוד'), menu);
+    bar.appendChild(more);
 
     const list = _tsvEl('div', 'tsv-courses');
     courses.forEach(([id, name]) => {
@@ -163,9 +172,6 @@ async function tsvRender() {
     wrap.textContent = '';
     wrap.appendChild(_tsvToolbar(courses));
     wrap.appendChild(_tsvMode === 'day' ? _tsvDayView(_tsvDate, trainees) : _tsvMatrixView(range, trainees));
-    const bar = _tsvEl('div', 'tsv-exportbar');
-    bar.append(_tsvButton('📊 ייצוא ל-Excel', tsvExport, 'tsv-btn'), _tsvButton('🖨️ הדפסה', tsvPrint, 'tsv-btn'));
-    wrap.appendChild(bar);
     wrap.appendChild(_tsvEl('div', 'tsv-note', 'החניכים יראו רק ימים שפורסמו (דף החניכים עדיין לא נפתח). ביום שפורסם, שינוי ידני מתעדכן מייד.'));
     const scroll = wrap.querySelector('.tsv-scroll');
     if (scroll) {
