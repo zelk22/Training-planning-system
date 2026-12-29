@@ -35,6 +35,63 @@ function _tsvByName(a, b) {
     return _tsvCourseName(a).localeCompare(_tsvCourseName(b), 'he') || _tsdName(a).localeCompare(_tsdName(b), 'he');
 }
 
+// ── הצעות שממתינות לאישור (#314) ──
+function _tsvPendingCount() {
+    const today = _localDateStr(new Date());
+    return _tsvRange().filter(d => d >= today)
+        .reduce((n, d) => n + Object.values(tsDay(d).a || {}).filter(r => r.pending).length, 0);
+}
+// קריאה טרייה מהשרת: [{date, keys, a}] של ההצעות מהיום והלאה
+async function _tsvPendingPlan(dates, match) {
+    const today = _localDateStr(new Date());
+    const plan = [];
+    for (const date of dates.filter(d => d >= today)) {
+        const a = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
+        const keys = Object.keys(a).filter(k => a[k] && a[k].pending && (!match || match(a[k])));
+        if (keys.length) plan.push({ date, keys, a });
+    }
+    return plan;
+}
+// אישור: שיוך לנסיעות, סימון כמאושר ופרסום. קודם השיוך — אם נכשל, ההצעה נשארת וניתן לנסות שוב.
+async function tsvApprove() {
+    if (_tsvBusy || !tsCanSchedule()) return;
+    _tsvBusy = true;
+    tsvRender();
+    let done = 0, linked = 0, skipped = 0;
+    try {
+        const plan = await _tsvPendingPlan(_tsvRange());
+        const total = plan.reduce((n, p) => n + p.keys.length, 0);
+        const warns = plan.reduce((n, p) => n + tsConflicts(p.date, p.a, _tsdCtx(p.date)).filter(w => p.keys.includes(w.traineeKey)).length, 0);
+        if (!total) showToast('אין הצעות שממתינות לאישור', 'warning');
+        else if (confirm(`לאשר ${total} שיבוצים מוצעים ${plan.length === 1 ? 'ביום אחד' : `ב-${plan.length} ימים`} (כולל קורסים שאינם מסומנים)?\nהחניכים ישויכו לנסיעות המדריכים והשיבוץ יפורסם.${warns ? `\n⚠️ יש ${warns} התרעות (אילוץ / מנוחה / שינוי משמרת).` : ''}`)) {
+            await tsdLoadTrainees(true);
+            for (const p of plan) {
+                const pool = new Set(_tsdPool(p.date).map(s => s.entryId));
+                const changes = {};
+                p.keys.forEach(k => {
+                    if (!pool.has(p.a[k].entryId)) { skipped++; return; }   // המשמרת כבר לא מאושרת
+                    changes[k] = Object.assign({}, p.a[k], { pending: null });
+                });
+                if (!Object.keys(changes).length) continue;
+                linked += await _tsvLinkDay(p.date, Object.fromEntries(Object.entries(changes).filter(([, r]) => r.link !== false)));
+                const res = await tsWriteDay(p.date, changes);
+                if (!res.ok) throw new Error(res.reason);
+                done += Object.keys(changes).length;
+                const pub = await tsPublish([p.date]);
+                if (!pub.ok) throw new Error(pub.reason);
+            }
+            showToast(`✅ אושרו ${done} שיבוצים${linked ? ` · עודכנו ${linked} נסיעות` : ''}${skipped ? ` · ${skipped} לא אושרו (המשמרת אינה מאושרת)` : ''}`,
+                      skipped ? 'warning' : 'success');
+        }
+    } catch (e) {
+        console.warn('tsvApprove:', e);
+        showToast('❌ האישור נכשל' + (done ? ` (אושרו ${done})` : ''), 'warning');
+    }
+    _tsvBusy = false;
+    tsvRender();
+    tsdDecorate();
+}
+
 // ── שינוי שיבוץ מהרשימה הנפתחת ──
 async function _tsvChange(date, key, entryId) {
     const rec = (tsDay(date).a || {})[key];
@@ -164,6 +221,7 @@ function _tsvDayView(date, trainees) {
         tr.dataset.key = key;
         const name = tr.insertCell();
         name.appendChild(_tsvEl('span', '', _tsdName(key)));
+        if (rec && rec.pending) name.appendChild(_tsvEl('span', 'tsv-mark tsv-proposed', 'הצעה'));
         tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
             const label = (ctx.types[c.typeId] || {}).label || 'אילוץ';
             name.appendChild(_tsvEl('span', 'tsv-mark', `${_TSV_ICONS[c.behavior] || '📝'} ${label}`));
@@ -215,6 +273,23 @@ function _tsvDayView(date, trainees) {
 }
 
 // ── מבט שבועי / חודשי ──
+// מקרא הסמלים. סוגי אילוץ שהוגדרו בהגדרות מקבלים את הסמל לפי אופן ההשפעה שלהם.
+function _tsvLegend() {
+    const box = _tsvEl('div', 'tsv-legend');
+    box.appendChild(_tsvEl('b', '', 'מקרא:'));
+    [['🔒', 'לא זמין'], ['📌', 'רק עם מדריך מסוים'], ['🌗', 'רק במשמרת מסוימת'], ['📝', 'הערה'],
+     ['🎓', 'אצל חונך'], ['⚠️', 'התנגשות (אילוץ / מנוחה / שינוי משמרת)']].forEach(([icon, label]) =>
+        box.appendChild(_tsvEl('span', '', `${icon} ${label}`)));
+    const proposed = _tsvEl('span', '');
+    proposed.append(_tsvEl('i', 'tsv-shift tsv-pending', ''), ' הצעה שטרם אושרה');
+    box.appendChild(proposed);
+    return box;
+}
+// טקסט הריחוף של אילוץ: סוג, מדריך / משמרת והערה
+function _tsvConstraintText(c, types) {
+    return [`${_TSV_ICONS[c.behavior] || '📝'} ${(types[c.typeId] || {}).label || 'אילוץ'}`, c.instr, _TSV_CATS[c.cat], c.note]
+        .filter(Boolean).join(' · ');
+}
 function _tsvMatrixKeys(dates, trainees) {
     const keys = new Set(trainees.map(t => t.key));
     dates.forEach(d => Object.keys(tsDay(d).a || {}).forEach(k => { if (_tsvSelectedCourse(k)) keys.add(k); }));
@@ -227,6 +302,7 @@ function _tsvMatrixView(dates, trainees) {
     const keys = _tsvMatrixKeys(dates, trainees);
     if (!keys.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
     box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
+    box.appendChild(_tsvLegend());
     const wrap = _tsvEl('div', 'tsv-scroll');
     const table = _tsvEl('table', 'tsv-matrix');
     const today = _localDateStr(new Date());
@@ -251,17 +327,20 @@ function _tsvMatrixView(dates, trainees) {
         dates.forEach(date => {
             const rec = (tsDay(date).a || {})[key];
             const ctx = ctxByDate[date];
-            const marks = [...new Set(tsConstraintsOn(ctx.constraints, key, date, ctx.types).map(c => _TSV_ICONS[c.behavior] || '📝'))].join('');
+            const active = tsConstraintsOn(ctx.constraints, key, date, ctx.types);
+            const marks = [...new Set(active.map(c => _TSV_ICONS[c.behavior] || '📝'))].join('');
             const warns = warnByDate[date][key] || [];
             const td = tr.insertCell();
             td.dataset.key = key;
             td.dataset.date = date;
             if (_tsvSel && _tsvSel.key === key && _tsvSel.date === date) td.className = 'tsv-picked';
-            td.title = warns.map(_tsdWarnText).join(' · ');
+            td.title = active.map(c => _tsvConstraintText(c, ctx.types))
+                .concat(warns.map(w => `⚠️ ${_tsdWarnText(w)}`), rec && rec.role === 'mentor' ? [`🎓 אצל חונך: ${rec.instr}`] : []).join('\n');
             let chip;
             if (rec) {
                 chip = _tsvEl('span', 'tsv-shift', `${warns.length ? '⚠️ ' : ''}${rec.role === 'mentor' ? '🎓 ' : ''}${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${marks ? ' ' + marks : ''}`);
                 _tsvPaint(chip, _tsvCatStyle(rec.cat));
+                if (rec.pending) { chip.classList.add('tsv-pending'); td.title = ['הצעה — ממתינה לאישור', td.title].filter(Boolean).join('\n'); }
             } else chip = _tsvEl('span', marks ? 'tsv-shift' : 'tsv-empty', marks || '—');
             td.appendChild(chip);
             td.onclick = () => { _tsvSel = { key, date }; tsvRender(); };
@@ -285,7 +364,7 @@ function _tsvDetail(key, date) {
         _tsvButton('✕ סגור', () => { _tsvSel = null; tsvRender(); }, 'tsv-btn'));
     panel.appendChild(head);
     panel.appendChild(_tsvEl('div', '', rec
-        ? `${rec.role === 'mentor' ? 'חונך' : 'מדריך'}: ${rec.instr} · ${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}`
+        ? `${rec.role === 'mentor' ? 'חונך' : 'מדריך'}: ${rec.instr} · ${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${rec.pending ? ' · הצעה, ממתינה לאישור' : ''}`
         : 'לא משובץ ביום זה'));
 
     tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
@@ -339,14 +418,14 @@ function _tsvExportRows(dates, trainees) {
         const keys = [...new Set(trainees.map(t => t.key).concat(Object.keys(assigns).filter(_tsvSelectedCourse)))].sort(_tsvByName);
         return [['חניך', 'קורס', 'שלב נוכחי', 'מדריך משובץ', 'סוג משמרת', 'שעות']].concat(keys.map(k => {
             const r = assigns[k];
-            return [_tsdName(k), _tsvCourseName(k), _tsvStageText(k), r ? r.instr : 'לא משובץ',
+            return [_tsdName(k), _tsvCourseName(k), _tsvStageText(k), r ? r.instr + (r.pending ? ' (הצעה)' : '') : 'לא משובץ',
                     r ? (_TSV_CATS[r.cat] || 'אחר') : '', r ? `${_tsvHours(r)}` : ''];
         }));
     }
     return [['חניך', 'קורס'].concat(dates.map(d => _tsvDayHead(d)))].concat(_tsvMatrixKeys(dates, trainees).map(k =>
         [_tsdName(k), _tsvCourseName(k)].concat(dates.map(d => {
             const r = (tsDay(d).a || {})[k];
-            return r ? `${_TSV_CATS[r.cat] || 'אחר'} ${_tsvHours(r)}` : '';
+            return r ? `${_TSV_CATS[r.cat] || 'אחר'} ${_tsvHours(r)}${r.pending ? ' (הצעה)' : ''}` : '';
         }))));
 }
 function tsvExport() {
@@ -372,6 +451,8 @@ function tsvPrint() {
     const area = _tsvEl('div', '');
     area.id = 'tsvPrint';
     area.appendChild(_tsvEl('h3', '', `שיבוץ חניכים · ${_tsvDayHead(range[0])}${range.length > 1 ? ' – ' + _tsvDayHead(range[range.length - 1]) : ''}`));
+    const legend = document.querySelector('#trainee-sched-view .tsv-legend');
+    if (legend) area.appendChild(legend.cloneNode(true));
     area.appendChild(copy);
     const page = _tsvEl('style', '', `@page{size:A4 landscape;margin:8mm}${range.length > 7 ? '#tsvPrint{zoom:.5}' : ''}`);
     document.body.append(area, page);

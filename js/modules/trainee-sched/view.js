@@ -105,6 +105,12 @@ function _tsvToolbar(courses) {
     const suggest = _tsvButton(_tsvBusy ? '⏳ משבץ...' : '✨ הצע שיבוץ', tsvSuggest, 'tsv-suggest');
     suggest.disabled = _tsvBusy;
     bar.append(modes, nav, suggest);
+    const waiting = _tsvPendingCount();
+    if (waiting) {
+        const ok = _tsvButton(`✅ אשר הצעה (${waiting})`, tsvApprove, 'tsv-approve');
+        ok.disabled = _tsvBusy;
+        bar.appendChild(ok);
+    }
     const undo = _tsvButton('↩ בטל הצעה', tsvUndo, 'tsv-btn');
     undo.disabled = _tsvBusy;
     bar.appendChild(undo);
@@ -176,8 +182,8 @@ async function tsvSuggest() {
     if (!confirm(`להציע שיבוץ ל-${what}?\nמשובצים רק חניכים בלי שיבוץ. שיבוצים קיימים לא משתנים.`)) return;
     _tsvBusy = true;
     tsvRender();
-    let added = 0, linked = 0, overDays = 0;
-    const run = { id: 'r' + Date.now(), dates: [], links: [] };   // לביטול (#311)
+    let added = 0, overDays = 0;
+    const run = { id: 'r' + Date.now(), dates: [] };   // לביטול (#311)
     try {
         await tsdLoadTrainees(true);
         const trainees = _tsvTrainees();
@@ -201,15 +207,15 @@ async function tsvSuggest() {
             inRun[date] = Object.assign({}, assigns, res.changes);
             if (Object.keys(tsOverloaded(inRun[date], state.settings)).length) overDays++;
             if (!keys.length) continue;
-            keys.forEach(k => { res.changes[k].run = run.id; });
+            // הצעה: לא משויכת לנסיעות ולא מתפרסמת עד "אשר" (#314)
+            keys.forEach(k => { res.changes[k].run = run.id; res.changes[k].pending = true; });
             const saved = await tsWriteDay(date, res.changes);
             if (!saved.ok) throw new Error(saved.reason);
             run.dates.push(date);
             added += keys.length;
-            linked += await _tsvLinkDay(date, res.changes, run.links);
         }
         const max = tsSettings(state.settings).maxPerInstr;
-        showToast((added ? `✅ שובצו ${added} שיבוצים${linked ? ` · עודכנו ${linked} נסיעות` : ''}` : 'אין מה להוסיף')
+        showToast((added ? `✨ הוצעו ${added} שיבוצים — לחץ "אשר" כדי לשייך לנסיעות ולפרסם` : 'אין מה להוסיף')
                   + (overDays ? ` · ⚠️ ב-${overDays} ימים יש מדריך עם יותר מ-${max} חניכים` : ''),
                   added && !overDays ? 'success' : 'warning');
     } catch (e) {
@@ -232,8 +238,8 @@ function _tsvSaveRun(run) {
         else localStorage.removeItem('v100_tsv_run');
     } catch (e) { console.warn('_tsvSaveRun:', e); }
 }
-// מסיר רק שיבוצים שעדיין נושאים את מזהה הריצה (שינוי ידני מחליף את הרשומה),
-// ומהיום והלאה בלבד. שיוך לנסיעות מוסר רק מהנסיעות שהריצה הוסיפה אליהן.
+// מסיר רק הצעות שטרם אושרו (pending, #314), מהיום והלאה. הצעות לא שויכו לנסיעות,
+// ולכן אין מה להסיר מהן. שינוי ידני מחליף את הרשומה ואינו הצעה.
 async function tsvUndo() {
     if (_tsvBusy || !tsCanSchedule()) return;
     const run = _tsvLastRun();
@@ -242,44 +248,20 @@ async function tsvUndo() {
     let removed = 0;
     try {
         const today = _localDateStr(new Date());
-        const plan = [];
-        // קודם ההצעה האחרונה שנשמרה בדפדפן; אם אין — כל השיבוצים האוטומטיים בתצוגה (#312)
-        const collect = async (dates, match) => {
-            for (const date of dates.filter(d => d >= today)) {
-                const a = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
-                const keys = Object.keys(a).filter(k => a[k] && match(a[k]));
-                if (keys.length) plan.push({ date, keys, a });
-            }
-        };
-        if (run) await collect(run.dates, r => r.run === run.id);
+        // קודם ההצעה האחרונה שנשמרה בדפדפן; אם אין — כל ההצעות שבתצוגה
+        let plan = run ? await _tsvPendingPlan(run.dates, r => r.run === run.id) : [];
         const saved = plan.length > 0;
-        if (!saved) await collect(_tsvRange(), r => r.src === 'auto');
+        if (!saved) plan = await _tsvPendingPlan(_tsvRange());
         const total = plan.reduce((n, p) => n + p.keys.length, 0);
-        const ask = saved
-            ? `לבטל את ההצעה האחרונה?\nיוסרו ${total} שיבוצים ב-${plan.length} ימים. שינויים ידניים נשארים.`
-            : `אין בדפדפן הזה הצעה אחרונה שמורה.\nלהסיר את כל השיבוצים האוטומטיים בתצוגה? ${total} שיבוצים ב-${plan.length} ימים, מהיום והלאה, כולל השיוך שלהם לנסיעות. שיבוצים ידניים נשארים.`;
-        if (!total) { _tsvSaveRun(null); showToast('אין בתצוגה שיבוצים אוטומטיים לביטול', 'warning'); }
-        else if (confirm(ask)) {
-            await tsdLoadTrainees();
+        if (!total) { _tsvSaveRun(null); showToast('אין בתצוגה הצעות שממתינות לאישור', 'warning'); }
+        else if (confirm(`${saved ? 'לבטל את ההצעה האחרונה?' : 'לבטל את ההצעות שבתצוגה?'}\nיוסרו ${total} שיבוצים שטרם אושרו, ב-${plan.length} ימים. שיבוצים ידניים ומאושרים נשארים.`)) {
             for (const p of plan) {
-                // בלי רשומת ריצה: מאתרים את נסיעות המשמרת לפני מחיקת השיבוץ (כמו ב-✕)
-                const links = saved ? run.links.filter(l => l.date === p.date && p.keys.includes(l.key)) : [];
-                if (!saved) for (const key of p.keys) {
-                    const rec = p.a[key], info = _tsdTrainees.get(key);
-                    if (!info || rec.role === 'mentor') continue;
-                    const mine = (await _tsdRecTrips(p.date, rec)).filter(t => (t.assignedTrainees || []).map(String).includes(info.id));
-                    if (mine.length) links.push({ id: info.id, trips: mine.map(t => String(t.id)) });
-                }
                 const res = await tsWriteDay(p.date, Object.fromEntries(p.keys.map(k => [k, null])));
                 if (!res.ok) throw new Error(res.reason);
                 removed += p.keys.length;
-                const list = await _tsdTripsOn(p.date);
-                for (const l of links) {
-                    await _tsdLink(p.date, list.filter(t => l.trips.includes(String(t.id))), l.id, false);
-                }
             }
             _tsvSaveRun(null);
-            showToast(`↩ בוטלו ${removed} שיבוצים`, 'success');
+            showToast(`↩ בוטלו ${removed} הצעות`, 'success');
         }
     } catch (e) {
         console.warn('tsvUndo:', e);
@@ -290,7 +272,7 @@ async function tsvUndo() {
     tsdDecorate();
 }
 // חניכים ששובצו למדריך משויכים לנסיעות המשמרת. מחזיר כמה נסיעות עודכנו.
-async function _tsvLinkDay(date, changes, links) {
+async function _tsvLinkDay(date, changes) {
     const list = await _tsdTripsOn(date);
     const pool = _tsdPool(date).filter(s => s.role !== 'mentor');
     const touched = new Set();
@@ -302,7 +284,6 @@ async function _tsvLinkDay(date, changes, links) {
             .filter(t => !(t.assignedTrainees || []).map(String).includes(info.id));
         if (!mine.length) continue;
         await _tsdLink(date, mine, info.id, true);
-        if (links) links.push({ date, key, id: info.id, trips: mine.map(t => String(t.id)) });
         mine.forEach(t => touched.add(String(t.id)));
     }
     return touched.size;

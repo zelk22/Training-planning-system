@@ -535,6 +535,10 @@ body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
 .tsm-text{display:flex;flex-direction:column;flex:1;font-size:13px;}
 .tsm-text span{color:#888;font-size:12px;}
 body.dark-mode .tsm-row{border-color:#3a4060;}
+.tsv-toolbar .tsv-approve{background:#1e7a45;border-color:#1e7a45;color:#fff;font-weight:bold;}
+.tsv-shift.tsv-pending{border-style:dashed;border-width:2px;}
+.tsv-mark.tsv-proposed{padding:1px 7px;border:1px dashed #8e44ad;border-radius:10px;color:#8e44ad;}
+.tsd-chip.tsd-pending{border-style:dashed;opacity:.75;}
 .tsv-label{min-width:170px;text-align:center;font-size:13px;}
 .tsv-courses{display:flex;flex-wrap:wrap;gap:12px;width:100%;font-size:13px;}
 .tsv-hint{font-size:12px;color:#777;margin:4px 0 8px;}
@@ -560,6 +564,8 @@ body.dark-mode .tsm-row{border-color:#3a4060;}
 .tsv-mark.tsv-bad{color:#c0432f;font-weight:600;}
 .tsv-table select.tsv-select{width:100%;max-width:260px;margin:0;padding:5px 8px;font-size:12.5px;}
 .tsv-other{opacity:.55;}
+.tsv-legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;color:#777;margin:0 0 8px;}
+.tsv-legend i.tsv-shift{width:22px;height:12px;padding:0;vertical-align:middle;border-color:#8e44ad;}
 .tsv-scroll{overflow-x:auto;}
 .tsv-matrix{border-collapse:collapse;width:100%;font-size:12.5px;}
 .tsv-matrix th,.tsv-matrix td{border:1px solid #d7dee4;padding:6px;text-align:center;white-space:nowrap;}

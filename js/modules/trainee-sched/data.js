@@ -102,7 +102,9 @@ async function tsPublish(dates) {
     const updates = {};
     list.forEach(d => {
         const base = traineeSchedDayPath(d);
-        updates[`${base}/pub`] = fresh[d] || null;
+        // הצעה שטרם אושרה (#314) לא מתפרסמת
+        const ok = Object.entries(fresh[d] || {}).filter(([, r]) => r && !r.pending);
+        updates[`${base}/pub`] = ok.length ? Object.fromEntries(ok) : null;
         updates[`${base}/meta/pubAt`] = Date.now();
         updates[`${base}/meta/pubBy`] = _tsUser();
         updates[`${base}/meta/dirty`] = false;
