@@ -290,6 +290,8 @@ function _syncTraineeTopControls() {
   });
   var fileOpen = (typeof TraineeSystem !== 'undefined') && !!TraineeSystem.currentId;
   slot.style.display = (isStaff && !fileOpen) ? 'flex' : 'none';
+  var bar = document.getElementById('trainee-subtab-bar');
+  if (bar) bar.style.display = slot.style.display;
 }
 
 function _applyTraineeSubViewVisibility() {
@@ -301,10 +303,12 @@ function _applyTraineeSubViewVisibility() {
   if (!panel || !filesWrap) return;
   var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
   var isAdmin = (typeof currentRole !== 'undefined') && currentRole === 'admin';
+  // #324: כפתורי תתי-הטאבים יושבים בשורה שמתחת לסרגל הראשי (מנהל, ומדריך עם סיומת -i)
   var btnSched = document.getElementById('trainee-subtab-sched');
+  var btnSchedI = document.getElementById('trainee-subtab-sched-i');
   if (typeof tsdWatchPerm === 'function') tsdWatchPerm();
   var canSched = (typeof tsCanSchedule === 'function') ? tsCanSchedule() : isAdmin;
-  if (btnSched) btnSched.style.display = canSched ? '' : 'none';   // #311: מנהל או מדריך מורשה
+  [btnSched, btnSchedI].forEach(function(b) { if (b) b.style.display = canSched ? '' : 'none'; });   // #311: מנהל או מדריך מורשה
   if (!isStaff) {
     // חונך: אין לו תוכן דשבורד בכלל (ר' isStaff ב-_renderTraineeSummaryPanel) —
     // בלי סרגל טוגל מיותר, ישר לתיקים.
@@ -323,11 +327,12 @@ function _applyTraineeSubViewVisibility() {
   // בלשונית השיבוץ יש בחירת קורסים משלה
   var controls = document.getElementById('trainee-subtab-controls');
   if (controls && which === 'sched') controls.style.display = 'none';
-  [['dash', 'trainee-subtab-dash'], ['files', 'trainee-subtab-files'], ['sched', 'trainee-subtab-sched']].forEach(function(p) {
-    var btn = document.getElementById(p[1]);
-    if (!btn) return;
-    btn.style.background = (which === p[0]) ? '#2980b9' : '#f4f4f4';
-    btn.style.color      = (which === p[0]) ? 'white'   : '#555';
+  if (bar && controls) bar.style.display = controls.style.display === 'none' ? 'none' : 'flex';
+  ['dash', 'files', 'sched'].forEach(function(k) {
+    ['', '-i'].forEach(function(suf) {
+      var btn = document.getElementById('trainee-subtab-' + k + suf);
+      if (btn) btn.classList.toggle('v100-sub-active', which === k);
+    });
   });
 }
 

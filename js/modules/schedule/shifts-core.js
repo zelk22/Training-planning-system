@@ -857,7 +857,7 @@ function renderCalendar(){
     const hasNotes=cellNotes.length>0;
     const posStyle=(forInstructor&&_sorted.length>=1)||hasNotes?`position:relative;min-height:${(useInstructorLayout&&hasEntryPill&&hasNotes)?125:90}px;`:'';
     const canClick=!cell.otherMonth;
-    return`<div class="${cellClass}" style="${posStyle}" ${canClick?`onclick="${(forInstructor||currentRole!=='admin')?'openSchedModal':'schedGoDay'}('${cell.date}')"`:''}><div class="cal-day-num">${cell.otherMonth?'':_dayNum}</div>${_entryHtml}${moreHtml}${notesHtml}</div>`;
+    return`<div class="${cellClass}" style="${posStyle}" ${canClick?`onclick="openSchedModal('${cell.date}')"`:''}><div class="cal-day-num">${cell.otherMonth?'':_dayNum}</div>${_entryHtml}${moreHtml}${notesHtml}</div>`;
   }
 
   const managerHtml=cells.map(c=>buildCell(c,false)).join('');
@@ -890,7 +890,7 @@ function _renderMgrWeekView(isWeek,cells){
     const d=new Date(c.date+'T12:00:00');
     const notes=_getNotesForCell(c.date,false);
     const note=notes.length?` <span class="mwk-note" title="${_esc(notes.map(n=>n.text).join('\n'))}" onclick="event.stopPropagation();openNotesModal('${c.date}')">📌</span>`:'';
-    return `<th class="${c.date===today?'mwk-today':''}" title="מעבר ליומי" onclick="schedGoDay('${c.date}')">${HE_DOW_SHORT[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}${note}</th>`;
+    return `<th class="${c.date===today?'mwk-today':''}" title="שיבוץ ליום זה" onclick="openSchedModal('${c.date}')">${HE_DOW_SHORT[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}${note}</th>`;
   }).join('');
   const body=cells.map(c=>{
     const list=(schedData[c.date]||[]).filter(e=>e.status!=='rejected');
@@ -907,7 +907,7 @@ function _renderMgrWeekView(isWeek,cells){
         return `<div class="mwk-chip${e.status==='approved'?'':' mwk-pending'}" style="background:${st.bg};color:${st.text};border-color:${st.border};" title="${_esc(tip)}">${e.role==='mentor'?'🎓 ':''}${_esc(e.name||'')}</div>`;
       }).join('');
     }).join('');
-    return `<td>${html||'<span class="mwk-none">—</span>'}</td>`;
+    return `<td onclick="openSchedModal('${c.date}')">${html||'<span class="mwk-none">—</span>'}</td>`;
   }).join('');
   box.innerHTML=`<div class="mwk-scroll"><table class="mwk"><thead><tr>${head}</tr></thead><tbody><tr>${body}</tr></tbody></table></div>`;
 }
@@ -917,15 +917,6 @@ function schedToday(){
   _weekAnchorDate=_localDateStr(t);
   const diff=(t.getFullYear()-schedYear)*12+t.getMonth()-schedMonth;
   if(diff) changeSchedMonth(diff); else renderCalendar();
-}
-
-// לחיצה על יום בלוח המנהל — מעבר לטאב "יומי" של אותו תאריך
-function schedGoDay(date){
-  currentDate=date;
-  const sel=document.getElementById('dateSelector');
-  if(sel)sel.value=date;
-  changeDate(0);
-  v100NavTo('staffDay');
 }
 
 // #288 (2026-12-02, לפי בקשת לביא): משבצת בלוח החודשי מציגה כמה שיבוצים שנכנסים
