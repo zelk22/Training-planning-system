@@ -1193,12 +1193,12 @@ function _renderTraineeSummaryPanel() {
   h.push(_kpiCard('🚪 נשרו',String(_nDropped),'#c0392b','#fdecea','notcompleted'));
   h.push(_kpiCard('★ ממוצע',summary.globalAvgScore!==null?String(summary.globalAvgScore):'N/A','#8e44ad','#f8fafc'));
   h.push('</div>');
-  // #317: רשימת כל החניכים מקובצת לפי מסלול, מהנפוץ להכי פחות. נפתחת בלחיצה על "חניכים".
-  var _byTrack={};
-  _allT.forEach(function(t){var l=_trackLabelForTrainee(t);(_byTrack[l]=_byTrack[l]||[]).push(t);});
+  // #331: רשימת כל החניכים מקובצת לפי סוג ("ללא סוג" אחרון). נפתחת בלחיצה על "חניכים".
+  var _byType={};
+  _allT.forEach(function(t){var l=(typeof TraineeSystem!=='undefined'&&TraineeSystem.traineeTypeName(t))||'ללא סוג';(_byType[l]=_byType[l]||[]).push(t);});
   h.push('<div id="ts-track-breakdown" style="display:none;flex-direction:column;gap:8px;margin-top:6px;direction:rtl;">'
-    +Object.keys(_byTrack).sort(function(a,b){return _byTrack[b].length-_byTrack[a].length||a.localeCompare(b,'he');}).map(function(l){
-      var group=_byTrack[l].slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'he');});
+    +Object.keys(_byType).sort(function(a,b){return (a==='ללא סוג')-(b==='ללא סוג')||_byType[b].length-_byType[a].length||a.localeCompare(b,'he');}).map(function(l){
+      var group=_byType[l].slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'he');});
       var names=group.map(function(t){
         var open='try{_setTraineeSubView(\'files\');}catch(ex0){}try{if(typeof TraineeSystem!==\'undefined\')TraineeSystem.openTrainee&&TraineeSystem.openTrainee('+JSON.stringify(t.id).replace(/"/g,'&quot;')+');}catch(ex){}';
         var mark=_isCompleted(t)?'✅ ':(t.archived?'🚪 ':'');

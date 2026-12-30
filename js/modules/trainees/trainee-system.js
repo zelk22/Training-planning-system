@@ -760,6 +760,7 @@ window.TraineeSystem = {
       <button class="ts-stab" data-ts-tab="reportfields">📋 שדות דיווח</button>
       <button class="ts-stab" data-ts-tab="milestones">🏁 אבני דרך</button>
       <button class="ts-stab" data-ts-tab="tracks">🛤️ מסלולי הכשרה</button>
+      <button class="ts-stab" data-ts-tab="types">🏷️ סוגי חניכים</button>
       <button class="ts-stab" data-ts-tab="mentors">🎓 חונכים</button>
       <button class="ts-stab" data-ts-tab="highlights" id="ts-tab-highlights-btn" style="display:none;">📌 דגשי ביצוע</button>
     </div>
@@ -925,6 +926,12 @@ window.TraineeSystem = {
       <h3 style="margin:0 0 4px;font-size:15px;color:#1a2a3a;">🛤️ מסלולי הכשרה</h3>
       <p style="font-size:12px;color:#888;margin:0 0 14px;">תבנית קבועה: הכשרה לנהג (חובה) ← הסבה לנייד (אופציונלי) ← חניכה (אופציונלי). שם המסלול נבנה מהשלבים. יעד אישי בתיק חניך גובר על מספר השיעורים של המסלול.</p>
       <div id="ts-tracks-root"></div>
+    </div>
+
+    <div class="ts-spanel" id="ts-panel-types">
+      <h3 style="margin:0 0 4px;font-size:15px;color:#1a2a3a;">🏷️ סוגי חניכים</h3>
+      <p style="font-size:12px;color:#888;margin:0 0 14px;">את הסוג בוחרים בתיק החניך. לפיו מפולחת קוביית "חניכים" בסטטוס. כל שינוי כאן נשמר מייד.</p>
+      <div id="ts-types-root"></div>
     </div>
 
     <div class="ts-spanel" id="ts-panel-milestones">
@@ -1802,9 +1809,16 @@ window.TraineeSystem = {
                     + (_ps === 'independent' ? '<button type="button" data-ts-poststage="certification" style="' + _psBtnStyle + '">📜 ← מעבר למחלקת נהגים</button>' : '');
             }
         }
+        const _types = this._traineeTypes();
+        const _typeHtml = _types.length
+            ? '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a5568;margin:0;">🏷️ סוג: <select data-ts-type="1" style="width:auto;margin:0;padding:4px 8px;font-size:12.5px;border:1.5px solid #b5d4f4;border-radius:8px;">'
+              + '<option value="">ללא סוג</option>' + _types.map(x => '<option value="' + _esc(x.id) + '"' + (x.id === t.typeId ? ' selected' : '') + '>' + _esc(x.name) + '</option>').join('')
+              + '</select></label>'
+            : '';
         el.innerHTML =
             _psHtml
           + _btnHtml
+          + _typeHtml
           + _trkBtn
           + _chkHtml
           + hint;
@@ -1812,6 +1826,7 @@ window.TraineeSystem = {
             b.onclick = (ev) => { ev.preventDefault(); this.setPostStage(t.id, b.getAttribute('data-ts-poststage')); };
         });
         el.querySelector('[data-ts-track]').onclick = () => this.openTrackDialog(t.id);
+        if (_typeHtml) el.querySelector('[data-ts-type]').onchange = e => this.setTraineeType(t.id, e.target.value);
         if (_otherFinal || _isDone) {
             el.querySelector('[data-ts-reopen]').onclick = (ev) => { ev.preventDefault(); this.reopenTraining(t.id); };
         } else {
@@ -4272,6 +4287,73 @@ window.TraineeSystem = {
         if (panel) { panel.classList.add('active'); this['_renderTab_' + tab]?.(); }
     },
 
+    // ── #331: סוגי חניכים (settings_v20/traineeTypes, שיוך ב-t.typeId) ──
+    _traineeTypes() {
+        const list = this.settings && this.settings.traineeTypes;
+        return list ? Object.values(list).filter(x => x && x.id) : [];
+    },
+    _renderTab_types() {
+        const root = this.$('ts-types-root');
+        if (!root || !this.settings) return;
+        const list = this._traineeTypes();
+        const all = this._trackAllTrainees();
+        const btn = 'width:auto;margin:0;padding:5px 10px;background:#fff;border:1.5px solid #b5d4f4;border-radius:8px;cursor:pointer;font-size:12px;font-family:inherit;';
+        root.innerHTML = list.map(x => '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+                + '<input type="text" data-type-name="' + _esc(x.id) + '" value="' + _esc(x.name) + '" style="flex:1;margin:0;padding:6px 10px;">'
+                + '<span style="font-size:11px;color:#888;white-space:nowrap;">' + all.filter(t => t.typeId === x.id).length + ' חניכים</span>'
+                + '<button type="button" data-type-del="' + _esc(x.id) + '" title="מחיקת סוג" style="' + btn + '">🗑</button></div>').join('')
+            + (list.length ? '' : '<div style="font-size:12px;color:#aaa;margin-bottom:8px;">עדיין לא הוגדרו סוגים</div>')
+            + '<div style="display:flex;gap:8px;margin-top:10px;"><input type="text" id="ts-type-new" placeholder="שם סוג חדש" style="flex:1;margin:0;padding:6px 10px;">'
+            + '<button type="button" data-type-add="1" style="' + btn + '">+ הוסף</button></div>';
+        const save = async next => {
+            if (typeof currentRole !== 'undefined' && currentRole !== 'admin') return;
+            this.settings.traineeTypes = next;
+            await this._trackWrite('traineeTypes', next.length ? next : null);
+            this._renderTab_types();
+            this._trackAfterChange();
+        };
+        const taken = (name, id) => list.some(x => x.id !== id && x.name === name);
+        const add = () => {
+            const name = root.querySelector('#ts-type-new').value.trim();
+            if (!name) return;
+            if (taken(name)) { showToast('סוג בשם הזה כבר קיים', 'warning'); return; }
+            save(list.concat({ id: 'ty' + Date.now(), name }));
+        };
+        root.querySelector('[data-type-add]').onclick = add;
+        root.querySelector('#ts-type-new').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+        root.querySelectorAll('[data-type-name]').forEach(inp => inp.onchange = () => {
+            const id = inp.dataset.typeName, name = inp.value.trim();
+            if (!name || taken(name, id)) { showToast(name ? 'סוג בשם הזה כבר קיים' : 'שם הסוג לא יכול להיות ריק', 'warning'); this._renderTab_types(); return; }
+            save(list.map(x => x.id === id ? { id, name } : x));
+        });
+        root.querySelectorAll('[data-type-del]').forEach(b => b.onclick = () => {
+            const x = list.find(y => y.id === b.dataset.typeDel);
+            const n = all.filter(t => t.typeId === x.id).length;
+            if (!confirm(`למחוק את הסוג "${x.name}"?` + (n ? `\n${n} חניכים יוצגו "ללא סוג".` : ''))) return;
+            save(list.filter(y => y.id !== x.id));
+        });
+    },
+
+    // כתיבה ממוקדת לשדה הסוג של החניך בלבד
+    setTraineeType(traineeId, typeId) {
+        if (typeof currentRole !== 'undefined' && currentRole !== 'admin') return;
+        const t = this.trainees.find(x => String(x.id) === String(traineeId));
+        const course = this.courses.find(c => c.id === this.currentCourseId);
+        if (!t || !course) return;
+        const copy = (course.trainees || []).find(x => String(x.id) === String(traineeId));
+        [t, copy].forEach(o => { if (!o) return; if (typeId) o.typeId = typeId; else delete o.typeId; });
+        window._traineeSummaryCache = null;
+        if (!(typeof _isDemoMode === 'function' && _isDemoMode())) {
+            try { localStorage.setItem('trainee_courses', JSON.stringify(this.courses.filter(c => !c._temp))); } catch(e) {}
+            if (this.coursesRef) this.coursesRef.child(course.id).child('trainees').child(this._fbKey(t.id)).child('typeId').set(typeId || null).catch(err => {
+                console.warn('setTraineeType:', err);
+                showToast('⚠️ הסוג לא נשמר בשרת', 'warning');
+            });
+        } else this.persist();
+        try { if (typeof tsdLoadTrainees === 'function') tsdLoadTrainees(true); } catch(e) {}
+        try { if (typeof _renderTraineeSummaryPanel === 'function') _renderTraineeSummaryPanel(); } catch(e) {}
+    },
+
     // ── 2026-11-12, מסלולים ספרינט 5: מסך עריכת מסלולים (מוקאפ 1) ─────────────
     // כל המסלולים ניתנים לעריכה (גם המובנים — נשמרים כדריסה ב-settings.tracks/{id}).
     // מספרי השיעורים של מסלול ברירת המחדל מוגדרים כאן בלבד (השדות במסך אבני דרך
@@ -5423,6 +5505,11 @@ window.TraineeSystem = {
 
     // חלוקת קבוצות תיעדוף (א׳/ב׳/ג׳) — שיוך יחיד לחניך, נשמר על הקורס הפעיל.
     // admin בלבד (נאכף גם ב-JS כאן, לא רק בהסתרת ה-select בתצוגה).
+    traineeTypeName(t) {
+        const x = this._traineeTypes().find(y => y.id === (t && t.typeId));
+        return x ? x.name : '';
+    },
+
     setTraineeGroup(traineeId, group) {
         if (typeof currentRole !== 'undefined' && currentRole !== 'admin') return;
         const course = this.courses.find(c => c.id === this.currentCourseId);

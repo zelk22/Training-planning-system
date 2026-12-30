@@ -718,3 +718,15 @@ body.dark-mode .mwk th.mwk-today{background:#8e44ad;color:#fff;}
 body.dark-mode .daily-plan-entry .dp-task-select{background:#2d3348;border-color:#3a4060;color:#dde;}
 #scheduleSection .cal-today-btn.cal-away,.tsv-btn.cal-away{background:#f39c12;border-color:#d68910;color:#fff;font-weight:bold;}
 #schedMonthLabel.cal-away,.tsv-label.cal-away{background:#fff3cd;color:#8a6d1a;border-radius:6px;padding:2px 8px;}
+
+/* #331 */
+.tsv-toolbar{gap:8px 6px;}
+.tsv-toolbar button,.tsv-toolbar .tsv-more summary{padding-inline:9px;white-space:nowrap;}
+.tsv-heading{font-size:15px;font-weight:bold;color:var(--primary);margin:0 0 4px;}
+.tsv-pool{width:270px;}
+.tsv-person.tsv-person-info{flex-direction:column;align-items:flex-start;gap:1px;width:100%;box-sizing:border-box;border-color:#e3e8ee;background:#fff;}
+.tsv-person.tsv-person-info.tsv-person-warn{background:#fdf1e6;border-color:#f0b27a;}
+.tsv-person small{font-size:11px;line-height:1.35;color:#6b7a89;}
+body.dark-mode .tsv-person.tsv-person-info{background:#2d3348;border-color:#3a4060;}
+body.dark-mode .tsv-person small{color:#aab7c8;}
+@media (max-width:700px){.tsv-pool{width:auto;max-height:300px;}}

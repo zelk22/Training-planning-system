@@ -6,6 +6,7 @@ let _tsvDate = null;
 let _tsvOff = null;          // Set של courseId שבוטלו בבחירה
 let _tsvTimer = null;
 let _tsvBusy = false;
+let _tsvMore = false;        // תפריט "⋯ עוד" פתוח
 
 function _tsvVisible() {
     return window._traineeActiveSubView === 'sched' && tsCanSchedule();
@@ -128,11 +129,23 @@ function _tsvToolbar(courses) {
         bar.appendChild(b);
     };
     item('↩ בטל הצעה', tsvUndo, _tsvBusy);
-    if (_tsvMode === 'day') item('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
     item(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen);
     if (tsBoardAvailable()) item('🔗 דף החניכים', tsBoardOpen);
-    item('📊 ייצוא ל-Excel', tsvExport);
-    item('🖨️ הדפסה', tsvPrint);
+    // #331: פעולות נדירות תחת "⋯ עוד", כדי שהכל יישאר בשורה אחת
+    const more = _tsvEl('details', 'tsv-more');
+    more.open = _tsvMore;
+    more.ontoggle = () => { _tsvMore = more.open; };
+    const menu = _tsvEl('div', 'tsv-menu');
+    const rare = (text, run, disabled) => {
+        const b = _tsvButton(text, () => { _tsvMore = false; more.open = false; run(); }, 'tsv-btn');
+        b.disabled = !!disabled;
+        menu.appendChild(b);
+    };
+    rare('📊 ייצוא ל-Excel', tsvExport);
+    rare('🖨️ הדפסה', tsvPrint);
+    if (_tsvMode === 'day') rare('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
+    more.append(_tsvEl('summary', '', '⋯ עוד'), menu);
+    bar.appendChild(more);
 
     const list = _tsvEl('div', 'tsv-courses');
     courses.forEach(([id, name]) => {

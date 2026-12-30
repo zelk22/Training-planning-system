@@ -314,6 +314,7 @@ function _tsvDayView(date, trainees) {
     const board = _tsvEl('div', 'tsv-board');
     layout.appendChild(board);
 
+    board.appendChild(_tsvEl('div', 'tsv-heading', 'זמינות מדריכים'));
     const card = (title, hours, st, keys) => {
         const el = _tsvEl('div', 'tsv-card');
         el.style.setProperty('--tsv-cat', st.border);
@@ -358,12 +359,35 @@ function _tsvDayView(date, trainees) {
     if (!ctx.pool.length && !orphans.length) board.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות ביום זה'));
 
     const side = _tsvEl('div', 'tsv-pool');
-    side.appendChild(_tsvEl('b', '', `לא משובצים (${missing.length})`));
-    missing.map(t => t.key).sort(_tsvByName).forEach(k => side.appendChild(chip(k, null)));
+    side.appendChild(_tsvEl('div', 'tsv-heading', `חניכים לא משובצים (${missing.length})`));
+    missing.map(t => t.key).sort(_tsvByName).forEach(k => {
+        const el = chip(k, null);
+        el.classList.add('tsv-person-info');
+        const cons = tsConstraintsOn(ctx.constraints, k, date, ctx.types)
+            .map(c => ((ctx.types[c.typeId] || {}).label || 'אילוץ') + (c.note ? ': ' + c.note : ''));
+        _tsvInfoLines(k, cons.concat(reasons[k] || [])).forEach(line => el.appendChild(_tsvEl('small', '', line)));
+        side.appendChild(el);
+    });
     dropZone(side, '');
     layout.appendChild(side);
     box.appendChild(layout);
     return box;
+}
+
+// #331: מה שרלוונטי להחלטת השיבוץ: קורס, סוג, שלב, רמה, שיעור, אילוצים
+function _tsvInfoLines(key, extra) {
+    const i = _tsdTrainees.get(key);
+    if (!i) return [];
+    const st = _tsdStage(i);
+    const type = typeof TraineeSystem !== 'undefined' ? TraineeSystem.traineeTypeName(i.t) : '';
+    const lvl = _computeTraineeLevelSnapshot(i.t);
+    const lesson = st && st.stage !== 'chinuch' ? _trackMaxLesson(i.t, st.stage === 'conv' ? 'conv' : 'main') : 0;
+    return [
+        `${i.courseName} · ${type || 'ללא סוג'}`,
+        [_tsdStageLabel(st), lesson ? `שיעור ${lesson}` : (st && st.stage !== 'chinuch' ? 'טרם התחיל' : ''),
+         lvl.level ? `${{ green: 'מתקדם', yellow: 'בינוני', red: 'מתקשה' }[lvl.level]} ${lvl.avg}` : 'ללא ציון'].filter(Boolean).join(' · '),
+        extra.join(' · ')
+    ].filter(Boolean);
 }
 
 // ── מבט שבועי / חודשי ──
