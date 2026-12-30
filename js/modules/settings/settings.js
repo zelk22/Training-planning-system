@@ -1213,7 +1213,12 @@ function renderDailyScheduleSummary(){
     const timeStr=e.shift==='custom'?`${e.startTime||''}–${e.endTime||''}`:`${sh.s}–${sh.e}`;
     const hoursHtml=_isFlexShift(e.shift)?'—':_esc(timeStr);
     let taskHtml;
-    if(e.task){
+    // #330: למנהל — בחירת משימה ישירות מהלוז (לא לחונכים, ולא לחופש בלי משימה)
+    if(currentRole==='admin'&&e.role!=='mentor'&&!(_isFlexShift(e.shift)&&!e.task)){
+      const opts=taskDefs.filter(t=>!t.hidden||t.id===e.task);
+      if(e.task&&!opts.some(t=>t.id===e.task))opts.push({id:e.task,label:e.task});
+      taskHtml=`<select class="dp-task-select" aria-label="משימה" onclick="event.stopPropagation();" onchange="_saveDailyPlanTask('${date}','${e.id}',this.value)"><option value="">ללא משימה</option>${opts.map(t=>`<option value="${_esc(t.id)}"${t.id===e.task?' selected':''}>${_esc(t.label)}</option>`).join('')}</select>`;
+    }else if(e.task){
       const tDef=taskDefs.find(t=>t.id===e.task)||{label:e.task,icon:'📋'};
       taskHtml=`<b>${_esc(tDef.label)}</b>`;
     }else if(_isFlexShift(e.shift)){
@@ -1260,6 +1265,18 @@ function renderDailyScheduleSummary(){
   wrap.querySelectorAll('.dp-note-input').forEach(ta=>{
     ta.style.height='auto';
     ta.style.height=ta.scrollHeight+'px';
+  });
+}
+
+// #330: שינוי משימה מהלוז היומי — אותה כתיבה ממוקדת של שיבוץ בודד
+function _saveDailyPlanTask(date,entryId,val){
+  const entry=(schedData[date]||[]).find(e=>e.id===entryId);
+  if(!entry||(entry.task||'')===val)return;
+  const wasTrip=!!taskDefs.find(t=>t.id===entry.task)?.isTrip;
+  const isTrip=!!taskDefs.find(t=>t.id===val)?.isTrip;
+  saveSchedEntry(date,{...entry,task:val}).then(()=>{
+    try{renderDailyScheduleSummary();}catch(e){}
+    showToast(wasTrip&&!isTrip?'המשימה עודכנה. נסיעות וחניכים ששויכו לא שונו — כדאי לבדוק':'המשימה עודכנה',wasTrip&&!isTrip?'warning':'success');
   });
 }
 

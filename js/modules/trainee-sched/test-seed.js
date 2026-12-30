@@ -143,7 +143,7 @@
             add(INSTRS[0], '10:30');                                              // בלי חניכים
             add(INSTRS[1], '06:45', { assignedTrainees: [ids[5]] });
             add(INSTRS[2], '14:00', n % 2 ? { assignedTrainees: [ids[6]] } : null);
-            add(INSTRS[3], '06:00', {                                             // שיעור דיפו, שלב טכני
+            add(INSTRS[3], '06:00', {                                             // שיעור דיפו, שלב תחזוקה
                 assignedTrainees: [ids[1], ids[2]], isDepotLesson: true,
                 route: [{ id: 'DEPOT', t: 480, label: 'שיעור דיפו' }],
                 timeline: [{ id: 'DEPOT', startMin: 360, endMin: 840 }],

@@ -6,7 +6,6 @@ let _tsvDate = null;
 let _tsvOff = null;          // Set של courseId שבוטלו בבחירה
 let _tsvTimer = null;
 let _tsvBusy = false;
-let _tsvMore = false;        // תפריט "⋯ עוד" פתוח
 
 function _tsvVisible() {
     return window._traineeActiveSubView === 'sched' && tsCanSchedule();
@@ -100,9 +99,12 @@ function _tsvToolbar(courses) {
         : _tsvMode === 'week' ? `${_tsvDayHead(range[0])} – ${_tsvDayHead(range[6])}`
         : `${_TSV_MONTHS[+_tsvDate.slice(5, 7) - 1]} ${_tsvDate.slice(0, 4)}`;
     const nav = _tsvEl('div', 'tsv-group');
-    nav.append(_tsvButton(`‹ ${unit} קודם`, () => _tsvShift(-1), 'tsv-btn'), _tsvEl('b', 'tsv-label', label),
+    const away = !range.includes(today);
+    const back = _tsvButton(away ? `⤺ חזור ל${unit === 'יום' ? 'היום' : unit + ' הנוכחי'}` : 'היום',
+        () => { _tsvDate = _tsvClamp(today); tsvRender(); }, 'tsv-btn' + (away ? ' cal-away' : ''));
+    nav.append(_tsvButton(`‹ ${unit} קודם`, () => _tsvShift(-1), 'tsv-btn'), _tsvEl('b', 'tsv-label' + (away ? ' cal-away' : ''), label),
                _tsvButton(`${unit} הבא ›`, () => _tsvShift(1), 'tsv-btn'),
-               _tsvButton('היום', () => { _tsvDate = _tsvClamp(today); tsvRender(); }, 'tsv-btn'));
+               back);
     const suggest = _tsvButton(_tsvBusy ? '⏳ משבץ...' : '✨ הצע שיבוץ', tsvSuggest, 'tsv-suggest');
     suggest.disabled = _tsvBusy;
     bar.append(modes, nav, suggest);
@@ -119,14 +121,11 @@ function _tsvToolbar(courses) {
         pub.disabled = _tsvBusy;
         bar.appendChild(pub);
     }
-    const more = _tsvEl('details', 'tsv-more');
-    more.open = _tsvMore;
-    more.ontoggle = () => { _tsvMore = more.open; };
-    const menu = _tsvEl('div', 'tsv-menu');
+    // #330: כל הפעולות כפתורים גלויים בשורה (בלי "⋯ עוד")
     const item = (text, run, disabled) => {
-        const b = _tsvButton(text, () => { _tsvMore = false; more.open = false; run(); }, 'tsv-btn');
+        const b = _tsvButton(text, run, 'tsv-btn');
         b.disabled = !!disabled;
-        menu.appendChild(b);
+        bar.appendChild(b);
     };
     item('↩ בטל הצעה', tsvUndo, _tsvBusy);
     if (_tsvMode === 'day') item('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
@@ -134,8 +133,6 @@ function _tsvToolbar(courses) {
     if (tsBoardAvailable()) item('🔗 דף החניכים', tsBoardOpen);
     item('📊 ייצוא ל-Excel', tsvExport);
     item('🖨️ הדפסה', tsvPrint);
-    more.append(_tsvEl('summary', '', '⋯ עוד'), menu);
-    bar.appendChild(more);
 
     const list = _tsvEl('div', 'tsv-courses');
     courses.forEach(([id, name]) => {

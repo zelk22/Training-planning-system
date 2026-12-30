@@ -121,10 +121,10 @@ function _trackHasChinuch(t) { return _getTrack(t).chinuch !== false; }
 // מסלול ללא חניכה, או סימון ידני "לא ממשיך לשלב חניכה" (t.noChinuch, #261).
 function _trackNoChinuch(t) { return !!(t && t.noChinuch) || !_trackHasChinuch(t); }
 // 2026-11-16, לפי בקשת לביא: שמות טסטים לפי השלב שהם סוגרים (במקום מספרים),
-// וסוף השלב התפעולי ניתן לשינוי לחניך בודד (t.opEnd; ברירת מחדל = סף test30
-// בהגדרות, 30). סוף השלב הטכני = סף test10 (10).
+// וסוף שלב התפעול ניתן לשינוי לחניך בודד (t.opEnd; ברירת מחדל = סף test30
+// בהגדרות, 30). סוף שלב התחזוקה = סף test10 (10).
 function _trackTestName(key) {
-    return { test10: 'טסט טכני', test30: 'טסט תפעולי', test50: 'טסט מסחרי', testOrbus: 'טסט הסבה' }[key] || '';
+    return { test10: 'טסט תחזוקה', test30: 'טסט תפעול', test50: 'טסט נוסעים', testOrbus: 'טסט הסבה' }[key] || '';
 }
 function _trackTechEnd(t) { return _getMilestoneThreshold('test10', 10); }
 function _trackOpEnd(t) {

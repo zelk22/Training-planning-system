@@ -712,3 +712,9 @@ body.dark-mode .mwk th.mwk-today{background:#8e44ad;color:#fff;}
 /* #326: תשתית בתתי-טאבים — אצל המנהל בלי כותרות מתקפלות */
 #managerView #manualSection > summary,#instrView #manualSection > summary,#managerView #dayPlannerDetails > summary{display:none;}
 #managerView #manualSection > .manual-inner,#instrView #manualSection > .manual-inner{padding-top:16px;}
+
+/* #330 */
+.daily-plan-entry .dp-task-select{width:100%;margin:0;padding:2px 4px;font-size:12.5px;border:1px solid #d5dde5;border-radius:7px;background:#fff;color:#444;cursor:pointer;}
+body.dark-mode .daily-plan-entry .dp-task-select{background:#2d3348;border-color:#3a4060;color:#dde;}
+#scheduleSection .cal-today-btn.cal-away,.tsv-btn.cal-away{background:#f39c12;border-color:#d68910;color:#fff;font-weight:bold;}
+#schedMonthLabel.cal-away,.tsv-label.cal-away{background:#fff3cd;color:#8a6d1a;border-radius:6px;padding:2px 8px;}

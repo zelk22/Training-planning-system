@@ -47,7 +47,7 @@ function _tsdStageLabel(st) {
     if (!st) return '';
     if (st.stage === 'conv') return 'הסבה';
     if (st.stage === 'chinuch') return 'חניכה';
-    return { tech: 'טכני', op: 'תפעולי', com: 'מסחרי' }[st.sub] || '';
+    return { tech: 'תחזוקה', op: 'תפעול', com: 'נוסעים' }[st.sub] || '';
 }
 function _tsdName(key) {
     const info = _tsdTrainees && _tsdTrainees.get(key);

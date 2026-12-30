@@ -36,7 +36,7 @@ async function loadMonthlyDash(){
   if(lbl&&!_isRangeMode)lbl.textContent=label;
   const tbody=document.getElementById('monthlyInstrBody');
   const kpiEl=document.getElementById('monthlyKPIs');
-  if(tbody)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:16px;">⏳ טוען נתוני ' + (_isRangeMode?'טווח':'חודש') + '...</td></tr>';
+  if(tbody)tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:16px;">⏳ טוען נתוני ' + (_isRangeMode?'טווח':'חודש') + '...</td></tr>';
 
   // Load all trips for the period from history (חודש או טווח מותאם — אותה פונקציה,
   // 2026-09-15 לפי דיון #227: loadMonthHistory הוחלפה ב-loadDateRangeHistory כדי
@@ -176,7 +176,7 @@ async function loadMonthlyDash(){
   }
 
   if(!allNames.length){
-    if(tbody)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:20px;">אין נתוני נסיעות לחודש זה בהיסטוריה</td></tr>';
+    if(tbody)tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px;">אין נתוני נסיעות לחודש זה בהיסטוריה</td></tr>';
     showToast('אין נתונים לחודש זה — נסיעות ישנות לא נשמרו בהיסטוריה','warning');
     return;
   }
@@ -189,8 +189,6 @@ async function loadMonthlyDash(){
     tbody.innerHTML=sorted.map(name=>{
       const s=stats[name];
       const avgDelay=s.delays?Math.round(s.delayMinTotal/s.delays):0;
-      const perfPct=Math.round((s.lessons/maxLessons)*100);
-      const perfColor=perfPct>=80?'#27ae60':perfPct>=50?'#f39c12':'#e74c3c';
       // 2026-09-15, דיון #227: ממוצע שיעורים ליום = שיעורים ÷ ימים עם תפוקה
       // בפועל (activeDays) — לא כל ימי הדיווח. gapDays מוצג כתגית נפרדת.
       const _activeN=s.activeDays?s.activeDays.size:0;
@@ -212,14 +210,6 @@ async function loadMonthlyDash(){
         <td style="text-align:center;">${Math.round(s.minutes/60*10)/10} שע'</td>
         <td style="text-align:center;color:${s.delays>0?'#e74c3c':'#27ae60'};">${s.delays}</td>
         <td style="text-align:center;">${avgDelay?_fmtDelayMinutes(avgDelay):'—'}</td>
-        <td>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <div style="flex:1;background:#eee;border-radius:4px;height:8px;overflow:hidden;">
-              <div style="width:${perfPct}%;height:100%;background:${perfColor};border-radius:4px;"></div>
-            </div>
-            <span style="font-size:12px;font-weight:bold;color:${perfColor};min-width:28px;">${perfPct}%</span>
-          </div>
-        </td>
         <td style="text-align:center;font-weight:bold;color:${avgPerDay===null?'#aaa':'var(--primary)'};" title="${_activeN} ימי תפוקה בפועל">${avgPerDay===null?'—':avgPerDay.toFixed(1)}</td>
       </tr>`;
     }).join('');

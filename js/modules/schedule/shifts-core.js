@@ -683,6 +683,15 @@ function renderCalendar(){
 
   ['schedMonthLabel','schedMonthLabelInstr'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=isWeek?weekLabel:monthLabel;});
 
+  // #330: סימון שבוע/חודש שאינו הנוכחי (לוח המנהל)
+  const _now=new Date(_localDateStr(new Date())+'T12:00:00');
+  const _away=isWeek
+    ?!(_now>=new Date(_localDateStr(weekStart)+'T00:00:00')&&_now<=new Date(_localDateStr(weekEnd)+'T23:59:59'))
+    :(_now.getFullYear()!==schedYear||_now.getMonth()!==schedMonth);
+  const _todayBtn=document.querySelector('#scheduleSection .cal-today-btn');
+  if(_todayBtn){_todayBtn.textContent=_away?`⤺ חזור ל${isWeek?'שבוע':'חודש'} הנוכחי`:'היום';_todayBtn.classList.toggle('cal-away',_away);}
+  document.getElementById('schedMonthLabel')?.classList.toggle('cal-away',_away);
+
   // Force display:grid (fixes CodePen iframe CSS inheritance issues)
   ['calHeader','calHeaderInstr','calGrid','calGridInstr'].forEach(id=>{
 

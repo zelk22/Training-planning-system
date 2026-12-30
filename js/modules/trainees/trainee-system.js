@@ -569,8 +569,8 @@ window.TraineeSystem = {
                         <span id="target-edit-wrap" style="display:none;margin-right:8px;font-weight:400;color:#4a7fd6;cursor:pointer;" title="לחץ לשינוי יעד שיעורי סיטאדיס לחניך זה" onclick="TraineeSystem.editSitadisTarget()">
                             🎯 יעד: <span id="target-edit-val" contenteditable="false" style="border-bottom:1px dashed #4a7fd6;padding:0 2px;">50</span>
                         </span>
-                        <span id="opend-edit-wrap" style="display:none;margin-right:8px;font-weight:400;color:#b7791f;cursor:pointer;" title="לחץ לשינוי סוף השלב התפעולי לחניך זה (ברירת מחדל 30)" onclick="TraineeSystem.editOpEnd()">
-                            תפעולי עד: <span id="opend-edit-val" contenteditable="false" style="border-bottom:1px dashed #b7791f;padding:0 2px;">30</span>
+                        <span id="opend-edit-wrap" style="display:none;margin-right:8px;font-weight:400;color:#b7791f;cursor:pointer;" title="לחץ לשינוי סוף שלב התפעול לחניך זה (ברירת מחדל 30)" onclick="TraineeSystem.editOpEnd()">
+                            תפעול עד: <span id="opend-edit-val" contenteditable="false" style="border-bottom:1px dashed #b7791f;padding:0 2px;">30</span>
                         </span>
                     </span>
                 </div>
@@ -606,14 +606,14 @@ window.TraineeSystem = {
                         <div id="zone-tech" style="position:absolute;top:0;bottom:0;right:0;width:20%;
                                     background:#3498db;display:flex;align-items:center;
                                     justify-content:center;color:white;font-size:0.8em;font-weight:700;
-                                    text-shadow:0 1px 2px rgba(0,0,0,0.3);">טכני</div>
+                                    text-shadow:0 1px 2px rgba(0,0,0,0.3);">תחזוקה</div>
                         <div id="zone-ops" style="position:absolute;top:0;bottom:0;right:20%;width:40%;
                                     background:#d4a017;display:flex;align-items:center;
-                                    justify-content:center;color:#1a2a3a;font-size:0.8em;font-weight:700;">תפעולי</div>
+                                    justify-content:center;color:#1a2a3a;font-size:0.8em;font-weight:700;">תפעול</div>
                         <div id="zone-comm" style="position:absolute;top:0;bottom:0;right:60%;width:40%;
                                     background:#27ae60;display:flex;align-items:center;
                                     justify-content:center;color:white;font-size:0.8em;font-weight:700;
-                                    text-shadow:0 1px 2px rgba(0,0,0,0.3);">מסחרי</div>
+                                    text-shadow:0 1px 2px rgba(0,0,0,0.3);">נוסעים</div>
                         <div id="course-ticks" style="position:absolute;inset:0;"></div>
                     </div>
                 </div>
@@ -822,11 +822,11 @@ window.TraineeSystem = {
             <input type="number" id="ts-ins-improve-mild" step="0.5" style="width:70px;padding:5px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px;text-align:center;">
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <label style="font-size:12px;color:#555;flex:1;">מינימום שיעורים ל"מוכן להסמכה"</label>
+            <label style="font-size:12px;color:#555;flex:1;">מינימום שיעורים ל"מוכן למעבר למחלקת נהגים"</label>
             <input type="number" id="ts-ins-ready-lessons" min="1" style="width:70px;padding:5px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px;text-align:center;">
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <label style="font-size:12px;color:#555;flex:1;">ממוצע מינימלי בכל המיומנויות ל"מוכן להסמכה" (%)</label>
+            <label style="font-size:12px;color:#555;flex:1;">ממוצע מינימלי בכל המיומנויות ל"מוכן למעבר למחלקת נהגים" (%)</label>
             <input type="number" id="ts-ins-ready-avg" min="1" max="100" style="width:70px;padding:5px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px;text-align:center;">
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -935,7 +935,7 @@ window.TraineeSystem = {
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <div style="font-size:14px;font-weight:bold;color:#1a2a3a;">🚩 טסט 10 — קורס מעשי</div>
-              <div style="font-size:11px;color:#888;margin-top:2px;">נבדק לפני כניסה לשלב התפעולי (שיעור 10)</div>
+              <div style="font-size:11px;color:#888;margin-top:2px;">נבדק לפני כניסה לשלב התפעול (שיעור 10)</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <label style="font-size:11px;color:#888;white-space:nowrap;">סף שיעורים:</label>
@@ -952,7 +952,7 @@ window.TraineeSystem = {
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <div style="font-size:14px;font-weight:bold;color:#1a2a3a;">🚩 טסט 30 — קורס מעשי</div>
-              <div style="font-size:11px;color:#888;margin-top:2px;">נבדק לפני כניסה לשלב המסחרי (שיעור 30)</div>
+              <div style="font-size:11px;color:#888;margin-top:2px;">נבדק לפני כניסה לשלב הנוסעים (שיעור 30)</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <label style="font-size:11px;color:#888;white-space:nowrap;">סף שיעורים:</label>
@@ -1446,7 +1446,7 @@ window.TraineeSystem = {
         target = target > 0 ? target : 50;
         techEnd = techEnd > 0 ? techEnd : 10;
         opEnd = opEnd > 0 ? opEnd : 30;
-        // 2026-11-16: אזורי הצבע (טכני/תפעולי/מסחרי) וגם הדגלונים — לפי גבולות השלב
+        // 2026-11-16: אזורי הצבע (תחזוקה/תפעול/נוסעים) וגם הדגלונים — לפי גבולות השלב
         // של החניך ויחסית ליעד (ביעד 50 עם 10/30: 20%/40%/40%, כמו קודם).
         const _te = Math.min(techEnd, target), _oe = Math.min(Math.max(opEnd, _te), target);
         [['zone-tech', 0, _te], ['zone-ops', _te, _oe], ['zone-comm', _oe, target]].forEach(([id, a, b]) => {
@@ -1680,7 +1680,7 @@ window.TraineeSystem = {
         const t = this.trainees.find(x => String(x.id) === String(id));
         if (!t || t.archived) return;
         if (target !== 'independent' && target !== 'certification' && target !== 'none') return;
-        const names = { independent: 'נהיגה עצמאית', certification: 'הסמכה' };
+        const names = { independent: 'נהיגה עצמאית', certification: 'מעבר למחלקת נהגים' };
         if (target !== 'none' && !t.postStage) {
             // כניסה ראשונה — אין חסימה אוטומטית, רק אזהרה אם טסט הסיום טרם סומן.
             const passed = (typeof _hasMilestonePassed === 'function') && _hasMilestonePassed(t.id, _trackFinalKey(t), 0, t);
@@ -1689,7 +1689,7 @@ window.TraineeSystem = {
                 : `${t.name} טרם סומן כעבר את טסט הסיום.\nלהעביר בכל זאת לשלב "${names[target]}"?`;
             if (!confirm(msg)) return;
         } else if (target === 'certification') {
-            if (!confirm(`להעביר את ${t.name} לשלב "הסמכה"?`)) return;
+            if (!confirm(`להעביר את ${t.name} לשלב "מעבר למחלקת נהגים"?`)) return;
         }
         const at = Object.assign({}, t.postStageAt || {});
         if (target === 'none') {
@@ -1786,7 +1786,7 @@ window.TraineeSystem = {
             ? '<span style="font-size:12.5px;color:#718096;">מסלול ללא חניכה</span>'
             : '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a5568;cursor:pointer;margin:0;">'
             +   '<input type="checkbox" id="ts-nochinuch-chk" style="width:auto;margin:0;" ' + (noChinuch ? '' : 'checked') + '> ממשיך לשלב חניכה</label>';
-        // 2026-12-20, #298: שלבים ידניים אחרי החניכה — נהיגה עצמאית ← הסמכה ← סיום (הכפתור הקיים). מנהל בלבד.
+        // 2026-12-20, #298: שלבים ידניים אחרי החניכה — נהיגה עצמאית ← מעבר למחלקת נהגים ← סיום (הכפתור הקיים). מנהל בלבד.
         const _ps = (!t.archived && (t.postStage === 'independent' || t.postStage === 'certification')) ? t.postStage : null;
         const _psAt = (t.postStageAt && _ps && t.postStageAt[_ps]) ? new Date(t.postStageAt[_ps]).toLocaleDateString('he-IL') : '';
         const _psBtnStyle = 'width:auto;margin:0;padding:6px 14px;background:#e8f8f5;color:#117864;border:1.5px solid #76d7c4;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:bold;font-family:inherit;';
@@ -1795,11 +1795,11 @@ window.TraineeSystem = {
             if (!_ps) {
                 _psHtml = '<button type="button" data-ts-poststage="independent" style="' + _psBtnStyle + '">🚗 ← נהיגה עצמאית</button>';
             } else {
-                const _lbl = _ps === 'independent' ? '🚗 בנהיגה עצמאית' : '📜 בהסמכה';
+                const _lbl = _ps === 'independent' ? '🚗 בנהיגה עצמאית' : '📜 במעבר למחלקת נהגים';
                 _psHtml = '<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:#e8f8f5;color:#117864;border:1.5px solid #76d7c4;border-radius:8px;font-size:12.5px;font-weight:bold;">'
                     + _lbl + (_psAt ? ' · ' + _psAt : '')
                     + ' <a href="#" data-ts-poststage="' + (_ps === 'independent' ? 'none' : 'independent') + '" style="color:#117864;font-weight:normal;text-decoration:underline;">[חזרה]</a></span>'
-                    + (_ps === 'independent' ? '<button type="button" data-ts-poststage="certification" style="' + _psBtnStyle + '">📜 ← הסמכה</button>' : '');
+                    + (_ps === 'independent' ? '<button type="button" data-ts-poststage="certification" style="' + _psBtnStyle + '">📜 ← מעבר למחלקת נהגים</button>' : '');
             }
         }
         el.innerHTML =
@@ -1862,7 +1862,7 @@ window.TraineeSystem = {
         document.body.appendChild(ov);
         const sel = ov.querySelector('#_trk-sel');
         const prev = ov.querySelector('#_trk-preview');
-        const KEY_LABEL = { test10: 'טסט טכני', test30: 'טסט תפעולי', test50: 'טסט מסחרי', testOrbus: 'טסט הסבה' };
+        const KEY_LABEL = { test10: 'טסט תחזוקה', test30: 'טסט תפעול', test50: 'טסט נוסעים', testOrbus: 'טסט הסבה' };
         const vehOf = (tr, key) => {
             const r = _trackMilestoneRole(key);
             const s = (tr.stages || []).find(x => x && x.role === r);
@@ -2107,11 +2107,11 @@ window.TraineeSystem = {
         el.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); } };
     },
 
-    // 2026-11-16, לפי בקשת לביא: סוף השלב התפעולי לחניך בודד (למשל 35 במקום 30).
+    // 2026-11-16, לפי בקשת לביא: סוף שלב התפעול לחניך בודד (למשל 35 במקום 30).
     // ריק / 0 / ערך זהה לברירת המחדל → חוזר לברירת המחדל (נמחק t.opEnd).
     editOpEnd() {
         if (typeof currentRole !== 'undefined' && currentRole !== 'admin') {
-            showToast('רק מנהל יכול לשנות את סוף השלב התפעולי', 'warning');
+            showToast('רק מנהל יכול לשנות את סוף שלב התפעול', 'warning');
             return;
         }
         const t = this.trainees.find(x => String(x.id) === String(this.currentId));
@@ -2136,12 +2136,12 @@ window.TraineeSystem = {
             const tg = _trackStageTarget(t, 'main');
             const tech = _trackTechEnd(t);
             if (!raw || n === def) {
-                if (t.opEnd) { delete t.opEnd; this.persist(); showToast('סוף השלב התפעולי חזר לברירת המחדל (' + def + ')', 'success'); }
+                if (t.opEnd) { delete t.opEnd; this.persist(); showToast('סוף שלב התפעול חזר לברירת המחדל (' + def + ')', 'success'); }
                 this.renderDetail();
                 return;
             }
             if (!(n > tech && n <= tg)) {
-                showToast('סוף השלב התפעולי צריך להיות בין ' + (tech + 1) + ' ל-' + tg + ' (היעד)', 'warning');
+                showToast('סוף שלב התפעול צריך להיות בין ' + (tech + 1) + ' ל-' + tg + ' (היעד)', 'warning');
                 this.renderDetail();
                 return;
             }
@@ -2149,7 +2149,7 @@ window.TraineeSystem = {
                 t.opEnd = n;
                 this.persist();
                 window._traineeSummaryCache = null;
-                showToast('סוף השלב התפעולי עודכן ל-' + n + ' לחניך זה', 'success');
+                showToast('סוף שלב התפעול עודכן ל-' + n + ' לחניך זה', 'success');
             }
             this.renderDetail();
         };
@@ -2184,9 +2184,9 @@ window.TraineeSystem = {
         // בלי כבר לעמוד ב-50 סיטאדיס, כך שמעבר testOrbus כבר מוכיח את שני
         // התנאים). testOrbus הוא כעת המקור היחיד לאמת גם לכניסה לחניכה.
         const defs = [
-            {key:'test10',     label:'טסט טכני',                         threshold:_thr10},
-            {key:'test30',     label:'טסט תפעולי',                       threshold:_thr30},
-            {key:'test50',     label:'טסט מסחרי',                        threshold:_thr50},
+            {key:'test10',     label:'טסט תחזוקה',                         threshold:_thr10},
+            {key:'test30',     label:'טסט תפעול',                       threshold:_thr30},
+            {key:'test50',     label:'טסט נוסעים',                        threshold:_thr50},
             {key:'testOrbus',  label:_trackNoChinuch(t) ? 'טסט הסבה — סיום מסלול' : 'טסט הסבה — תנאי לחניכה', threshold:_thrOrb, isOrbus:true}
         ].filter(d => _trackMilestoneKeys(t).includes(d.key));
         // 2026-11-12: תוויות נקיות — טסטי ההכשרה לנהג בלי שם רכב, וטסט ההסבה בשם
@@ -2277,7 +2277,7 @@ window.TraineeSystem = {
             // תמיד יראו את אותו מספר.
             const maxL = _trackMaxLesson(t, 'main'); // מסלולים ספרינט 1
             const pct   = Math.min((maxL / 50) * 100, 100).toFixed(0);
-            const phase = maxL < _trackTechEnd(t) ? 'שלב טכני' : maxL < _trackOpEnd(t) ? 'שלב תפעולי' : 'שלב מסחרי';
+            const phase = maxL < _trackTechEnd(t) ? 'שלב תחזוקה' : maxL < _trackOpEnd(t) ? 'שלב תפעול' : 'שלב נוסעים';
             const safeName = t.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
             // Fix #75/#77: only admin may delete OR rename a trainee. Instructors could
             // previously do either permanently -- both actions are now admin-only.
@@ -2616,7 +2616,7 @@ window.TraineeSystem = {
             if (_tgtVal) _tgtVal.innerText = _tTarget;
             const _tgtWrap = this.$('target-edit-wrap');
             if (_tgtWrap) _tgtWrap.style.display = (typeof currentRole !== 'undefined' && currentRole === 'admin') ? 'inline' : 'none';
-            // 2026-11-16: סוף שלב תפעולי אישי — מוצג רק כשהיעד גדול מסוף השלב הטכני.
+            // 2026-11-16: סוף שלב תפעול אישי — מוצג רק כשהיעד גדול מסוף שלב התחזוקה.
             const _oeVal = this.$('opend-edit-val'), _oeWrap = this.$('opend-edit-wrap');
             if (_oeVal) _oeVal.innerText = _trackOpEnd(t) + (t.opEnd > 0 ? ' (אישי)' : '');
             if (_oeWrap) _oeWrap.style.display = (typeof currentRole !== 'undefined' && currentRole === 'admin' && _tTarget > _trackTechEnd(t)) ? 'inline' : 'none';
@@ -2834,7 +2834,7 @@ window.TraineeSystem = {
             let cls;
             if (_isMsBlocked) {
                 cls = 'chip-ms-blocked';
-                chip.title = `חסום — ${_msBlockAbove === _trackTechEnd(t) + 1 ? 'טסט טכני' : 'טסט תפעולי'} טרם עבר`;
+                chip.title = `חסום — ${_msBlockAbove === _trackTechEnd(t) + 1 ? 'טסט תחזוקה' : 'טסט תפעול'} טרם עבר`;
             } else if (this.selectedLessons.includes(i)) {
                 cls = 'chip-selected';
             } else if (isLocked) {
@@ -2852,7 +2852,7 @@ window.TraineeSystem = {
                     if (_isMsWarn && !_msWarnFired && !this.selectedLessons.includes(i)) {
                         _msWarnFired = true;
                         if (typeof showToast === 'function')
-                            showToast(`⚠️ שים לב: ${_msWarnAbove === _trackTechEnd(t) + 1 ? 'טסט טכני' : 'טסט תפעולי'} טרם עבר רשמית`, 'warning');
+                            showToast(`⚠️ שים לב: ${_msWarnAbove === _trackTechEnd(t) + 1 ? 'טסט תחזוקה' : 'טסט תפעול'} טרם עבר רשמית`, 'warning');
                     }
                     if (this.selectedLessons.includes(i)) {
                         if (isFree) this.selectedLessons = this.selectedLessons.filter(n => n !== i);
@@ -3412,9 +3412,9 @@ window.TraineeSystem = {
         { key: 'improveSevere',  label: '📈 שיפור בולט בביצועים',   vars: '' },
         { key: 'improveMild',    label: '📈 שיפור מתמיד',           vars: '' },
         { key: 'gap',            label: '🟠 פער תפעולי',            vars: '' },
-        { key: 'ready',          label: '🟢 מוכן להסמכה',           vars: '' },
+        { key: 'ready',          label: '🟢 מוכן למעבר למחלקת נהגים',           vars: '' },
         { key: 'stickExcellent', label: '✅ ביצועי סטיק מצוינים',    vars: '' },
-        { key: 'advancedStage',  label: '📊 שלב תפעולי מתקדם',      vars: '' },
+        { key: 'advancedStage',  label: '📊 שלב תפעול מתקדם',      vars: '' },
         { key: 'nearEnd',        label: '🏁 לקראת סיום הכשרה',      vars: '' },
         { key: 'normalProgress', label: '💡 התקדמות תקינה',         vars: '' },
         { key: 'inactivity',     label: '⏰ תזכורת המשך הכשרה',      vars: '{days}' }
@@ -3458,7 +3458,7 @@ window.TraineeSystem = {
         // כל תנאי בודק null במפורש לפני השוואה לסף (לפני התיקון, null<70 היה true
         // ב-JS, כך שכל מיומנות ריקה הפעילה בטעות את ההתרעה החמורה ביותר האפשרית).
         if (len >= cfg.readyMinLessons && avgs.every(a => a !== null && a > cfg.readyMinAvgPct)) {
-            alerts.green.push({ icon: '🟢', title: 'מוכן להסמכה', msg: this._insightText('ready') });
+            alerts.green.push({ icon: '🟢', title: 'מוכן למעבר למחלקת נהגים', msg: this._insightText('ready') });
         }
 
         // 2026-08-19: חיבור אמיתי לטאב "ספי התרעות" הקיים בהגדרות (this.settings.
@@ -3590,7 +3590,7 @@ window.TraineeSystem = {
                 alerts.info.push({ icon: '✅', title: 'ביצועי סטיק מצוינים', msg: this._insightText('stickExcellent') });
             }
             if (maxL > 30 && maxL < 45) {
-                alerts.info.push({ icon: '📊', title: 'שלב תפעולי מתקדם', msg: this._insightText('advancedStage') });
+                alerts.info.push({ icon: '📊', title: 'שלב תפעול מתקדם', msg: this._insightText('advancedStage') });
             }
             if (maxL >= 45) {
                 alerts.info.push({ icon: '🏁', title: 'לקראת סיום הכשרה', msg: this._insightText('nearEnd') });
@@ -3996,61 +3996,61 @@ window.TraineeSystem = {
     // ═══════════════════════════════════════════════════════════
 
     // 2026-08-23, לפי בקשת לביא: תוכנית ההכשרה הרשמית של סיטאדיס (50 שיעורים,
-    // מחולקת ל-3 שלבים: טכני/תפעולי/מסחרי) — משמשת כעת ככותרת/תווית לכל שיעור
+    // מחולקת ל-3 שלבים: תחזוקה/תפעול/נוסעים) — משמשת כעת ככותרת/תווית לכל שיעור
     // בטאב "דגשי ביצוע", במקום התווית הגנרית "#N" בלבד. תוכן שכבר הוזן ע"י
     // לביא נשמר ומוצג כרגיל לפי מספר השיעור — רק התווית מעל תיבת הטקסט משתנה.
     // אורבוס וחניכה ימשיכו להציג "#N" בלבד עד שתסופק תוכנית מקבילה עבורם.
     SITADIS_LESSON_TOPICS: {
-        1: { cat: 'טכני', title: 'החניך יתפעל את ארון החשמל' },
-        2: { cat: 'טכני', title: 'החניך יתפעל את שולחן העבודה' },
-        3: { cat: 'טכני', title: 'החניך יתפעל את מערכת ה HMI' },
-        4: { cat: 'טכני', title: 'החניך יתפעל את מערכת ה AVLS' },
-        5: { cat: 'טכני', title: 'החניך יתמצא בדיפו' },
-        6: { cat: 'טכני', title: 'החניך יאיץ יאט ויבלום את הרכבת' },
-        7: { cat: 'טכני', title: 'החניך יציית לאיתותים (סימון יד) תמרורי ורמזורי הדיפו' },
-        8: { cat: 'טכני', title: 'החניך ינהג על פי העקרונות' },
-        9: { cat: 'טכני', title: 'החניך יפעל על פי שמונה פעולות החירום', critical: true },
-        10: { cat: 'טכני', title: 'החניך יתייחס לשינוים בדיפו' },
-        11: { cat: 'תפעולי', title: 'החניך יתאר את מבנה הקרון' },
-        12: { cat: 'תפעולי', title: 'החניך יבצע הכנת רכבת' },
-        13: { cat: 'תפעולי', title: 'החניך יתפעל את דלתות הרכבת' },
-        14: { cat: 'תפעולי', title: 'החניך ינהג על פי מערכת התמרון' },
-        15: { cat: 'תפעולי', title: 'החניך יתאר את מבנה הקו' },
-        16: { cat: 'תפעולי', title: 'החניך יזהה את אזורי המפלגים והכיס' },
-        17: { cat: 'תפעולי', title: 'החניך יתנהל באזורי הפיקוד הבאים: דיפו, גבעה, ח"א והרצל' },
-        18: { cat: 'תפעולי', title: 'החניך ינהג על פי המהירויות הקבועות בקו' },
-        19: { cat: 'תפעולי', title: 'החניך יתקשר עם חדר הבקרה' },
-        20: { cat: 'תפעולי', title: 'החניך ינהג בקו' },
-        21: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל מכשול בקו', critical: true },
-        22: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל שריפה', critical: true },
-        23: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל שימוט', critical: true },
-        24: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל כניסה לצומת במצב מונמך', critical: true },
-        25: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל חלון שבור', critical: true },
-        26: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל פגיעה ברכב או הולך רגל כולל מילוי טופס מתאים', critical: true },
-        27: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל מפגש רכבות', critical: true },
-        28: { cat: 'תפעולי', title: 'החניך יפעל על פי נוהל ניתוק בקו', critical: true },
-        29: { cat: 'תפעולי', title: 'החניך יתפעל תקלות בלמים' },
-        30: { cat: 'תפעולי', title: 'החניך יבצע החלפת מסילות' },
-        31: { cat: 'מסחרי', title: 'החניך ינהג במתינות ובהתחשב בנוסעים' },
-        32: { cat: 'מסחרי', title: 'החניך ינהג בהתאם לזמנים בקו' },
-        33: { cat: 'מסחרי', title: 'החניך יכנס לתחנה' },
-        34: { cat: 'מסחרי', title: 'החניך יבצע עצירה מלאה בקו תחנה' },
-        35: { cat: 'מסחרי', title: 'החניך יצא מתחנה' },
-        36: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל פינוי מבוקר', critical: true },
-        37: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל פינוי חירום', critical: true },
-        38: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל נוסע במצוקה', critical: true },
-        39: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל הפרעה ברכבת', critical: true },
-        40: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל הפעלת ידית חירום', critical: true },
-        41: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל צפיפות בתחנה', critical: true },
-        42: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל אי עצירה בקו תחנה', critical: true },
-        43: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל פתיחת דלתות בצד שגוי', critical: true },
-        44: { cat: 'מסחרי', title: 'החניך יתפעל תקלות בלמים (יבצע בידוד בלם) כולל גרירה דחיפה' },
-        45: { cat: 'מסחרי', title: 'החניך יתפעל תקלות דלתות' },
-        46: { cat: 'מסחרי', title: 'החניך יכרוז על פי נהלים' },
-        47: { cat: 'מסחרי', title: 'החניך יתפעל אירוע חירום כללי מול חדר הבקרה' },
-        48: { cat: 'מסחרי', title: 'החניך ינהג על פי העקרונות' },
-        49: { cat: 'מסחרי', title: 'החניך יפעל על פי נוהל נהג במצוקה' },
-        50: { cat: 'מסחרי', title: 'החניך יצפה את הסכנות בקו' }
+        1: { cat: 'תחזוקה', title: 'החניך יתפעל את ארון החשמל' },
+        2: { cat: 'תחזוקה', title: 'החניך יתפעל את שולחן העבודה' },
+        3: { cat: 'תחזוקה', title: 'החניך יתפעל את מערכת ה HMI' },
+        4: { cat: 'תחזוקה', title: 'החניך יתפעל את מערכת ה AVLS' },
+        5: { cat: 'תחזוקה', title: 'החניך יתמצא בדיפו' },
+        6: { cat: 'תחזוקה', title: 'החניך יאיץ יאט ויבלום את הרכבת' },
+        7: { cat: 'תחזוקה', title: 'החניך יציית לאיתותים (סימון יד) תמרורי ורמזורי הדיפו' },
+        8: { cat: 'תחזוקה', title: 'החניך ינהג על פי העקרונות' },
+        9: { cat: 'תחזוקה', title: 'החניך יפעל על פי שמונה פעולות החירום', critical: true },
+        10: { cat: 'תחזוקה', title: 'החניך יתייחס לשינוים בדיפו' },
+        11: { cat: 'תפעול', title: 'החניך יתאר את מבנה הקרון' },
+        12: { cat: 'תפעול', title: 'החניך יבצע הכנת רכבת' },
+        13: { cat: 'תפעול', title: 'החניך יתפעל את דלתות הרכבת' },
+        14: { cat: 'תפעול', title: 'החניך ינהג על פי מערכת התמרון' },
+        15: { cat: 'תפעול', title: 'החניך יתאר את מבנה הקו' },
+        16: { cat: 'תפעול', title: 'החניך יזהה את אזורי המפלגים והכיס' },
+        17: { cat: 'תפעול', title: 'החניך יתנהל באזורי הפיקוד הבאים: דיפו, גבעה, ח"א והרצל' },
+        18: { cat: 'תפעול', title: 'החניך ינהג על פי המהירויות הקבועות בקו' },
+        19: { cat: 'תפעול', title: 'החניך יתקשר עם חדר הבקרה' },
+        20: { cat: 'תפעול', title: 'החניך ינהג בקו' },
+        21: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל מכשול בקו', critical: true },
+        22: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל שריפה', critical: true },
+        23: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל שימוט', critical: true },
+        24: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל כניסה לצומת במצב מונמך', critical: true },
+        25: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל חלון שבור', critical: true },
+        26: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל פגיעה ברכב או הולך רגל כולל מילוי טופס מתאים', critical: true },
+        27: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל מפגש רכבות', critical: true },
+        28: { cat: 'תפעול', title: 'החניך יפעל על פי נוהל ניתוק בקו', critical: true },
+        29: { cat: 'תפעול', title: 'החניך יתפעל תקלות בלמים' },
+        30: { cat: 'תפעול', title: 'החניך יבצע החלפת מסילות' },
+        31: { cat: 'נוסעים', title: 'החניך ינהג במתינות ובהתחשב בנוסעים' },
+        32: { cat: 'נוסעים', title: 'החניך ינהג בהתאם לזמנים בקו' },
+        33: { cat: 'נוסעים', title: 'החניך יכנס לתחנה' },
+        34: { cat: 'נוסעים', title: 'החניך יבצע עצירה מלאה בקו תחנה' },
+        35: { cat: 'נוסעים', title: 'החניך יצא מתחנה' },
+        36: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל פינוי מבוקר', critical: true },
+        37: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל פינוי חירום', critical: true },
+        38: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל נוסע במצוקה', critical: true },
+        39: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל הפרעה ברכבת', critical: true },
+        40: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל הפעלת ידית חירום', critical: true },
+        41: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל צפיפות בתחנה', critical: true },
+        42: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל אי עצירה בקו תחנה', critical: true },
+        43: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל פתיחת דלתות בצד שגוי', critical: true },
+        44: { cat: 'נוסעים', title: 'החניך יתפעל תקלות בלמים (יבצע בידוד בלם) כולל גרירה דחיפה' },
+        45: { cat: 'נוסעים', title: 'החניך יתפעל תקלות דלתות' },
+        46: { cat: 'נוסעים', title: 'החניך יכרוז על פי נהלים' },
+        47: { cat: 'נוסעים', title: 'החניך יתפעל אירוע חירום כללי מול חדר הבקרה' },
+        48: { cat: 'נוסעים', title: 'החניך ינהג על פי העקרונות' },
+        49: { cat: 'נוסעים', title: 'החניך יפעל על פי נוהל נהג במצוקה' },
+        50: { cat: 'נוסעים', title: 'החניך יצפה את הסכנות בקו' }
     },
 
     // 2026-08-23, לפי בקשת לביא: תוכנית ההכשרה של אורבוס (7 שיעורים). ללא חלוקה
@@ -4141,16 +4141,16 @@ window.TraineeSystem = {
                      : type === 'orbus'   ? this.ORBUS_LESSON_TOPICS
                      : type === 'chinuch' ? this.CHINUCH_LESSON_TOPICS
                      : null;
-        // אותם צבעי ירוק/כתום/כחול המשמשים לשלבי טכני/תפעולי/מסחרי בפס ההתקדמות
+        // אותם צבעי ירוק/כתום/כחול המשמשים לשלבי תחזוקה/תפעול/נוסעים בפס ההתקדמות
         // של החניך, כדי ששתי התצוגות יתאמו חזותית (רלוונטי לסיטאדיס בלבד).
-        const CAT_COLORS = { 'טכני': '#27ae60', 'תפעולי': '#f39c12', 'מסחרי': '#3498db' };
+        const CAT_COLORS = { 'תחזוקה': '#27ae60', 'תפעול': '#f39c12', 'נוסעים': '#3498db' };
         let html = '';
         let _lastCat = null;
         for (let n = 1; n <= count; n++) {
             const val = data[n] || '';
             const topic = topics ? topics[n] : null;
             const catColor = (topic && topic.cat) ? (CAT_COLORS[topic.cat] || '#888') : '#888';
-            // כותרת קטגוריה (טכני/תפעולי/מסחרי) כשהיא משתנה — רק לסיטאדיס, שיש לו קטגוריות.
+            // כותרת קטגוריה (תחזוקה/תפעול/נוסעים) כשהיא משתנה — רק לסיטאדיס, שיש לו קטגוריות.
             if (topic && topic.cat && topic.cat !== _lastCat) {
                 _lastCat = topic.cat;
                 html += '<div style="flex-shrink:0;margin:' + (n === 1 ? '0' : '18px') + ' 0 6px;padding:5px 10px;background:' + catColor + '1a;border-right:4px solid ' + catColor + ';border-radius:6px;font-size:12px;font-weight:bold;color:' + catColor + ';">' + _esc(_lastCat) + '</div>';
@@ -4403,7 +4403,7 @@ window.TraineeSystem = {
         box.innerHTML = '<div style="border:1.5px solid #4a7fd6;border-radius:12px;padding:14px 16px;background:#fff;">'
             + '<div style="font-size:11px;color:#888;">שם המסלול · נוצר אוטומטית</div>'
             + '<div id="ts-trk-name" style="font-size:16px;font-weight:bold;color:#1a2a3a;margin-bottom:6px;"></div>'
-            + row(1, 'הכשרה לנהג', 'חובה · טסט 10 · טסט 30 · טסט סיום · טכני / תפעולי / מסחרי',
+            + row(1, 'הכשרה לנהג', 'חובה · טסט 10 · טסט 30 · טסט סיום · תחזוקה / תפעול / נוסעים',
                 '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><label style="font-size:12px;color:#555;">רכב</label>' + vehSel('ts-trk-mv', main ? main.vehicle : 'orbus')
                 + '<label style="font-size:12px;color:#555;">מספר שיעורים</label>' + num('ts-trk-mn', mainN) + '</div>')
             + row(2, 'הסבה לנייד', 'אופציונלי · טסט סיום',
