@@ -511,7 +511,7 @@ function v100NavTo(tab){
     // Populate the inline settings section
     try{_populateSettingsInline();}catch(e){console.warn('settings populate:',e);}
     const el=document.getElementById('settingsSection');
-    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    window.scrollTo(0,0);
     return;
   }
 
@@ -540,11 +540,7 @@ function v100NavTo(tab){
   const activeSectionId = activeSectionIdMap[tab];
   if (activeSectionId) {
     const el = document.getElementById(activeSectionId);
-    if (el) {
-      try {
-        el.scrollIntoView({behavior:'smooth',block:'start'});
-      } catch(e) {}
-    }
+    window.scrollTo(0,0);
   }
 
   const actions={
@@ -680,7 +676,7 @@ function v100InstrNavTo(tab){
   const secId=sectionIdMap[tab];
   if(secId){
     const el=document.getElementById(secId);
-    if(el){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+    window.scrollTo(0,0);
   }
 
   const instrActions={

@@ -434,7 +434,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ts.addEventListener('toggle', () => {
       if (ts.open) {
         _initTraineeIfNeeded();
-        setTimeout(() => ts.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       }
     });
   }

@@ -83,13 +83,22 @@
             archiveReason: { category: 'other', categoryLabel: 'אחר', text: 'דמה', by: 'seed' } }]
     ];
 
+    // #325: מסלולים נוספים, כדי שפילוח המסלולים ייבדק. כל חניך רביעי בקורס.
+    const TRACK_PROFILES = [
+        [0, 12, ['test10'], { trackId: 'orb50' }],
+        [0, 30, ['test10'], { trackId: 'orb50-sit7' }],
+        [0, 4, [], { trackId: 'orb7' }],
+        [0, 22, ['test10'], { trackId: 'orb50' }],
+        [0, 8, [], { trackId: 'orb50-sit7' }]
+    ];
+
     function buildCourses() {
         const milestones = {};
         let serial = 0;
         const course = (id, name, count, isDefault, priority) => {
             const trainees = {};
             for (let i = 0; i < count; i++, serial++) {
-                const [n, orbus, passed, extra] = PROFILES[i % PROFILES.length];
+                const [n, orbus, passed, extra] = i % 4 === 3 ? TRACK_PROFILES[serial % TRACK_PROFILES.length] : PROFILES[i % PROFILES.length];
                 const tid = String(1700000000000 + serial) + '_seed';
                 const instr = INSTRS[i % 4];
                 trainees[tid] = Object.assign({
