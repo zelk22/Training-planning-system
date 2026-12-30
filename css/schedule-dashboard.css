@@ -575,6 +575,8 @@ body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
 .tsm-code input[type=color]{flex:0 0 38px;height:34px;padding:2px;}
 .tsm-code input.tsm-codename{flex:0 0 68px;}
 .tsm-code input[dir=ltr]{text-align:center;}
+#tsbModal{z-index:9500;}
+#tsbModal input{width:100%;box-sizing:border-box;margin:0;font-size:16px;}
 .tsm-text{display:flex;flex-direction:column;flex:1;font-size:13px;}
 .tsm-text span{color:#888;font-size:12px;}
 body.dark-mode .tsm-row{border-color:#3a4060;}

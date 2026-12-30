@@ -9,6 +9,8 @@ let _tsRefs = [];
 function traineeSchedDayPath(date) { return `${TS_ROOT}/days/${String(date).slice(0, 7)}/${date}`; }
 function _tsIsDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d)); }
 function _tsIsKey(k) { return typeof k === 'string' && k.length > 0 && !/[.#$\[\]\/]/.test(k); }
+// דף החניכים (#329): עדכון אחרי כל שינוי בעותק המפורסם.
+function _tsBoardChanged() { if (typeof tsBoardRefresh === 'function') tsBoardRefresh(); }
 function _tsUser() { return (typeof currentUserName !== 'undefined' && currentUserName) || '—'; }
 function _tsLog(type, details) { if (typeof _logAction === 'function') _logAction(type, details); }
 // מחזיר סיבה אם אסור לכתוב, או null.
@@ -104,6 +106,7 @@ async function tsWriteDay(date, changes) {
     }
     const res = await _tsUpdate(updates);
     if (res.ok) _tsLog('trainee_sched_save', `${date} · ${keys.length} חניכים`);
+    if (res.ok && Object.keys(updates).some(p => p.startsWith(`${base}/pub/`))) _tsBoardChanged();
     return res;
 }
 function tsWriteAssign(date, traineeKey, rec) { return tsWriteDay(date, { [traineeKey]: rec }); }
@@ -151,6 +154,7 @@ async function tsPublish(dates) {
     }
     await _tsUpdate(again);
     _tsLog('trainee_sched_publish', done.join(', '));
+    if (done.length) _tsBoardChanged();
     return { ok: true, published: done.length, changedDuringPublish: Object.keys(again).length };
 }
 function _tsStable(v) {
@@ -218,6 +222,7 @@ async function tsSaveSettings(patch) {
     });
     const res = await _tsUpdate(updates);
     if (res.ok) _tsLog('trainee_sched_settings', Object.keys(patch || {}).join(', '));
+    if (res.ok && patch && patch.codes) _tsBoardChanged();
     return res;
 }
 // type = {label, behavior} לשמירה; null = מחיקה (נחסמת כשיש אילוצים פעילים).

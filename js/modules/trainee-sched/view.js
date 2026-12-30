@@ -131,6 +131,7 @@ function _tsvToolbar(courses) {
     item('↩ בטל הצעה', tsvUndo, _tsvBusy);
     if (_tsvMode === 'day') item('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
     item(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen);
+    if (tsBoardAvailable()) item('🔗 דף החניכים', tsBoardOpen);
     item('📊 ייצוא ל-Excel', tsvExport);
     item('🖨️ הדפסה', tsvPrint);
     more.append(_tsvEl('summary', '', '⋯ עוד'), menu);
@@ -172,7 +173,7 @@ async function tsvRender() {
     wrap.textContent = '';
     wrap.appendChild(_tsvToolbar(courses));
     wrap.appendChild(_tsvMode === 'day' ? _tsvDayView(_tsvDate, trainees) : _tsvMatrixView(range, trainees));
-    wrap.appendChild(_tsvEl('div', 'tsv-note', 'החניכים יראו רק ימים שפורסמו (דף החניכים עדיין לא נפתח). ביום שפורסם, שינוי ידני מתעדכן מייד.'));
+    wrap.appendChild(_tsvEl('div', 'tsv-note', 'החניכים יראו רק ימים שפורסמו (בדף החניכים: השבוע ושבוע הבא). ביום שפורסם, שינוי ידני מתעדכן מייד.'));
     const scroll = wrap.querySelector('.tsv-scroll');
     if (scroll) {
         scroll.dataset.range = rangeKey;
