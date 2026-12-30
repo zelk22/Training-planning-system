@@ -703,3 +703,7 @@ body.dark-mode .mwk th.mwk-today{background:#8e44ad;color:#fff;}
 /* #324: בלי כותרת מתקפלת לחניכים — תתי-הטאבים מתחת לסרגל הראשי */
 #traineeSection > summary{display:none;}
 .mentor-mode #v100InstrSubNav .v100-sub-group[data-dim="trainees"]{display:none;}
+
+/* #326: תשתית בתתי-טאבים — אצל המנהל בלי כותרות מתקפלות */
+#managerView #manualSection > summary,#instrView #manualSection > summary,#managerView #dayPlannerDetails > summary{display:none;}
+#managerView #manualSection > .manual-inner,#instrView #manualSection > .manual-inner{padding-top:16px;}

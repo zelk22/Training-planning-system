@@ -1178,7 +1178,7 @@ function _renderTraineeSummaryPanel() {
     var clickable=_isAdm&&cat;
     if(cat==='tracks') return '<button onclick="var b=document.getElementById(\'ts-track-breakdown\');if(b)b.style.display=b.style.display===\'none\'?\'flex\':\'none\';" '
       +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:pointer;background:'+bg+';border-radius:10px;padding:10px 6px;text-align:center;">'
-      +'<div style="font-size:11px;color:#888;margin-bottom:4px;white-space:nowrap;">'+lbl+' ▾</div>'
+      +'<div style="font-size:11px;color:#888;margin-bottom:4px;white-space:nowrap;">'+lbl+' <span style="font-size:18px;line-height:0;vertical-align:-1px;color:#2980b9;">▾</span></div>'
       +'<div style="font-size:22px;font-weight:bold;color:'+fg+';">'+val+'</div></button>';
     return '<button '+(clickable?'onclick="try{TraineeSystem.showArchivedTrainees(\''+cat+'\');}catch(e){}" ':'')
       +'style="width:auto;margin:0;font-family:inherit;border:none;cursor:'+(clickable?'pointer':'default')+';background:'+bg+';border-radius:10px;padding:10px 6px;text-align:center;">'

@@ -340,7 +340,7 @@ function applyFavoriteRoute(i){
 
   const ms=document.getElementById('manualSection');
 
-  if(ms)ms.open=true;
+  v100RevealManual();if(ms)ms.open=true;
 
   resetS(); // clear visual segment selections
 
@@ -382,7 +382,7 @@ function applyFavoriteRouteToPlanner(i){
 
   const ms=document.getElementById('manualSection');
 
-  if(ms)ms.open=true;
+  v100RevealManual();if(ms)ms.open=true;
 
   resetS();
 

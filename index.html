@@ -16,20 +16,20 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 261</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 262</title>
 
-<link rel="stylesheet" href="css/base.css?v=325">
-<link rel="stylesheet" href="css/planner-trips.css?v=325">
-<link rel="stylesheet" href="css/responsive.css?v=325">
-<link rel="stylesheet" href="css/views.css?v=325">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=325">
+<link rel="stylesheet" href="css/base.css?v=326">
+<link rel="stylesheet" href="css/planner-trips.css?v=326">
+<link rel="stylesheet" href="css/responsive.css?v=326">
+<link rel="stylesheet" href="css/views.css?v=326">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=326">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/env.js?v=325"></script>
-<script src="js/core/boot.js?v=325"></script>
+<script src="js/core/env.js?v=326"></script>
+<script src="js/core/boot.js?v=326"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -975,6 +975,11 @@
       </button>
     </nav>
     <div class="v100-sub-nav" id="v100SubNav" style="display:none;">
+      <div class="v100-sub-group" data-dim="infra">
+        <button type="button" class="v100-sub-tab" onclick="v100InfraView('log')" id="navSubInfraLog">יומן נסיעות</button>
+        <button type="button" class="v100-sub-tab" onclick="v100InfraView('manual')" id="navSubInfraManual">הוספת נסיעה ידנית</button>
+        <button type="button" class="v100-sub-tab" onclick="v100InfraView('plan')" id="navSubInfraPlan">תכנון יום הדרכה</button>
+      </div>
       <div class="v100-sub-group" data-dim="trainees">
           <button type="button" class="v100-sub-tab" id="trainee-subtab-dash" onclick="_setTraineeSubView('dash')">דשבורד</button>
           <button type="button" class="v100-sub-tab" id="trainee-subtab-files" onclick="_setTraineeSubView('files')">תיקים</button>
@@ -1078,6 +1083,10 @@
         </button>
       </nav>
       <div class="v100-sub-nav" id="v100InstrSubNav" style="display:none;">
+        <div class="v100-sub-group" data-dim="infra">
+          <button type="button" class="v100-sub-tab" onclick="v100InstrInfraView('log')" id="navInstrSubLog">יומן נסיעות</button>
+          <button type="button" class="v100-sub-tab" onclick="v100InstrInfraView('manual')" id="navInstrSubManual">הוספת נסיעה ידנית</button>
+        </div>
         <div class="v100-sub-group" data-dim="trainees">
           <button type="button" class="v100-sub-tab" id="trainee-subtab-dash-i" onclick="_setTraineeSubView('dash')">דשבורד</button>
           <button type="button" class="v100-sub-tab" id="trainee-subtab-files-i" onclick="_setTraineeSubView('files')">תיקים</button>
@@ -1179,7 +1188,7 @@
       </div>
     </div>
 
-    <details id="timelineSectionInstr" class="timeline-section" style="padding:0;">
+    <details open id="timelineSectionInstr" class="timeline-section" style="padding:0;">
       <summary style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;cursor:pointer;list-style:none;user-select:none;" onclick="setTimeout(()=>{if(document.getElementById('timelineSectionInstr').open)renderGanttInto('ganttGridInstr');},0)">
         <h4 style="margin:0;color:var(--primary);">📊 ציר זמן — כל הצוות</h4>
         <span id="timelineToggleArrowInstr" style="font-size:13px;color:#888;transition:transform .2s;">▼</span>
@@ -2083,7 +2092,7 @@
 
   <!-- ── GANTT TIMELINE ────────────────────────────── -->
 
-  <details id="timelineSectionAdmin" class="timeline-section" style="padding:0;">
+  <details open id="timelineSectionAdmin" class="timeline-section" style="padding:0;">
     <summary style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 20px;cursor:pointer;list-style:none;user-select:none;" onclick="setTimeout(()=>{if(document.getElementById('timelineSectionAdmin').open)renderTimeline();},0)">
       <h4 style="margin:0;color:var(--primary);">📊 ציר זמן נסיעות</h4>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -2457,40 +2466,40 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=325"></script>
+<script src="js/modules/trainees/trainee-system.js?v=326"></script>
 
-<script src="js/core/helpers.js?v=325"></script>
-<script src="js/core/utils-auth.js?v=325"></script>
-<script src="js/modules/messages/messages.js?v=325"></script>
-<script src="js/shared/tracks.js?v=325"></script>
-<script src="js/core/nav.js?v=325"></script>
-<script src="js/core/data.js?v=325"></script>
-<script src="js/modules/trips/ui-renders.js?v=325"></script>
-<script src="js/modules/settings/settings.js?v=325"></script>
-<script src="js/modules/schedule/shifts-core.js?v=325"></script>
-<script src="js/modules/schedule/schedule.js?v=325"></script>
-<script src="js/modules/settings/reset.js?v=325"></script>
-<script src="js/modules/trips/auto-generate.js?v=325"></script>
-<script src="js/modules/schedule/shift-management.js?v=325"></script>
-<script src="js/modules/trips/trip-edit.js?v=325"></script>
-<script src="js/core/preview-and-weekly.js?v=325"></script>
-<script src="js/modules/guide/guide.js?v=325"></script>
-<script src="js/modules/schedule/approval.js?v=325"></script>
-<script src="js/modules/reports/dashboard.js?v=325"></script>
-<script src="js/modules/reports/unified-report.js?v=325"></script>
-<script src="js/modules/reports/task-reports.js?v=325"></script>
-<script src="js/modules/demo/demo.js?v=325"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=325"></script>
-<script src="js/modules/notes/notes.js?v=325"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=325"></script>
-<script src="js/modules/trainees/summary.js?v=325"></script>
-<script src="js/modules/trainee-sched/logic.js?v=325"></script>
-<script src="js/modules/trainee-sched/data.js?v=325"></script>
-<script src="js/modules/trainee-sched/daily-ui.js?v=325"></script>
-<script src="js/modules/trainee-sched/view.js?v=325"></script>
-<script src="js/modules/trainee-sched/view-grid.js?v=325"></script>
-<script src="js/modules/trainee-sched/manage.js?v=325"></script>
-<script src="js/modules/trainee-sched/test-seed.js?v=325"></script>
+<script src="js/core/helpers.js?v=326"></script>
+<script src="js/core/utils-auth.js?v=326"></script>
+<script src="js/modules/messages/messages.js?v=326"></script>
+<script src="js/shared/tracks.js?v=326"></script>
+<script src="js/core/nav.js?v=326"></script>
+<script src="js/core/data.js?v=326"></script>
+<script src="js/modules/trips/ui-renders.js?v=326"></script>
+<script src="js/modules/settings/settings.js?v=326"></script>
+<script src="js/modules/schedule/shifts-core.js?v=326"></script>
+<script src="js/modules/schedule/schedule.js?v=326"></script>
+<script src="js/modules/settings/reset.js?v=326"></script>
+<script src="js/modules/trips/auto-generate.js?v=326"></script>
+<script src="js/modules/schedule/shift-management.js?v=326"></script>
+<script src="js/modules/trips/trip-edit.js?v=326"></script>
+<script src="js/core/preview-and-weekly.js?v=326"></script>
+<script src="js/modules/guide/guide.js?v=326"></script>
+<script src="js/modules/schedule/approval.js?v=326"></script>
+<script src="js/modules/reports/dashboard.js?v=326"></script>
+<script src="js/modules/reports/unified-report.js?v=326"></script>
+<script src="js/modules/reports/task-reports.js?v=326"></script>
+<script src="js/modules/demo/demo.js?v=326"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=326"></script>
+<script src="js/modules/notes/notes.js?v=326"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=326"></script>
+<script src="js/modules/trainees/summary.js?v=326"></script>
+<script src="js/modules/trainee-sched/logic.js?v=326"></script>
+<script src="js/modules/trainee-sched/data.js?v=326"></script>
+<script src="js/modules/trainee-sched/daily-ui.js?v=326"></script>
+<script src="js/modules/trainee-sched/view.js?v=326"></script>
+<script src="js/modules/trainee-sched/view-grid.js?v=326"></script>
+<script src="js/modules/trainee-sched/manage.js?v=326"></script>
+<script src="js/modules/trainee-sched/test-seed.js?v=326"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">

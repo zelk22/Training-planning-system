@@ -1032,7 +1032,7 @@ function startEdit(tripId){
 
   }
 
-  updateUI();val();
+  v100RevealManual();updateUI();val();
 
 }
 
