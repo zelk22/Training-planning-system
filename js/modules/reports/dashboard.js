@@ -34,9 +34,6 @@ async function loadMonthlyDash(){
   const label=_period.label;
   const lbl=document.getElementById('monthlyDashLabel');
   if(lbl&&!_isRangeMode)lbl.textContent=label;
-  // Add קורס מעשי סיטאדיס title above instructor table
-  const tableTitle=document.getElementById('monthlyTableTitle');
-  if(tableTitle)tableTitle.innerHTML='<span style="font-size:15px;font-weight:bold;color:var(--primary);">🚇 קורס מעשי סיטאדיס</span>';
   const tbody=document.getElementById('monthlyInstrBody');
   const kpiEl=document.getElementById('monthlyKPIs');
   if(tbody)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:16px;">⏳ טוען נתוני ' + (_isRangeMode?'טווח':'חודש') + '...</td></tr>';
@@ -1839,15 +1836,15 @@ function switchToInstructorView(previewName){
 // ══════════════════════════════════════════════════════════════════════
 // DASHBOARD TAB SWITCHER (restored)
 // ══════════════════════════════════════════════════════════════════════
-let _activeDashTab=null;
+let _activeDashTab='course';
 async function switchDashTab(tab){
-  const tabs={segments:'dashTabSegments',timesheet:'dashTabTimesheet',compare:'dashTabCompare',coverage:'dashTabCoverage',efficiency:'dashTabEfficiency',delays:'dashTabDelays',tasks:'dashTabTasks'};
-  const btns={segments:'tabSegs',timesheet:'tabTime',compare:'tabComp',coverage:'tabCov',efficiency:'tabEff',delays:'tabDelays',tasks:'tabTasks'};
+  const tabs={course:'dashTabCourse',segments:'dashTabSegments',timesheet:'dashTabTimesheet',compare:'dashTabCompare',coverage:'dashTabCoverage',efficiency:'dashTabEfficiency',delays:'dashTabDelays',tasks:'dashTabTasks'};
+  const btns={course:'tabCourse',segments:'tabSegs',timesheet:'tabTime',compare:'tabComp',coverage:'tabCov',efficiency:'tabEff',delays:'tabDelays',tasks:'tabTasks'};
   // 2026-09-15, דיון #227 שלב 2: כל הטאבים רופקטרו לתמוך בטווח מותאם —
   // timesheet/compare עודכנו לקרוא ל-_dashPeriodStrs()/טווחים עצמאיים;
   // segments/coverage/efficiency התבררו כבר-אז בלתי-תלויים ב-yr/mo (קוראים
   // מ-_monthHistoryCache הכללי או מבורר שבוע עצמאי) — החסימה משלב 1 הוסרה.
-  const newTab=(_activeDashTab===tab)?null:tab;
+  const newTab=tab; // #327: תמיד טאב אחד פתוח — לחיצה על הפעיל לא סוגרת
   _activeDashTab=newTab;
   Object.entries(tabs).forEach(([k,id])=>{
     const el=document.getElementById(id);const btn=document.getElementById(btns[k]);
@@ -1855,7 +1852,6 @@ async function switchDashTab(tab){
     if(el)el.style.display=active?'block':'none';
     if(btn){btn.style.background=active?'#2980b9':'#f0f4f8';btn.style.color=active?'white':'#555';btn.style.border=active?'none':'1px solid #dde';}
   });
-  if(!newTab)return;
   if(newTab==='timesheet')renderTimesheet();
   if(newTab==='segments'&&Object.keys(_monthHistoryCache||{}).length)renderSegmentAnalysis();
   if(newTab==='compare')initCompareSelects();

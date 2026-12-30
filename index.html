@@ -16,20 +16,20 @@
 
 <meta http-equiv="Expires" content="0">
 
-<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 262</title>
+<title>מערכת תכנון הדרכה - רכבת V100 - DEPLOYED 263</title>
 
-<link rel="stylesheet" href="css/base.css?v=326">
-<link rel="stylesheet" href="css/planner-trips.css?v=326">
-<link rel="stylesheet" href="css/responsive.css?v=326">
-<link rel="stylesheet" href="css/views.css?v=326">
-<link rel="stylesheet" href="css/schedule-dashboard.css?v=326">
+<link rel="stylesheet" href="css/base.css?v=327">
+<link rel="stylesheet" href="css/planner-trips.css?v=327">
+<link rel="stylesheet" href="css/responsive.css?v=327">
+<link rel="stylesheet" href="css/views.css?v=327">
+<link rel="stylesheet" href="css/schedule-dashboard.css?v=327">
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js" defer></script>
-<script src="js/core/env.js?v=326"></script>
-<script src="js/core/boot.js?v=326"></script>
+<script src="js/core/env.js?v=327"></script>
+<script src="js/core/boot.js?v=327"></script>
   
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -1443,7 +1443,6 @@
       <button onclick="openWeeklySchedModal(_weekAnchorDate)" id="schedEditWeekBtn" style="display:none;width:auto !important;margin:2px;padding:8px 14px;background:#2980b9;color:white;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">✏️ עריכה</button>
       <button onclick="toggleApprovalPanel()" id="approvalToggleBtn" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#fef9e7;border:1px solid #f0c050;color:#856404;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;position:relative;">📋 אישור שיבוצים <span id="approvalBadge" style="display:none;background:#e74c3c;color:white;border-radius:10px;padding:1px 5px;font-size:10px;font-weight:bold;margin-right:3px;"></span></button>
       <button onclick="autoGenerateTripsFromSchedule()" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#27ae60;color:white;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">⚡ תכנן נסיעות</button>
-      <button onclick="toggleMonthlyDash()" id="monthlyDashBtn" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#eaf4fd;border:1px solid var(--secondary);color:var(--secondary);border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">📊 דשבורד חודשי</button>
       <button onclick="openNotesModal()" style="width:auto !important;display:inline-block;margin:2px;padding:8px 14px;background:#fef08a;border:1px solid #eab308;color:#713f12;border-radius:7px;cursor:pointer;font-size:12px;font-weight:bold;">📌 פתקים</button>
     </div>
 
@@ -1548,7 +1547,7 @@
   <div class="schedule-section" id="monthlyDashPanel" style="display:none;margin-bottom:18px;">
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
-      <h4 style="margin:0;color:var(--primary);">📊 דשבורד חודשי</h4>
+      <h4 style="margin:0;color:var(--primary);">📊 סיכום חודשי</h4>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <div style="display:flex;gap:2px;background:#f0f4f8;border-radius:7px;padding:2px;">
           <button onclick="_setDashPeriodMode('month')" id="dashModeMonthBtn" style="width:auto;border:none;border-radius:5px;padding:5px 10px;cursor:pointer;font-size:11px;font-weight:bold;background:#2980b9;color:#fff;">חודש</button>
@@ -1583,10 +1582,20 @@
     <!-- KPI row -->
     <div id="monthlyKPIs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;"></div>
 
-    <!-- Per-instructor table -->
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;margin-top:4px;">
-      <div style="font-size:15px;font-weight:bold;color:var(--primary);">🚇 קורס מעשי סיטאדיס</div>
+    <!-- ══ SUB-TABS for additional analytics ══ -->
+    <div style="display:flex;gap:6px;margin:16px 0 12px;border-bottom:2px solid #e8eef6;padding-bottom:0;flex-wrap:wrap;">
+      <button onclick="switchDashTab('course')" id="tabCourse" style="width:auto;padding:8px 16px;background:#2980b9;color:white;border:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-1px;">🚇 קורס מעשי</button>
+      <button onclick="switchDashTab('tasks')" id="tabTasks" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-1px;">📋 משימות</button>
+      
+      <button onclick="switchDashTab('timesheet')" id="tabTime" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">🕐 גיליון נוכחות</button>
+      <button onclick="switchDashTab('compare')" id="tabComp" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">📈 השוואת תקופות</button>
+      <button onclick="switchDashTab('coverage')" id="tabCov" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">📅 כיסוי שיבוץ</button>
+      <button onclick="switchDashTab('efficiency')" id="tabEff" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">⚡ יעילות מסלול</button>
+      <button onclick="switchDashTab('delays')" id="tabDelays" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">⏱️ עיכובים</button>
     </div>
+
+    <!-- TAB: Practical course (default) -->
+    <div id="dashTabCourse">
     <div style="overflow-x:auto;">
       <table class="mgmt-table" id="monthlyInstrTable" style="width:100%;min-width:500px;">
         <thead><tr>
@@ -1604,16 +1613,6 @@
         </tbody>
       </table>
     </div>
-
-    <!-- ══ SUB-TABS for additional analytics ══ -->
-    <div style="display:flex;gap:6px;margin:16px 0 12px;border-bottom:2px solid #e8eef6;padding-bottom:0;flex-wrap:wrap;">
-      <button onclick="switchDashTab('tasks')" id="tabTasks" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-1px;">📋 משימות</button>
-      
-      <button onclick="switchDashTab('timesheet')" id="tabTime" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">🕐 גיליון נוכחות</button>
-      <button onclick="switchDashTab('compare')" id="tabComp" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">📈 השוואת תקופות</button>
-      <button onclick="switchDashTab('coverage')" id="tabCov" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">📅 כיסוי שיבוץ</button>
-      <button onclick="switchDashTab('efficiency')" id="tabEff" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">⚡ יעילות מסלול</button>
-      <button onclick="switchDashTab('delays')" id="tabDelays" style="width:auto;padding:8px 16px;background:#f0f4f8;color:#555;border:1px solid #dde;border-bottom:none;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:bold;margin-bottom:-2px;">⏱️ עיכובים</button>
     </div>
 
     <!-- TAB: Timesheet -->
@@ -2466,40 +2465,40 @@
 </div><!-- /container -->
 
 <!-- ══ TRAINEE SYSTEM ══════════════════════════════ -->
-<script src="js/modules/trainees/trainee-system.js?v=326"></script>
+<script src="js/modules/trainees/trainee-system.js?v=327"></script>
 
-<script src="js/core/helpers.js?v=326"></script>
-<script src="js/core/utils-auth.js?v=326"></script>
-<script src="js/modules/messages/messages.js?v=326"></script>
-<script src="js/shared/tracks.js?v=326"></script>
-<script src="js/core/nav.js?v=326"></script>
-<script src="js/core/data.js?v=326"></script>
-<script src="js/modules/trips/ui-renders.js?v=326"></script>
-<script src="js/modules/settings/settings.js?v=326"></script>
-<script src="js/modules/schedule/shifts-core.js?v=326"></script>
-<script src="js/modules/schedule/schedule.js?v=326"></script>
-<script src="js/modules/settings/reset.js?v=326"></script>
-<script src="js/modules/trips/auto-generate.js?v=326"></script>
-<script src="js/modules/schedule/shift-management.js?v=326"></script>
-<script src="js/modules/trips/trip-edit.js?v=326"></script>
-<script src="js/core/preview-and-weekly.js?v=326"></script>
-<script src="js/modules/guide/guide.js?v=326"></script>
-<script src="js/modules/schedule/approval.js?v=326"></script>
-<script src="js/modules/reports/dashboard.js?v=326"></script>
-<script src="js/modules/reports/unified-report.js?v=326"></script>
-<script src="js/modules/reports/task-reports.js?v=326"></script>
-<script src="js/modules/demo/demo.js?v=326"></script>
-<script src="js/modules/reports/xlsx-and-filters.js?v=326"></script>
-<script src="js/modules/notes/notes.js?v=326"></script>
-<script src="js/modules/trainees/trainee-demo.js?v=326"></script>
-<script src="js/modules/trainees/summary.js?v=326"></script>
-<script src="js/modules/trainee-sched/logic.js?v=326"></script>
-<script src="js/modules/trainee-sched/data.js?v=326"></script>
-<script src="js/modules/trainee-sched/daily-ui.js?v=326"></script>
-<script src="js/modules/trainee-sched/view.js?v=326"></script>
-<script src="js/modules/trainee-sched/view-grid.js?v=326"></script>
-<script src="js/modules/trainee-sched/manage.js?v=326"></script>
-<script src="js/modules/trainee-sched/test-seed.js?v=326"></script>
+<script src="js/core/helpers.js?v=327"></script>
+<script src="js/core/utils-auth.js?v=327"></script>
+<script src="js/modules/messages/messages.js?v=327"></script>
+<script src="js/shared/tracks.js?v=327"></script>
+<script src="js/core/nav.js?v=327"></script>
+<script src="js/core/data.js?v=327"></script>
+<script src="js/modules/trips/ui-renders.js?v=327"></script>
+<script src="js/modules/settings/settings.js?v=327"></script>
+<script src="js/modules/schedule/shifts-core.js?v=327"></script>
+<script src="js/modules/schedule/schedule.js?v=327"></script>
+<script src="js/modules/settings/reset.js?v=327"></script>
+<script src="js/modules/trips/auto-generate.js?v=327"></script>
+<script src="js/modules/schedule/shift-management.js?v=327"></script>
+<script src="js/modules/trips/trip-edit.js?v=327"></script>
+<script src="js/core/preview-and-weekly.js?v=327"></script>
+<script src="js/modules/guide/guide.js?v=327"></script>
+<script src="js/modules/schedule/approval.js?v=327"></script>
+<script src="js/modules/reports/dashboard.js?v=327"></script>
+<script src="js/modules/reports/unified-report.js?v=327"></script>
+<script src="js/modules/reports/task-reports.js?v=327"></script>
+<script src="js/modules/demo/demo.js?v=327"></script>
+<script src="js/modules/reports/xlsx-and-filters.js?v=327"></script>
+<script src="js/modules/notes/notes.js?v=327"></script>
+<script src="js/modules/trainees/trainee-demo.js?v=327"></script>
+<script src="js/modules/trainees/summary.js?v=327"></script>
+<script src="js/modules/trainee-sched/logic.js?v=327"></script>
+<script src="js/modules/trainee-sched/data.js?v=327"></script>
+<script src="js/modules/trainee-sched/daily-ui.js?v=327"></script>
+<script src="js/modules/trainee-sched/view.js?v=327"></script>
+<script src="js/modules/trainee-sched/view-grid.js?v=327"></script>
+<script src="js/modules/trainee-sched/manage.js?v=327"></script>
+<script src="js/modules/trainee-sched/test-seed.js?v=327"></script>
 
 <!-- ══ TRAINEE ASSIGN MODAL ═══════════════════════════════ -->
 <div id="traineeAssignModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
