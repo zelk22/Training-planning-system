@@ -9,6 +9,24 @@ const TS_BUILTIN_TYPES = {
 function tsSettings(s) {
     return Object.assign({ restHours: 8, balance: true, balanceWindowDays: 30, allowPendingShifts: false, maxPerInstr: 6 }, s || {});
 }
+// קודי סידור לדף החניכים (#328): קוד ← שעות וצבע. נשמר ב-settings/codes.
+const TS_DEFAULT_CODES = {
+    DD1: { start: '05:00', end: '13:30', color: '#ffff4d' },
+    DD2: { start: '06:00', end: '14:30', color: '#ffff4d' },
+    DD3: { start: '08:00', end: '16:30', color: '#ffff4d' },
+    DD4: { start: '07:00', end: '15:30', color: '#ffff4d' },
+    DD5: { start: '09:00', end: '17:30', color: '#29abe8' },
+    DD6: { start: '13:30', end: '22:00', color: '#29abe8' }
+};
+function tsShiftCodes(settings) {
+    const c = settings && settings.codes;
+    return c && Object.keys(c).length ? c : TS_DEFAULT_CODES;
+}
+// הקוד ששעותיו זהות בדיוק, או '' אם אין.
+function tsCodeFor(codes, start, end) {
+    const hit = Object.keys(codes).find(k => _toMin(codes[k].start) === _toMin(start) && _toMin(codes[k].end) === _toMin(end));
+    return hit || '';
+}
 function tsConstraintTypes(settings) {
     const out = Object.assign({}, TS_BUILTIN_TYPES, (settings && settings.constraintTypes) || {});
     return out;
