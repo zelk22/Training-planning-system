@@ -421,13 +421,18 @@ function _tsvMatrixView(dates, trainees) {
     const box = _tsvEl('div', 'tsv-matrixview');
     const keys = _tsvMatrixKeys(dates, trainees);
     if (!keys.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
-    const editable = _tsvMode === 'week';   // #332: עריכה ישירה בלוח השבועי
-    box.appendChild(_tsvEl('div', 'tsv-hint', editable
-        ? 'בכל תא: משמרת, נעילה ומדריך. לחיצה על שטח התא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'
-        : 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
+    const week = _tsvMode === 'week';
+    const editable = week && _tsvEditing;   // #333
+    if (week) {
+        const top = _tsvEl('div', 'tsv-editbar');
+        top.append(_tsvEditToggle(), _tsvEl('span', 'tsv-hint', editable
+            ? 'כל בחירה נשמרת מייד. לחיצה על שטח התא — פרטים ואילוץ. לחיצה על כותרת יום — מעבר למבט היומי.'
+            : 'לחיצה על כרטיס או על + — עריכת תא אחד. לעריכת כמה תאים — "עריכה". לחיצה על כותרת יום — מעבר למבט היומי.'));
+        box.appendChild(top);
+    } else box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
     box.appendChild(_tsvLegend());
     const wrap = _tsvEl('div', 'tsv-scroll');
-    const table = _tsvEl('table', 'tsv-matrix' + (editable ? ' tsv-edit' : ''));
+    const table = _tsvEl('table', 'tsv-matrix' + (week ? ' tsv-week' : '') + (editable ? ' tsv-edit' : ''));
     const today = _localDateStr(new Date());
     const head = table.createTHead().insertRow();
     head.appendChild(_tsvEl('th', 'tsv-name', 'חניך'));
@@ -449,6 +454,11 @@ function _tsvMatrixView(dates, trainees) {
         name.className = 'tsv-name';
         name.textContent = _tsdName(key);
         name.title = _tsvCourseName(key);
+        if (week && _tsdTrainees.has(key)) {
+            const info = _tsdTrainees.get(key), st = _tsdStage(info);
+            const lesson = st && st.stage !== 'chinuch' ? _trackMaxLesson(info.t, st.stage === 'conv' ? 'conv' : 'main') : 0;
+            name.appendChild(_tsvEl('small', '', [_tsdStageLabel(st), lesson || ''].filter(Boolean).join(' · ')));
+        }
         dates.forEach(date => {
             const rec = (tsDay(date).a || {})[key];
             const ctx = ctxByDate[date];
@@ -463,9 +473,14 @@ function _tsvMatrixView(dates, trainees) {
                 .concat(warns.map(w => `⚠️ ${_tsdWarnText(w)}`), rec && rec.role === 'mentor' ? [`🎓 אצל חונך: ${rec.instr}`] : []).join('\n');
             td.onclick = e => {
                 if (e.target.closest('select,button,input,.tsv-custom')) return;
-                _tsvSel = { key, date }; tsvRender();
+                if (week && !editable && _tsdTrainees.has(key)) {
+                    _tsvCustom = null;
+                    _tsvPop = _tsvPop && _tsvPop.key === key && _tsvPop.date === date ? null : { key, date };
+                } else _tsvSel = { key, date };
+                tsvRender();
             };
-            if (editable) { _tsvCell(td, date, key, rec, ctx, warns, marks); return; }
+            if (editable) { _tsvEditCell(td, date, key, rec, ctx, warns, marks); return; }
+            if (week) { _tsvViewCell(td, key, rec, warns, marks); return; }
             let chip;
             if (rec) {
                 chip = _tsvEl('span', 'tsv-shift', `${warns.length ? '⚠️ ' : ''}${rec.locked ? '🔒 ' : ''}${rec.role === 'mentor' ? '🎓 ' : ''}${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${marks ? ' ' + marks : ''}`);
@@ -475,9 +490,10 @@ function _tsvMatrixView(dates, trainees) {
             td.appendChild(chip);
         });
     });
-    if (editable) _tsvAvailRow(body, dates, ctxByDate);
+    if (week) _tsvAvailRow(body, dates, ctxByDate);
     wrap.appendChild(table);
     box.appendChild(wrap);
+    if (week && !editable && _tsvPop && keys.includes(_tsvPop.key) && dates.includes(_tsvPop.date)) _tsvPopover(box);
     if (_tsvSel && keys.includes(_tsvSel.key) && dates.includes(_tsvSel.date)) box.appendChild(_tsvDetail(_tsvSel.key, _tsvSel.date));
     return box;
 }
@@ -571,6 +587,7 @@ function tsvExport() {
 }
 // מדפיס עותק של הטבלה/הכרטיסים בלבד, לרוחב
 function tsvPrint() {
+    if (_tsvEditing || _tsvPop) { tsvLeave(); tsvRender().then(tsvPrint); return; }   // #333
     const src = document.querySelector('#trainee-sched-view .tsv-board, #trainee-sched-view .tsv-matrix');
     if (!src) return;
     const copy = src.cloneNode(true);

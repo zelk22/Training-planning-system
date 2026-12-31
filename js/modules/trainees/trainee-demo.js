@@ -321,6 +321,7 @@ function _applyTraineeSubViewVisibility() {
   if (bar) bar.style.display = 'flex';
   var which = window._traineeActiveSubView || 'dash';
   if (which === 'sched' && !canSched) which = 'files';
+  if (which !== 'sched' && typeof tsvLeave === 'function') tsvLeave(); // #333
   panel.style.display     = (which === 'dash') ? 'block' : 'none';
   filesWrap.style.display = (which === 'files') ? '' : 'none';
   if (schedView) schedView.style.display = (which === 'sched') ? 'block' : 'none';
