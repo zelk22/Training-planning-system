@@ -63,7 +63,7 @@ function _tsvTrainees() {
         .map(x => ({ key: x.info.key, courseId: x.info.courseId, role: x.st.role,
                      stage: x.st.sub ? `${x.st.stage}-${x.st.sub}` : x.st.stage }));
 }
-const _TSV_REASONS = { noInstr: 'אין מדריך בשיבוץ', noMentor: 'אין חונך פנוי', constraint: 'אילוץ', rest: 'מנוחה' };
+const _TSV_REASONS = { noInstr: 'אין מדריך בשיבוץ', noMentor: 'אין חונך פנוי', constraint: 'אילוץ', rest: 'מנוחה', hours: 'אין מדריך בשעות הנעולות' };
 
 function _tsvInput(date, trainees, extra) {
     const ctx = _tsdCtx(date);
@@ -130,7 +130,6 @@ function _tsvToolbar(courses) {
     };
     item('↩ בטל הצעה', tsvUndo, _tsvBusy);
     item(currentRole === 'admin' ? '⚙️ אילוצים והגדרות' : '⚙️ אילוצים', tsmOpen);
-    if (tsBoardAvailable()) item('🔗 דף החניכים', tsBoardOpen);
     // #331: פעולות נדירות תחת "⋯ עוד", כדי שהכל יישאר בשורה אחת
     const more = _tsvEl('details', 'tsv-more');
     more.open = _tsvMore;
@@ -141,6 +140,7 @@ function _tsvToolbar(courses) {
         b.disabled = !!disabled;
         menu.appendChild(b);
     };
+    if (tsBoardAvailable()) rare('🔗 דף החניכים', tsBoardOpen); // #332
     rare('📊 ייצוא ל-Excel', tsvExport);
     rare('🖨️ הדפסה', tsvPrint);
     if (_tsvMode === 'day') rare('🗑️ איפוס יום', tsvResetDay, _tsvBusy || _tsvDate < today || !Object.keys(tsDay(_tsvDate).a || {}).length);
@@ -202,7 +202,7 @@ async function tsvSuggest() {
     const dates = _tsvRange().filter(d => d >= today);
     if (!dates.length) { showToast('אין ימים מהיום והלאה בטווח הזה', 'warning'); return; }
     const what = dates.length === 1 ? _tsvDayName(dates[0]) : `${dates.length} ימים`;
-    if (!confirm(`להציע שיבוץ ל-${what}?\nמשובצים רק חניכים בלי שיבוץ. שיבוצים קיימים לא משתנים.`)) return;
+    if (!confirm(`להציע שיבוץ ל-${what}?\nמשובצים רק חניכים בלי מדריך. שיבוצים קיימים ומשמרות נעולות לא משתנים.`)) return;
     _tsvBusy = true;
     tsvRender();
     let added = 0, overDays = 0;
@@ -279,7 +279,9 @@ async function tsvUndo() {
         if (!total) { _tsvSaveRun(null); showToast('אין בתצוגה הצעות שממתינות לאישור', 'warning'); }
         else if (confirm(`${saved ? 'לבטל את ההצעה האחרונה?' : 'לבטל את ההצעות שבתצוגה?'}\nיוסרו ${total} שיבוצים שטרם אושרו, ב-${plan.length} ימים. שיבוצים ידניים ומאושרים נשארים.`)) {
             for (const p of plan) {
-                const res = await tsWriteDay(p.date, Object.fromEntries(p.keys.map(k => [k, null])));
+                // משמרת שנבחרה ידנית חוזרת להיות בלי מדריך; הצעה מאפס נמחקת
+                const res = await tsWriteDay(p.date, Object.fromEntries(p.keys.map(k =>
+                    [k, p.a[k].own || p.a[k].prev ? tsBare(p.a[k]) : null])));
                 if (!res.ok) throw new Error(res.reason);
                 removed += p.keys.length;
             }

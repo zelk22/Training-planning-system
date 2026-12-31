@@ -730,3 +730,24 @@ body.dark-mode .daily-plan-entry .dp-task-select{background:#2d3348;border-color
 body.dark-mode .tsv-person.tsv-person-info{background:#2d3348;border-color:#3a4060;}
 body.dark-mode .tsv-person small{color:#aab7c8;}
 @media (max-width:700px){.tsv-pool{width:auto;max-height:300px;}}
+
+/* #332: עריכה ישירה בלוח השבועי */
+.tsv-matrix.tsv-edit td{vertical-align:top;cursor:default;}
+.tsv-matrix.tsv-edit td.tsv-name{cursor:default;}
+.tsv-matrix .tsv-pickline{display:flex;gap:4px;margin-bottom:4px;}
+.tsv-matrix select.tsv-pick{width:100%;min-width:118px;margin:0;padding:3px 4px;border:1px solid #ccd5dd;border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;}
+.tsv-matrix .tsv-lock{flex:none;width:28px;margin:0;padding:0;border:1px solid #ccd5dd;border-radius:7px;background:#fff;opacity:.55;cursor:pointer;}
+.tsv-matrix .tsv-lock.tsv-on{background:#8e44ad;border-color:#8e44ad;opacity:1;}
+.tsv-matrix td.tsv-cell-warn{background:#fff7ec;}
+.tsv-matrix td.tsv-cell-pending{outline:2px dashed #a569bd;outline-offset:-3px;}
+.tsv-cellnote{margin-top:3px;max-width:170px;margin-inline:auto;font-size:11px;color:#9a5b00;white-space:normal;}
+.tsv-custom{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;margin-bottom:4px;max-width:180px;margin-inline:auto;}
+.tsv-custom input{width:82px;margin:0;padding:2px 3px;font-size:11.5px;}
+.tsv-custom button{width:auto;margin:0;padding:2px 8px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#555;font-size:11.5px;cursor:pointer;}
+.tsv-custom button.tsv-save{background:#1e7a45;border-color:#1e7a45;color:#fff;}
+.tsv-matrix .tsv-availrow td{background:#f8fafc;font-size:11px;line-height:1.7;color:#5d6d7e;cursor:default;}
+.tsv-matrix .tsv-availrow td.tsv-name{color:#6b7f90;}
+body.dark-mode .tsv-matrix .tsv-name,body.dark-mode .tsv-matrix .tsv-availrow td,body.dark-mode .tsv-matrix .tsv-lock{background:#242938;color:#dde;border-color:#3a4060;}
+body.dark-mode .tsv-matrix .tsv-lock.tsv-on{background:#8e44ad;}
+body.dark-mode .tsv-matrix td.tsv-cell-warn{background:#3a2f26;}
+body.dark-mode .tsv-cellnote{color:#f0b27a;}

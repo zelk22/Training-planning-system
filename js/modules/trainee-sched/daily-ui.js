@@ -75,6 +75,9 @@ function _tsdWarnText(w) {
     if (w.type === 'rest') return `מנוחה קצרה (${w.hours} שעות)`;
     if (w.type === 'constraint') return 'מתנגש עם אילוץ';
     if (w.type === 'instrChanged') return 'המשמרת של המדריך השתנתה';
+    if (w.type === 'noShift') return `ל${w.instr} אין משמרת מאושרת`;
+    if (w.type === 'hours') return 'שעות שונות מהמדריך';
+    if (w.type === 'notTrip') return `${w.instr} לא בקורס מעשי`;
     return 'התרעה';
 }
 
@@ -131,11 +134,12 @@ function _tsdLooseChips(date, slot, list, assigns, canAdd) {
         const key = _tsdKey(id);
         const rec = assigns[key];
         if (rec && rec.instr === slot.instr) return null;
+        const at = rec && rec.instr;
         const info = _tsdTrainees.get(key);
         const st = info && _tsdStage(info);
         const chip = document.createElement('span');
         chip.className = 'tsd-chip tsd-loose';
-        chip.title = rec ? `משויך לנסיעה, בלוז משובץ אצל ${rec.instr}` : 'משויך לנסיעה ולא משובץ בלוז';
+        chip.title = at ? `משויך לנסיעה, בלוז משובץ אצל ${at}` : 'משויך לנסיעה ולא משובץ בלוז';
         chip.textContent = _tsdName(key);
         if (canAdd && st && st.role === 'instructor') {
             const b = document.createElement('button');
@@ -213,7 +217,7 @@ function tsdDecorate() {
         if (tripBox.childElementCount && cell('.dp-trips')) cell('.dp-trips').appendChild(tripBox);
     });
 
-    const orphans = Object.entries(assigns).filter(([key]) => !shown.has(key));
+    const orphans = Object.entries(assigns).filter(([key, rec]) => !shown.has(key) && rec.instr);
     const meta = day.meta || {};
     const waiting = Object.values(assigns).filter(r => r.pending).length;
     if (!orphans.length && !meta.dirty && !meta.pubAt) return;
@@ -361,6 +365,7 @@ async function _tsdLink(date, list, id, on) {
 // הנסיעות של רשומת שיבוץ. אם המשמרת כבר לא קיימת — כל נסיעות המדריך.
 async function _tsdRecTrips(date, rec) {
     if (rec.role === 'mentor') return [];
+    if (!rec.instr) return [];
     const list = await _tsdTripsOn(date);
     const pool = _tsdPool(date).filter(s => s.role !== 'mentor');
     const slot = pool.find(s => s.entryId === rec.entryId);
@@ -387,7 +392,18 @@ async function _tsdAssign(date, slot, key, link) {
     const ctx = _tsdCtx(date);
     const lines = [];
     const busy = ((await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {})[key];
-    if (busy && busy.entryId !== slot.entryId) lines.push(`כבר משובץ ביום זה אצל ${busy.instr} — השיבוץ והנסיעות יועברו.`);
+    const moved = !!(busy && busy.instr && (busy.instr !== slot.instr || busy.entryId !== slot.entryId));
+    if (moved) lines.push(`כבר משובץ ביום זה אצל ${busy.instr} — השיבוץ והנסיעות יועברו.`);
+    // #332: משמרת שנבחרה לחניך נשמרת; השעות שלה ולא של המדריך
+    if (busy && busy.own) {
+        Object.assign(rec, { start: busy.start, end: busy.end, cat: busy.cat, overnight: busy.overnight || null,
+                             own: true, locked: busy.locked || null });
+        if (slot.entryId && !tsHoursMatch(slot, rec)) lines.push('שעות המשמרת של החניך שונות משעות המדריך.');
+    }
+    if (!rec.start) { showToast(`ל${slot.instr} אין משמרת ביום זה — בחר קודם משמרת לחניך`, 'warning'); return false; }
+    if (!slot.entryId) lines.push(`ל${slot.instr} אין משמרת ביום זה.`);
+    else if (slot.pending) lines.push(`המשמרת של ${slot.instr} ממתינה לאישור.`);
+    if (slot.trip === false && !mentor) lines.push(`${slot.instr} לא בקורס מעשי ביום זה.`);
     tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
         const bad = c.behavior === 'unavailable' || (c.behavior === 'withInstr' && c.instr !== rec.instr) ||
                     (c.behavior === 'inShift' && c.cat !== rec.cat);
@@ -399,7 +415,7 @@ async function _tsdAssign(date, slot, key, link) {
     if (lines.length && !confirm(`${info.t.name}:\n${lines.join('\n')}\n\nלשבץ בכל זאת?`)) return false;
     const res = await tsWriteAssign(date, key, rec).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ שמירת השיבוץ נכשלה', 'warning'); return false; }
-    if (busy && busy.entryId !== slot.entryId) await _tsdLink(date, await _tsdRecTrips(date, busy), info.id, false);
+    if (moved) await _tsdLink(date, await _tsdRecTrips(date, busy), info.id, false);
     if (link) await _tsdLink(date, await _tsdRecTrips(date, rec), info.id, true);
     return true;
 }
@@ -421,8 +437,9 @@ async function tsdRemove(date, key) {
     const more = mine.length
         ? `\nהוא יוסר גם ${mine.length === 1 ? 'מהנסיעה' : `מ-${mine.length} הנסיעות`} שלו אצל ${rec.instr} (${times}). הנסיעה עצמה נשארת.` : '';
     const day = date.split('-').reverse().join('/');
-    if (!confirm(`החניך ${_tsdName(key)} יוסר מהשיבוץ ליום ${day}.${more}`)) return;
-    const res = await tsWriteAssign(date, key, null).catch(e => ({ ok: false, reason: e.message }));
+    const keep = rec && rec.own ? tsBare(rec) : null;
+    if (!confirm(`החניך ${_tsdName(key)} יוסר מהשיבוץ ליום ${day}.${more}${keep ? '\nהמשמרת שנבחרה לו נשארת.' : ''}`)) return;
+    const res = await tsWriteAssign(date, key, keep).catch(e => ({ ok: false, reason: e.message }));
     if (!res.ok) { showToast('❌ ההסרה נכשלה', 'warning'); return; }
     if (mine.length) await _tsdLink(date, mine, info.id, false);
     tsdDecorate();

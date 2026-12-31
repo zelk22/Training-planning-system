@@ -27,6 +27,27 @@ function tsCodeFor(codes, start, end) {
     const hit = Object.keys(codes).find(k => _toMin(codes[k].start) === _toMin(start) && _toMin(codes[k].end) === _toMin(end));
     return hit || '';
 }
+// ── משמרת שנבחרה לחניך (#332): own = השעות של החניך ולא של המדריך, locked = אילוץ על השעות ──
+// הרשומה בלי השיוך למדריך. משמרת שנבחרה נשארת.
+function tsBare(rec) {
+    const out = Object.assign({}, rec, rec.prev || {}, { own: true, src: 'manual' });
+    ['instr', 'entryId', 'pending', 'run', 'link', 'prev', 'restOverride'].forEach(f => delete out[f]);
+    if (!out.overnight) delete out.overnight;
+    return out;
+}
+function _tsSpan(r) {
+    const a = _toMin(r.start);
+    let b = _toMin(r.end);
+    if (b <= a) b += 1440;
+    return [a, b];
+}
+// 2 = אותן שעות, 1 = משמרת המדריך מכסה את שעות החניך, 0 = לא מתאים
+function tsHoursMatch(slot, rec) {
+    if (typeof _tsdFlexHours === 'function' && _tsdFlexHours(slot.entryId)) return 0;
+    const [a, b] = _tsSpan(slot), [c, d] = _tsSpan(rec);
+    if (a === c && b === d) return 2;
+    return a <= c && b >= d ? 1 : 0;
+}
 function tsConstraintTypes(settings) {
     const out = Object.assign({}, TS_BUILTIN_TYPES, (settings && settings.constraintTypes) || {});
     return out;
@@ -105,7 +126,7 @@ function _tsEndOf(date, rec) {
 function tsRestCheck(date, rec, prevRec, nextRec, settings) {
     const need = tsSettings(settings).restHours;
     // #317: למשמרת "שעות מותאמות" אין שעות ידועות — לא בודקים מולה מנוחה
-    const flex = r => !!r && typeof _tsdFlexHours === 'function' && _tsdFlexHours(r.entryId);
+    const flex = r => !!r && !r.own && typeof _tsdFlexHours === 'function' && _tsdFlexHours(r.entryId);
     if (flex(rec)) return { ok: true, hours: null };
     if (flex(prevRec)) prevRec = null;
     if (flex(nextRec)) nextRec = null;
@@ -169,13 +190,18 @@ function tsConflicts(date, assigns, ctx) {
     (ctx.pool || []).forEach(s => { bySlot[s.entryId] = s; });
     Object.entries(assigns || {}).forEach(([key, rec]) => {
         if (!rec) return;
-        const slot = bySlot[rec.entryId];
-        if (!slot || slot.instr !== rec.instr || slot.start !== rec.start || slot.end !== rec.end) {
-            out.push({ traineeKey: key, type: 'instrChanged' });
+        if (rec.instr) {
+            const slot = bySlot[rec.entryId];
+            if (!slot) out.push({ traineeKey: key, type: 'noShift', instr: rec.instr });
+            else if (slot.instr !== rec.instr) out.push({ traineeKey: key, type: 'instrChanged' });
+            else if (rec.own) {
+                if (!tsHoursMatch(slot, rec)) out.push({ traineeKey: key, type: 'hours' });
+            } else if (slot.start !== rec.start || slot.end !== rec.end) out.push({ traineeKey: key, type: 'instrChanged' });
+            if (slot && slot.trip === false && rec.role !== 'mentor') out.push({ traineeKey: key, type: 'notTrip', instr: rec.instr });
         }
         tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
             const bad = c.behavior === 'unavailable' ||
-                        (c.behavior === 'withInstr' && c.instr !== rec.instr) ||
+                        (c.behavior === 'withInstr' && rec.instr && c.instr !== rec.instr) ||
                         (c.behavior === 'inShift' && c.cat !== rec.cat);
             if (bad) out.push({ traineeKey: key, type: 'constraint', constraintId: c.id });
         });
@@ -189,7 +215,7 @@ function tsConflicts(date, assigns, ctx) {
 // משבצות מדריך עם יותר מ-maxPerInstr חניכים (#310) — התרעה בלבד: {entryId: מספר}.
 function tsOverloaded(assigns, settings) {
     const max = tsSettings(settings).maxPerInstr, n = {}, out = {};
-    Object.values(assigns || {}).forEach(r => { if (r && r.role !== 'mentor') n[r.entryId] = (n[r.entryId] || 0) + 1; });
+    Object.values(assigns || {}).forEach(r => { if (r && r.entryId && r.role !== 'mentor') n[r.entryId] = (n[r.entryId] || 0) + 1; });
     Object.entries(n).forEach(([id, c]) => { if (c > max) out[id] = c; });
     return out;
 }
@@ -199,7 +225,7 @@ function tsConstraintAllows(c, slot) {
     return !(c.behavior === 'unavailable' || (c.behavior === 'withInstr' && c.instr !== slot.instr) ||
              (c.behavior === 'inShift' && c.cat !== slot.cat));
 }
-// משלים רק חניכים בלי שיבוץ. מדריכים: חלוקה שווה, מנוחה, אילוצים, איזון בוקר/ערב.
+// משלים רק חניכים בלי מדריך. משמרת שנבחרה ידנית: נעולה — רק מדריך שמתאים לשעות. מדריכים: חלוקה שווה, מנוחה, אילוצים, איזון בוקר/ערב.
 // חונכים: חניך אחד למשבצת, בלי מנוחה ואיזון; עדיפות למי שקיבל פחות ימי חניכה.
 // input: {date, trainees:[{key,courseId,stage,role}], pool, mentorPool, assigns, constraints,
 //         types, prev, next, settings, balance, mentorDays:{key:n}, mentorPairs:{key:{instr:n}}}
@@ -209,25 +235,42 @@ function tsSuggestDay(input) {
     const pool = input.pool || [], mentors = input.mentorPool || [];
     const changes = {}, unassigned = [];
     const load = {};
-    Object.values(assigns).forEach(r => { if (r) load[r.entryId] = (load[r.entryId] || 0) + 1; });
+    Object.values(assigns).forEach(r => { if (r && r.entryId) load[r.entryId] = (load[r.entryId] || 0) + 1; });
     const cons = t => tsConstraintsOn(input.constraints, t.key, input.date, input.types);
     const record = (t, slot, role) => {
         const rec = { courseId: t.courseId, role, instr: slot.instr, entryId: slot.entryId,
                       start: slot.start, end: slot.end, cat: slot.cat, stage: t.stage, src: 'auto' };
         if (slot.overnight) rec.overnight = true;
+        const mine = assigns[t.key];   // משמרת שנבחרה בלי מדריך
+        if (mine) {
+            if (mine.locked || tsHoursMatch(slot, mine)) {
+                Object.assign(rec, { start: mine.start, end: mine.end, cat: mine.cat, own: true });
+                if (mine.overnight) rec.overnight = true; else delete rec.overnight;
+                if (mine.locked) rec.locked = true;
+            } else rec.prev = { start: mine.start, end: mine.end, cat: mine.cat, overnight: mine.overnight || false };
+        }
         changes[t.key] = rec;
         load[slot.entryId] = (load[slot.entryId] || 0) + 1;
     };
     const miss = (t, reason) => unassigned.push({ key: t.key, reason });
-    const open = (input.trainees || []).filter(t => !assigns[t.key]);
+    const open = (input.trainees || []).filter(t => !(assigns[t.key] && assigns[t.key].instr));
+    // משבצות שמתאימות לשעות של המשמרת שנבחרה (אם יש)
+    const byHours = (t, list) => {
+        const mine = assigns[t.key];
+        if (!mine) return list;
+        const best = Math.max(0, ...list.map(s => tsHoursMatch(s, mine)));
+        if (best) return list.filter(s => tsHoursMatch(s, mine) === best);
+        return mine.locked ? [] : list;
+    };
+    const rec = (t, s) => (assigns[t.key] && (assigns[t.key].locked || tsHoursMatch(s, assigns[t.key]))) ? assigns[t.key] : s;
 
     // מדריכים: קודם מי שיש לו הכי פחות משמרות אפשריות (מנוחה/אילוץ), ואז מי שהאיזון שלו הכי לא שווה
     const counts = input.balance || {};
     const skew = t => { const c = counts[t.key] || {}; return Math.abs((c.morning || 0) - (c.evening || 0)); };
     const fits = t => {
         const list = cons(t);
-        return pool.filter(s => list.every(c => tsConstraintAllows(c, s)) &&
-            tsRestCheck(input.date, s, (input.prev || {})[t.key], (input.next || {})[t.key], input.settings).ok).length;
+        return byHours(t, pool).filter(s => list.every(c => tsConstraintAllows(c, s)) &&
+            tsRestCheck(input.date, rec(t, s), (input.prev || {})[t.key], (input.next || {})[t.key], input.settings).ok).length;
     };
     const regular = open.filter(t => t.role !== 'mentor')
         .sort((a, b) => fits(a) - fits(b) || skew(b) - skew(a) || String(a.key).localeCompare(String(b.key)));
@@ -244,7 +287,9 @@ function tsSuggestDay(input) {
         if (!pool.length) return miss(t, 'noInstr');
         const allowed = pool.filter(s => list.every(c => tsConstraintAllows(c, s)));
         if (!allowed.length) return miss(t, 'constraint');
-        const rested = allowed.filter(s => tsRestCheck(input.date, s, (input.prev || {})[t.key],
+        const timed = byHours(t, allowed);
+        if (!timed.length) return miss(t, 'hours');
+        const rested = timed.filter(s => tsRestCheck(input.date, rec(t, s), (input.prev || {})[t.key],
             (input.next || {})[t.key], input.settings).ok);
         if (!rested.length) return miss(t, 'rest');
         const withRoom = rested.filter(hasRoom);
@@ -267,8 +312,10 @@ function tsSuggestDay(input) {
             if (!free.length) return miss(t, 'noMentor');
             const allowed = free.filter(s => list.every(c => tsConstraintAllows(c, s)));
             if (!allowed.length) return miss(t, 'constraint');
+            const timed = byHours(t, allowed);
+            if (!timed.length) return miss(t, 'hours');
             const mine = pairs[t.key] || {};
-            record(t, allowed.slice().sort((a, b) => (mine[a.instr] || 0) - (mine[b.instr] || 0))[0], 'mentor');
+            record(t, timed.slice().sort((a, b) => (mine[a.instr] || 0) - (mine[b.instr] || 0))[0], 'mentor');
         });
     return { changes, unassigned };
 }
@@ -281,6 +328,7 @@ function tsMentorHistory(days, date, settings) {
         Object.entries((day && day.a) || {}).forEach(([k, r]) => {
             if (!r || r.role !== 'mentor') return;
             count[k] = (count[k] || 0) + 1;
+            if (!r.instr) return;
             (pairs[k] || (pairs[k] = {}))[r.instr] = (pairs[k][r.instr] || 0) + 1;
         });
     }));

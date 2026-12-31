@@ -5,7 +5,7 @@ let _tsvSel = null;      // {key, date} — התא שנבחר בטבלה
 let _tsvScroll = null;   // {range, left} — מיקום הגלילה האופקית
 
 const _TSV_CATS = { morning: 'בוקר', evening: 'ערב', night: 'לילה', other: 'אחר' };
-const _TSV_ICONS = { unavailable: '🔒', withInstr: '📌', inShift: '🌗', note: '📝' };
+const _TSV_ICONS = { unavailable: '⛔', withInstr: '📌', inShift: '🌗', note: '📝' };
 const _TSV_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const _TSV_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const _TSV_DAYS_SHORT = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -15,7 +15,7 @@ function _tsvDayHead(date, short) {
     return `${(short ? _TSV_DAYS_SHORT : _TSV_DAYS)[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
 }
 // טווח שעות נשאר משמאל לימין גם בתוך טקסט עברי
-function _tsvHours(r) { return _tsdFlexHours(r.entryId) ? 'שעות מותאמות' : `\u2066${r.start}–${r.end}\u2069`; }
+function _tsvHours(r) { return !r.own && _tsdFlexHours(r.entryId) ? 'שעות מותאמות' : `\u2066${r.start}–${r.end}\u2069`; }
 function _tsvCatStyle(cat) { return _catStyleMap()[cat] || _catStyleMap().other; }
 function _tsvPaint(el, st) { el.style.background = st.bg; el.style.borderColor = st.border; el.style.color = st.text; }
 function _tsvCourseName(key) {
@@ -70,7 +70,7 @@ async function tsvApprove() {
                 const changes = {};
                 p.keys.forEach(k => {
                     if (!pool.has(p.a[k].entryId)) { skipped++; return; }   // המשמרת כבר לא מאושרת
-                    changes[k] = Object.assign({}, p.a[k], { pending: null });
+                    changes[k] = Object.assign({}, p.a[k], { pending: null, prev: null });
                 });
                 if (!Object.keys(changes).length) continue;
                 linked += await _tsvLinkDay(p.date, Object.fromEntries(Object.entries(changes).filter(([, r]) => r.link !== false)));
@@ -151,7 +151,7 @@ async function tsvResetDay() {
         const a = (await _tsRead(`${traineeSchedDayPath(date)}/a`)) || {};
         const keys = Object.keys(a).filter(k => a[k]);
         if (!keys.length) showToast('אין שיבוצים ביום זה', 'warning');
-        else if (confirm(`לאפס את ${_tsvDayHead(date)}?\nיוסרו כל ${keys.length} השיבוצים, כולל ידניים וכולל קורסים שאינם מסומנים, ושיוכם לנסיעות של המדריך שאליו שובצו. אין ביטול.`)) {
+        else if (confirm(`לאפס את ${_tsvDayHead(date)}?\nיוסרו כל ${keys.length} השיבוצים, כולל ידניים וכולל קורסים שאינם מסומנים, ושיוכם לנסיעות של המדריך שאליו שובצו.\nמשמרות נעולות 🔒 נשארות (בלי מדריך). אין ביטול.`)) {
             await tsdLoadTrainees();
             const links = [];   // מאתרים את הנסיעות לפני המחיקה, כמו ב-✕
             for (const key of keys) {
@@ -160,7 +160,7 @@ async function tsvResetDay() {
                 const mine = (await _tsdRecTrips(date, a[key])).filter(t => (t.assignedTrainees || []).map(String).includes(info.id));
                 if (mine.length) links.push({ id: info.id, trips: mine.map(t => String(t.id)) });
             }
-            const res = await tsWriteDay(date, Object.fromEntries(keys.map(k => [k, null])));
+            const res = await tsWriteDay(date, Object.fromEntries(keys.map(k => [k, a[k].locked ? tsBare(a[k]) : null])));
             if (!res.ok) throw new Error(res.reason);
             done = true;
             const list = await _tsdTripsOn(date);
@@ -185,7 +185,7 @@ let _tsvMoving = false;
 async function _tsvMove(date, key, entryId) {
     _tsvPick = null;
     const rec = (tsDay(date).a || {})[key];
-    if (_tsvMoving || (!entryId && !rec) || (rec && rec.entryId === entryId)) { tsvRender(); return; }
+    if (_tsvMoving || (!entryId && !(rec && rec.instr)) || (rec && rec.entryId === entryId)) { tsvRender(); return; }
     if (entryId) {
         const slot = _tsdPool(date).find(s => s.entryId === entryId);
         const info = _tsdTrainees.get(key);
@@ -261,7 +261,7 @@ function _tsvDayView(date, trainees) {
     const ctx = _tsdCtx(date);
     const warns = {};
     tsConflicts(date, assigns, ctx).forEach(w => (warns[w.traineeKey] || (warns[w.traineeKey] = [])).push(w));
-    const missing = trainees.filter(t => !assigns[t.key]);
+    const missing = trainees.filter(t => !(assigns[t.key] && assigns[t.key].instr));
     const reasons = {};
     tsSuggestDay(_tsvInput(date, trainees)).unassigned.forEach(u => { reasons[u.key] = _TSV_REASONS[u.reason]; });
     const over = tsOverloaded(assigns, ctx.settings);
@@ -351,10 +351,10 @@ function _tsvDayView(date, trainees) {
             cards.appendChild(el);
         });
     });
-    const orphans = Object.keys(assigns).filter(k => !shown.has(k));
+    const orphans = Object.keys(assigns).filter(k => !shown.has(k) && assigns[k].instr);
     if (orphans.length) {
         const st = _tsvCatStyle('other');
-        section('⚠️ המשמרת נמחקה או אינה מאושרת', st).appendChild(card('ללא משמרת', '', st, orphans));
+        section('⚠️ אין משמרת מאושרת', st).appendChild(card('שיבוץ ללא משמרת מדריך', '', st, orphans));
     }
     if (!ctx.pool.length && !orphans.length) board.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות ביום זה'));
 
@@ -365,7 +365,9 @@ function _tsvDayView(date, trainees) {
         el.classList.add('tsv-person-info');
         const cons = tsConstraintsOn(ctx.constraints, k, date, ctx.types)
             .map(c => ((ctx.types[c.typeId] || {}).label || 'אילוץ') + (c.note ? ': ' + c.note : ''));
-        _tsvInfoLines(k, cons.concat(reasons[k] || [])).forEach(line => el.appendChild(_tsvEl('small', '', line)));
+        const mine = assigns[k];
+        const shift = mine ? [`${mine.locked ? '🔒 ' : ''}משמרת ${_tsvHours(mine)}`] : [];
+        _tsvInfoLines(k, shift.concat(cons, reasons[k] || [])).forEach(line => el.appendChild(_tsvEl('small', '', line)));
         side.appendChild(el);
     });
     dropZone(side, '');
@@ -395,7 +397,7 @@ function _tsvInfoLines(key, extra) {
 function _tsvLegend() {
     const box = _tsvEl('div', 'tsv-legend');
     box.appendChild(_tsvEl('b', '', 'מקרא:'));
-    [['🔒', 'לא זמין'], ['📌', 'רק עם מדריך מסוים'], ['🌗', 'רק במשמרת מסוימת'], ['📝', 'הערה'],
+    [['⛔', 'לא זמין'], ['🔒', 'משמרת נעולה'], ['📌', 'רק עם מדריך מסוים'], ['🌗', 'רק במשמרת מסוימת'], ['📝', 'הערה'],
      ['🎓', 'אצל חונך'], ['⚠️', 'התנגשות (אילוץ / מנוחה / שינוי משמרת)']].forEach(([icon, label]) =>
         box.appendChild(_tsvEl('span', '', `${icon} ${label}`)));
     const proposed = _tsvEl('span', '');
@@ -419,10 +421,13 @@ function _tsvMatrixView(dates, trainees) {
     const box = _tsvEl('div', 'tsv-matrixview');
     const keys = _tsvMatrixKeys(dates, trainees);
     if (!keys.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
-    box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
+    const editable = _tsvMode === 'week';   // #332: עריכה ישירה בלוח השבועי
+    box.appendChild(_tsvEl('div', 'tsv-hint', editable
+        ? 'בכל תא: משמרת, נעילה ומדריך. לחיצה על שטח התא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'
+        : 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
     box.appendChild(_tsvLegend());
     const wrap = _tsvEl('div', 'tsv-scroll');
-    const table = _tsvEl('table', 'tsv-matrix');
+    const table = _tsvEl('table', 'tsv-matrix' + (editable ? ' tsv-edit' : ''));
     const today = _localDateStr(new Date());
     const head = table.createTHead().insertRow();
     head.appendChild(_tsvEl('th', 'tsv-name', 'חניך'));
@@ -456,16 +461,21 @@ function _tsvMatrixView(dates, trainees) {
             if (_tsvSel && _tsvSel.key === key && _tsvSel.date === date) td.className = 'tsv-picked';
             td.title = active.map(c => _tsvConstraintText(c, ctx.types))
                 .concat(warns.map(w => `⚠️ ${_tsdWarnText(w)}`), rec && rec.role === 'mentor' ? [`🎓 אצל חונך: ${rec.instr}`] : []).join('\n');
+            td.onclick = e => {
+                if (e.target.closest('select,button,input,.tsv-custom')) return;
+                _tsvSel = { key, date }; tsvRender();
+            };
+            if (editable) { _tsvCell(td, date, key, rec, ctx, warns, marks); return; }
             let chip;
             if (rec) {
-                chip = _tsvEl('span', 'tsv-shift', `${warns.length ? '⚠️ ' : ''}${rec.role === 'mentor' ? '🎓 ' : ''}${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${marks ? ' ' + marks : ''}`);
+                chip = _tsvEl('span', 'tsv-shift', `${warns.length ? '⚠️ ' : ''}${rec.locked ? '🔒 ' : ''}${rec.role === 'mentor' ? '🎓 ' : ''}${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${marks ? ' ' + marks : ''}`);
                 _tsvPaint(chip, _tsvCatStyle(rec.cat));
                 if (rec.pending) { chip.classList.add('tsv-pending'); td.title = ['הצעה — ממתינה לאישור', td.title].filter(Boolean).join('\n'); }
             } else chip = _tsvEl('span', marks ? 'tsv-shift' : 'tsv-empty', marks || '—');
             td.appendChild(chip);
-            td.onclick = () => { _tsvSel = { key, date }; tsvRender(); };
         });
     });
+    if (editable) _tsvAvailRow(body, dates, ctxByDate);
     wrap.appendChild(table);
     box.appendChild(wrap);
     if (_tsvSel && keys.includes(_tsvSel.key) && dates.includes(_tsvSel.date)) box.appendChild(_tsvDetail(_tsvSel.key, _tsvSel.date));
@@ -484,7 +494,7 @@ function _tsvDetail(key, date) {
         _tsvButton('✕ סגור', () => { _tsvSel = null; tsvRender(); }, 'tsv-btn'));
     panel.appendChild(head);
     panel.appendChild(_tsvEl('div', '', rec
-        ? `${rec.role === 'mentor' ? 'חונך' : 'מדריך'}: ${rec.instr} · ${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${rec.pending ? ' · הצעה, ממתינה לאישור' : ''}`
+        ? `${rec.role === 'mentor' ? 'חונך' : 'מדריך'}: ${rec.instr || 'טרם נבחר'} · ${_TSV_CATS[rec.cat] || 'אחר'} ${_tsvHours(rec)}${rec.pending ? ' · הצעה, ממתינה לאישור' : ''}`
         : 'לא משובץ ביום זה'));
 
     tsConstraintsOn(ctx.constraints, key, date, ctx.types).forEach(c => {
@@ -538,7 +548,7 @@ function _tsvExportRows(dates, trainees) {
         const keys = [...new Set(trainees.map(t => t.key).concat(Object.keys(assigns).filter(_tsvSelectedCourse)))].sort(_tsvByName);
         return [['חניך', 'קורס', 'שלב נוכחי', 'מדריך משובץ', 'סוג משמרת', 'שעות']].concat(keys.map(k => {
             const r = assigns[k];
-            return [_tsdName(k), _tsvCourseName(k), _tsvStageText(k), r ? r.instr + (r.pending ? ' (הצעה)' : '') : 'לא משובץ',
+            return [_tsdName(k), _tsvCourseName(k), _tsvStageText(k), r && r.instr ? r.instr + (r.pending ? ' (הצעה)' : '') : 'לא משובץ',
                     r ? (_TSV_CATS[r.cat] || 'אחר') : '', r ? `${_tsvHours(r)}` : ''];
         }));
     }
