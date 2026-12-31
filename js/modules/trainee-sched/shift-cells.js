@@ -193,22 +193,39 @@ function _tsvLockButton(date, key, rec, label) {
 }
 function _tsvCustomOpen(date, key) { return !!_tsvCustom && _tsvCustom.date === date && _tsvCustom.key === key; }
 
+// בתוך הלוח הרשימה הסגורה מציגה רק את העיקר; בפתיחה חוזר הטקסט המלא
+function _tsvShortLabel(sel, text) {
+    const o = sel.options[sel.selectedIndex];
+    if (!o) return;
+    const full = o.textContent;
+    const set = t => () => { o.textContent = t; };
+    sel.addEventListener('pointerdown', set(full));
+    sel.addEventListener('focus', set(full));
+    sel.addEventListener('blur', set(text));
+    o.textContent = text;
+}
+
 // תא במצב עריכה
 function _tsvEditCell(td, date, key, rec, ctx, warns, marks) {
     if (warns.length) td.classList.add('tsv-cell-warn');
     if (!_tsdTrainees.has(key)) { td.textContent = rec ? _tsvHours(rec) : '—'; return; }
     const unit = _tsvEl('div', 'tsv-unit' + (rec ? '' : ' tsv-blank') + (rec && rec.pending ? ' tsv-cell-pending' : ''));
     const line = _tsvEl('div', 'tsv-pickline');
-    line.appendChild(_tsvShiftSelect(date, key, rec));
+    const shift = _tsvShiftSelect(date, key, rec);
+    _tsvShortLabel(shift, rec ? _tsvHours(rec) : 'משמרת'); shift.style.background = ''; // הרקע על השורה; אחרת החץ נעלם
+    line.appendChild(shift);
     if (rec) {
         _tsvPaint(line, _tsvCatStyle(rec.cat));
         line.appendChild(_tsvLockButton(date, key, rec));
     }
     unit.appendChild(line);
     if (_tsvCustomOpen(date, key)) unit.appendChild(_tsvCustomForm(date, key, rec));
-    unit.appendChild(_tsvInstrSelect(date, key, rec));
+    const instr = _tsvInstrSelect(date, key, rec);
+    _tsvShortLabel(instr, rec && rec.instr ? rec.instr : (_tsvTraineeRole(key) === 'mentor' ? 'חונך' : 'מדריך'));
+    if (!(rec && rec.instr)) instr.classList.add('tsv-noinstr');
+    unit.appendChild(instr);
     td.appendChild(unit);
-    const notes = [rec && rec.pending ? 'הצעה' : '', marks, ...warns.map(w => `⚠️ ${_tsdWarnText(w)}`)].filter(Boolean);
+    const notes = [marks, ...warns.map(w => `⚠️ ${_tsdWarnText(w)}`)].filter(Boolean);
     if (notes.length) td.appendChild(_tsvEl('div', 'tsv-cellnote', notes.join(' · ')));
 }
 
