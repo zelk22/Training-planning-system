@@ -5527,6 +5527,7 @@ window.TraineeSystem = {
             });
         }
         try { _renderResourceGroupsBody(); } catch(e) {}
+        try { if (typeof tsdLoadTrainees === 'function') tsdLoadTrainees(true); } catch(e) {} // #334
     },
 
     switchCourse(courseId) {

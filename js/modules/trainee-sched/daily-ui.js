@@ -2,7 +2,7 @@
 // הכתיבה עוברת רק דרך data.js (traineeSched/). בשלב זה הממשק למנהל בלבד.
 
 let _tsdMonth = null;
-let _tsdTrainees = null;   // Map: traineeKey -> {key, id, t, courseId, courseName}
+let _tsdTrainees = null;   // Map: traineeKey -> {key, id, t, courseId, courseName, group}
 let _tsdLoading = null;
 
 function _tsdKey(id) { return String(id).replace(/[.#$/\[\]]/g, '_'); }
@@ -31,7 +31,7 @@ function tsdLoadTrainees(force) {
         const map = new Map();
         (await _loadCoursesForAssignAsync()).forEach(c => (c.trainees || []).forEach(t => {
             if (!t || t.id === undefined) return;
-            map.set(_tsdKey(t.id), { key: _tsdKey(t.id), id: String(t.id), t, courseId: c.id, courseName: c.name, courseDate: c.startDate || '' });
+            map.set(_tsdKey(t.id), { key: _tsdKey(t.id), id: String(t.id), t, courseId: c.id, courseName: c.name, courseDate: c.startDate || '', group: (c.resourceGroups || {})[_tsdKey(t.id)] || '' });
         }));
         _tsdTrainees = map;
         return map;

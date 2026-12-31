@@ -738,7 +738,7 @@ body.dark-mode .tsv-person small{color:#aab7c8;}
 .tsv-editbar .tsv-editbtn.tsv-on{background:#1e7a45;border-color:#1e7a45;}
 .tsv-matrixview{position:relative;}
 .tsv-matrix.tsv-week{table-layout:fixed;min-width:980px;}
-.tsv-matrix.tsv-week th:first-child{width:130px;}
+.tsv-matrix.tsv-week th:first-child{width:150px;}
 .tsv-matrix.tsv-week th,.tsv-matrix.tsv-week td{border-color:#e6ecf1;padding:4px 5px;}
 .tsv-matrix.tsv-week td{vertical-align:middle;}
 .tsv-matrix.tsv-week td.tsv-name{padding-inline-start:10px;cursor:default;white-space:normal;}

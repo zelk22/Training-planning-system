@@ -376,20 +376,20 @@ function _tsvDayView(date, trainees) {
     return box;
 }
 
-// #331: מה שרלוונטי להחלטת השיבוץ: קורס, סוג, שלב, רמה, שיעור, אילוצים
-function _tsvInfoLines(key, extra) {
+// #334: פרטי חניך במבנה אחד בשבועי וב"לא משובצים": קורס · שלב ושיעור / סוג · קבוצת תיעדוף
+function _tsvTraineeInfo(key) {
     const i = _tsdTrainees.get(key);
     if (!i) return [];
     const st = _tsdStage(i);
     const type = typeof TraineeSystem !== 'undefined' ? TraineeSystem.traineeTypeName(i.t) : '';
-    const lvl = _computeTraineeLevelSnapshot(i.t);
     const lesson = st && st.stage !== 'chinuch' ? _trackMaxLesson(i.t, st.stage === 'conv' ? 'conv' : 'main') : 0;
     return [
-        `${i.courseName} · ${type || 'ללא סוג'}`,
-        [_tsdStageLabel(st), lesson ? `שיעור ${lesson}` : (st && st.stage !== 'chinuch' ? 'טרם התחיל' : ''),
-         lvl.level ? `${{ green: 'מתקדם', yellow: 'בינוני', red: 'מתקשה' }[lvl.level]} ${lvl.avg}` : 'ללא ציון'].filter(Boolean).join(' · '),
-        extra.join(' · ')
-    ].filter(Boolean);
+        [i.courseName, [_tsdStageLabel(st), lesson || ''].filter(Boolean).join(' ')].filter(Boolean).join(' · '),
+        `${type || 'ללא סוג'} · ${i.group ? `קבוצה ${i.group}׳` : 'ללא קבוצה'}`
+    ];
+}
+function _tsvInfoLines(key, extra) {
+    return _tsdTrainees.has(key) ? _tsvTraineeInfo(key).concat(extra.join(' · ')).filter(Boolean) : [];
 }
 
 // ── מבט שבועי / חודשי ──
@@ -454,11 +454,7 @@ function _tsvMatrixView(dates, trainees) {
         name.className = 'tsv-name';
         name.textContent = _tsdName(key);
         name.title = _tsvCourseName(key);
-        if (week && _tsdTrainees.has(key)) {
-            const info = _tsdTrainees.get(key), st = _tsdStage(info);
-            const lesson = st && st.stage !== 'chinuch' ? _trackMaxLesson(info.t, st.stage === 'conv' ? 'conv' : 'main') : 0;
-            name.appendChild(_tsvEl('small', '', [_tsdStageLabel(st), lesson || ''].filter(Boolean).join(' · ')));
-        }
+        if (week) _tsvTraineeInfo(key).forEach(line => name.appendChild(_tsvEl('small', '', line)));
         dates.forEach(date => {
             const rec = (tsDay(date).a || {})[key];
             const ctx = ctxByDate[date];
