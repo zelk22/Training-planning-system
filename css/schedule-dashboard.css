@@ -752,22 +752,29 @@ body.dark-mode .tsv-person small{color:#aab7c8;}
 .tsv-matrix.tsv-week td:hover .tsv-add{color:#8e44ad;}
 .tsv-wmarks{font-size:10px;line-height:1.3;}
 .tsv-matrix.tsv-edit td{vertical-align:top;cursor:default;}
-.tsv-unit{border:1px solid #dbe3ea;border-radius:8px;overflow:hidden;background:#fff;}
+.tsv-unit{border:1px solid #b9d2e6;border-radius:8px;overflow:hidden;background:#fff;}
 .tsv-pickline{position:relative;}
-.tsv-matrix select.tsv-pick{display:block;width:100%;min-width:0;margin:0;padding:3px 7px 3px 20px;border:0;border-radius:0;-webkit-appearance:none;-moz-appearance:none;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23b4c0ca'/%3E%3C/svg%3E") no-repeat left 7px center;color:#253746;font-size:12.5px;font-weight:600;line-height:1.35;cursor:pointer;text-overflow:ellipsis;}
+.tsv-matrix select.tsv-pick{display:block;width:100%;min-width:0;margin:0;padding:3px 7px 3px 30px;border:0;border-radius:0;-webkit-appearance:none;-moz-appearance:none;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='17'%3E%3Crect x='.5' y='.5' width='21' height='16' rx='4.5' fill='%23e3eff8' stroke='%239cc2e0'/%3E%3Cpath d='M7 6.5h8l-4 5z' fill='%231f5c87'/%3E%3C/svg%3E") no-repeat left 4px center;color:#253746;font-size:12.5px;font-weight:600;line-height:1.35;cursor:pointer;text-overflow:ellipsis;}
 .tsv-matrix .tsv-pickline select.tsv-pick{background-color:transparent !important;font-size:11.5px;}
 .tsv-matrix select.tsv-pick.tsv-noinstr{color:#9aa7b2;font-weight:400;}
 .tsv-matrix select.tsv-pick option,.tsv-matrix select.tsv-pick optgroup{background:#fff;color:#253746;font-weight:400;}
-.tsv-matrix .tsv-pickline .tsv-lock{position:absolute;left:19px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;opacity:0;cursor:pointer;}
+.tsv-matrix .tsv-pickline .tsv-lock{position:absolute;left:28px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;opacity:0;cursor:pointer;}
 .tsv-matrix .tsv-unit:hover .tsv-lock,.tsv-matrix .tsv-lock:focus-visible{opacity:.55;}
 .tsv-matrix .tsv-pickline .tsv-lock.tsv-on{opacity:1;}
 @media (hover:none){.tsv-matrix .tsv-pickline .tsv-lock{opacity:.45;}}
 .tsv-unit.tsv-blank{border-color:transparent;background:transparent;}
-.tsv-matrix .tsv-unit.tsv-blank select.tsv-pick{background-image:none;padding:1px 4px;text-align:center;text-align-last:center;color:#bcc7d0;font-size:11.5px;font-weight:400;}
+.tsv-matrix .tsv-unit.tsv-blank select.tsv-pick{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='17'%3E%3Crect x='.5' y='.5' width='21' height='16' rx='4.5' fill='%23f5f9fc' stroke='%23d6e5f1'/%3E%3Cpath d='M7 6.5h8l-4 5z' fill='%235b6b7a'/%3E%3C/svg%3E");padding:2px 6px 2px 30px;color:#a9b6c1;font-size:11.5px;font-weight:400;}
 .tsv-matrix td:hover .tsv-unit.tsv-blank{border-color:#dbe3ea;}
 .tsv-cell-pending{outline:1.5px dashed #a569bd;outline-offset:-1.5px;}
 .tsv-unit.tsv-cell-pending{outline:0;border:1.5px dashed #a569bd;}
 .tsv-cellnote{margin-top:2px;font-size:10.5px;line-height:1.25;color:#b05a12;white-space:normal;text-align:center;}
+.tsv-editframe{border:2px solid #2e7db5;border-radius:10px;overflow:hidden;}
+.tsv-editbanner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;background:#2e7db5;color:#fff;font-size:13px;}
+.tsv-editbanner .tsv-editbtn{width:auto;margin:0;padding:5px 16px;border:0;border-radius:7px;background:#fff;color:#1f5c87;font-size:12.5px;font-weight:bold;cursor:pointer;}
+.tsv-matrix.tsv-edit th:not(.tsv-today),.tsv-matrix.tsv-edit th.tsv-name{background:#e8f2fa;color:#1f5c87;}
+.tsv-matrix.tsv-edit th:not(.tsv-today) .tsv-headbtn{color:#1f5c87;}
+body.dark-mode .tsv-matrix.tsv-edit th:not(.tsv-today){background:#2d3348;color:#9cc2e0;}
+body.dark-mode .tsv-matrix.tsv-edit th:not(.tsv-today) .tsv-headbtn{color:#9cc2e0;}
 .tsv-custom{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;padding:3px;}
 .tsv-custom input{width:82px;margin:0;padding:2px 3px;font-size:11.5px;}
 .tsv-custom button{width:auto;margin:0;padding:2px 8px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#555;font-size:11.5px;cursor:pointer;}

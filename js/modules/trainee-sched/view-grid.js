@@ -423,11 +423,10 @@ function _tsvMatrixView(dates, trainees) {
     if (!keys.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
     const week = _tsvMode === 'week';
     const editable = week && _tsvEditing;   // #333
-    if (week) {
+    if (editable) box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על שטח התא — פרטים ואילוץ. לחיצה על כותרת יום — מעבר למבט היומי.'));
+    else if (week) {
         const top = _tsvEl('div', 'tsv-editbar');
-        top.append(_tsvEditToggle(), _tsvEl('span', 'tsv-hint', editable
-            ? 'כל בחירה נשמרת מייד. לחיצה על שטח התא — פרטים ואילוץ. לחיצה על כותרת יום — מעבר למבט היומי.'
-            : 'לחיצה על כרטיס או על + — עריכת תא אחד. לעריכת כמה תאים — "עריכה". לחיצה על כותרת יום — מעבר למבט היומי.'));
+        top.append(_tsvEditToggle(), _tsvEl('span', 'tsv-hint', 'לחיצה על כרטיס או על + — עריכת תא אחד. לעריכת כמה תאים — "עריכה". לחיצה על כותרת יום — מעבר למבט היומי.'));
         box.appendChild(top);
     } else box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
     box.appendChild(_tsvLegend());
@@ -488,7 +487,12 @@ function _tsvMatrixView(dates, trainees) {
     });
     if (week) _tsvAvailRow(body, dates, ctxByDate);
     wrap.appendChild(table);
-    box.appendChild(wrap);
+    if (editable) {   // #336: מסגרת ופס "מצב עריכה", כפתור הסיום בתוך הפס
+        const frame = _tsvEl('div', 'tsv-editframe'), banner = _tsvEl('div', 'tsv-editbanner');
+        banner.append(_tsvEl('b', '', '✏️ מצב עריכה — כל בחירה נשמרת מייד'), _tsvEditToggle());
+        frame.append(banner, wrap);
+        box.appendChild(frame);
+    } else box.appendChild(wrap);
     if (week && !editable && _tsvPop && keys.includes(_tsvPop.key) && dates.includes(_tsvPop.date)) _tsvPopover(box);
     if (_tsvSel && keys.includes(_tsvSel.key) && dates.includes(_tsvSel.date)) box.appendChild(_tsvDetail(_tsvSel.key, _tsvSel.date));
     return box;
