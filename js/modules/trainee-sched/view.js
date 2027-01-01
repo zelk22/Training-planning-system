@@ -215,7 +215,7 @@ async function tsvSuggest() {
         const state = tsState();
         const inRun = {};
         for (const date of dates) {
-            const read = async d => inRun[d] || (await _tsRead(`${traineeSchedDayPath(d)}/a`)) || {};
+            const read = async d => inRun[d] || tsVisible(await _tsRead(`${traineeSchedDayPath(d)}/a`));
             const assigns = await read(date);
             // היסטוריה לאיזון ולחלוקת החונכים: מה שנטען, ומעליו מה שנקבע בריצה הזו
             const merged = {};

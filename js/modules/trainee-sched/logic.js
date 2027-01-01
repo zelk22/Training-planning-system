@@ -63,14 +63,17 @@ function tsAddDays(date, n) {
 function tsStageOf(t, msEntry) {
     if (!t || t.archived || t.postStage) return null;
     const ms = msEntry || {};
-    if (_trackFinalPassed(t, ms)) {
-        return _trackNoChinuch(t) ? null : { stage: 'chinuch', sub: '', role: 'mentor' };
-    }
+    // #340: מי שסיים את ההכשרה (כולל שלב חניכה) לא נכנס לסידור; בחניכה המשמרות נקבעות במחלקת נהגים.
+    if (_trackFinalPassed(t, ms)) return null;
     const mainDone = !!ms[_trackMainFinalKey(t)] || _trackMaxLesson(t, 'main') >= _trackStageTarget(t, 'main');
     if (_trackStage(t, 'conv') && mainDone) return { stage: 'conv', sub: '', role: 'instructor' };
     const n = _trackMaxLesson(t, 'main');
     const sub = n < _trackTechEnd(t) ? 'tech' : (n < _trackOpEnd(t) ? 'op' : 'com');
     return { stage: 'main', sub, role: 'instructor' };
+}
+
+function tsIsChinuch(t, msEntry) {
+    return !!t && _trackFinalPassed(t, msEntry || {}) && !_trackNoChinuch(t);
 }
 
 // מאגר המשבצות ליום מתוך רשומות schedule/. משמרת מפוצלת = שתי משבצות.

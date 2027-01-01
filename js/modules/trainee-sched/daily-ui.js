@@ -43,6 +43,13 @@ function tsdLoadTrainees(force) {
 function _tsdStage(info) {
     return tsStageOf(info.t, (window._milestonePassMap || {})[info.key]);
 }
+// #340: רשומות שיבוץ של חניכים בשלב חניכה (או אצל חונך) לא מוצגות ולא מתפרסמות בדף. הנתונים נשארים.
+function tsVisible(assigns) {
+    return Object.fromEntries(Object.entries(assigns || {}).filter(([key, r]) => {
+        const info = _tsdTrainees && _tsdTrainees.get(key);
+        return r && r.role !== 'mentor' && !(info && tsIsChinuch(info.t, (window._milestonePassMap || {})[key]));
+    }));
+}
 function _tsdStageLabel(st) {
     if (!st) return '';
     if (st.stage === 'conv') return 'הסבה';
@@ -61,8 +68,7 @@ function _tsdFlexHours(entryId) {
 }
 function _tsdPool(date, settings) {
     const cfg = settings || tsState().settings;
-    return tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, cfg)
-        .concat(tsMentorPool(schedData[date] || [], _hiddenInstrs, cfg));
+    return tsInstructorPool(schedData[date] || [], taskDefs, _hiddenInstrs, cfg);   // #340: בלי משבצות חונכים
 }
 function _tsdCtx(date) {
     const state = tsState();

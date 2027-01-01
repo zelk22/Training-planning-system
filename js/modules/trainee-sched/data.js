@@ -51,7 +51,10 @@ function tsResetListeners() {
     _tsState = { days: {}, constraints: {}, settings: {}, managers: {}, roster: {} };
 }
 function tsState() { return _tsState; }
-function tsDay(date) { return ((_tsState.days[String(date).slice(0, 7)] || {})[date]) || {}; }
+function tsDay(date) {
+    const day = ((_tsState.days[String(date).slice(0, 7)] || {})[date]) || {};
+    return day.a && typeof tsVisible === 'function' ? Object.assign({}, day, { a: tsVisible(day.a) }) : day;
+}
 
 // ── הרשאת שיבוץ (#311): מנהל, או מדריך שסומן כמורשה ──
 // מאזין נפרד מ-tsStartSync כדי שההרשאה לא תתאפס בהחלפת חודש. ההגבלה היא בממשק בלבד.
