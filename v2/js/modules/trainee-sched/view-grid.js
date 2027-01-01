@@ -409,7 +409,7 @@ function _tsvLegend() {
     const box = _tsvEl('div', 'tsv-legend');
     box.appendChild(_tsvEl('b', '', 'מקרא:'));
     [['⛔', 'לא זמין'], ['🔒', 'משמרת נעולה'], ['📌', 'רק עם מדריך מסוים'], ['🌗', 'רק במשמרת מסוימת'], ['📝', 'הערה'],
-     ['🎓', 'אצל חונך'], ['⚠️', 'התנגשות (אילוץ / מנוחה / שינוי משמרת)']].forEach(([icon, label]) =>
+     ['⚠️', 'התנגשות (אילוץ / מנוחה / שינוי משמרת)']].forEach(([icon, label]) =>
         box.appendChild(_tsvEl('span', '', `${icon} ${label}`)));
     const proposed = _tsvEl('span', '');
     proposed.append(_tsvEl('i', 'tsv-shift tsv-pending', ''), ' הצעה שטרם אושרה');

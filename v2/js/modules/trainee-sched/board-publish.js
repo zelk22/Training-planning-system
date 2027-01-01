@@ -28,12 +28,13 @@ async function tsBoardBuild() {
     const [roster, settings, ...days] = await Promise.all([
         _tsRead(`${TS_ROOT}/roster`), _tsRead(`${TS_ROOT}/settings`),
         ...dates.map(d => _tsRead(`${traineeSchedDayPath(d)}/pub`))]);
+    await tsdLoadTrainees(true);   // #340
     const codes = tsShiftCodes(settings || {});
     const people = {};
-    days.forEach((pub, i) => Object.entries(pub || {}).forEach(([key, r]) => {
+    days.forEach((pub, i) => Object.entries(tsVisible(pub)).forEach(([key, r]) => {
         const name = ((roster || {})[key] || {}).name;
         if (!name || !r) return;
-        const value = r.role === 'mentor' ? 'H' : (tsCodeFor(codes, r.start, r.end) || `${r.start}–${r.end}`);
+        const value = tsCodeFor(codes, r.start, r.end) || `${r.start}–${r.end}`;
         (people[key] = people[key] || { name, days: {} }).days[dates[i]] = value;
     }));
     return { codes, updatedAt: Date.now(), trainees: Object.values(people).sort((a, b) => a.name.localeCompare(b.name, 'he')) };
