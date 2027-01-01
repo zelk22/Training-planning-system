@@ -143,7 +143,10 @@
     function normalize(b) {
         b.codes = b.codes || {};
         b.trainees = Object.values(b.trainees || {});
-        b.trainees.forEach(t => { t.days = t.days || {}; });
+        // #341: נשמרים כמה שבועות; מוצגים רק השבוע והבא.
+        const shown = new Set(weekDates(0).concat(weekDates(1)));
+        b.trainees.forEach(t => { t.days = Object.fromEntries(Object.entries(t.days || {}).filter(([d]) => shown.has(d))); });
+        b.trainees = b.trainees.filter(t => Object.keys(t.days).length);
         return b;
     }
     async function start() {

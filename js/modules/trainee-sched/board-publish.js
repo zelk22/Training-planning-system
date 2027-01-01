@@ -20,11 +20,12 @@ async function _tsbSetting(name) {
 }
 function tsBoardLink(key) { return new URL(`board/?k=${key}`, location.href.split(/[?#]/)[0]).href; }
 
-// שני שבועות מיום ראשון של השבוע הנוכחי. שם וקוד סידור בלבד.
+// #341: 8 שבועות מיום ראשון של השבוע הנוכחי (הדף מציג מהם רק את השבוע והבא,
+// כך שמעבר שבוע לא דורש עדכון). שם וקוד סידור בלבד.
 async function tsBoardBuild() {
     const today = _localDateStr(new Date());
     const sunday = tsAddDays(today, -new Date().getDay());
-    const dates = Array.from({ length: 14 }, (_, i) => tsAddDays(sunday, i));
+    const dates = Array.from({ length: 56 }, (_, i) => tsAddDays(sunday, i));
     const [roster, settings, ...days] = await Promise.all([
         _tsRead(`${TS_ROOT}/roster`), _tsRead(`${TS_ROOT}/settings`),
         ...dates.map(d => _tsRead(`${traineeSchedDayPath(d)}/pub`))]);
