@@ -83,13 +83,22 @@
             archiveReason: { category: 'other', categoryLabel: 'אחר', text: 'דמה', by: 'seed' } }]
     ];
 
+    // #325: מסלולים נוספים, כדי שפילוח המסלולים ייבדק. כל חניך רביעי בקורס.
+    const TRACK_PROFILES = [
+        [0, 12, ['test10'], { trackId: 'orb50' }],
+        [0, 30, ['test10'], { trackId: 'orb50-sit7' }],
+        [0, 4, [], { trackId: 'orb7' }],
+        [0, 22, ['test10'], { trackId: 'orb50' }],
+        [0, 8, [], { trackId: 'orb50-sit7' }]
+    ];
+
     function buildCourses() {
         const milestones = {};
         let serial = 0;
         const course = (id, name, count, isDefault, priority) => {
             const trainees = {};
             for (let i = 0; i < count; i++, serial++) {
-                const [n, orbus, passed, extra] = PROFILES[i % PROFILES.length];
+                const [n, orbus, passed, extra] = i % 4 === 3 ? TRACK_PROFILES[serial % TRACK_PROFILES.length] : PROFILES[i % PROFILES.length];
                 const tid = String(1700000000000 + serial) + '_seed';
                 const instr = INSTRS[i % 4];
                 trainees[tid] = Object.assign({
@@ -134,7 +143,7 @@
             add(INSTRS[0], '10:30');                                              // בלי חניכים
             add(INSTRS[1], '06:45', { assignedTrainees: [ids[5]] });
             add(INSTRS[2], '14:00', n % 2 ? { assignedTrainees: [ids[6]] } : null);
-            add(INSTRS[3], '06:00', {                                             // שיעור דיפו, שלב טכני
+            add(INSTRS[3], '06:00', {                                             // שיעור דיפו, שלב תחזוקה
                 assignedTrainees: [ids[1], ids[2]], isDepotLesson: true,
                 route: [{ id: 'DEPOT', t: 480, label: 'שיעור דיפו' }],
                 timeline: [{ id: 'DEPOT', startMin: 360, endMin: 840 }],

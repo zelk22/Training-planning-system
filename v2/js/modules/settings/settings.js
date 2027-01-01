@@ -340,7 +340,7 @@ function applyFavoriteRoute(i){
 
   const ms=document.getElementById('manualSection');
 
-  if(ms)ms.open=true;
+  v100RevealManual();if(ms)ms.open=true;
 
   resetS(); // clear visual segment selections
 
@@ -382,7 +382,7 @@ function applyFavoriteRouteToPlanner(i){
 
   const ms=document.getElementById('manualSection');
 
-  if(ms)ms.open=true;
+  v100RevealManual();if(ms)ms.open=true;
 
   resetS();
 
@@ -1208,12 +1208,17 @@ function renderDailyScheduleSummary(){
   // #307: עמודות "חניכים" ו"נסיעות" — למי שרשאי לשבץ בלבד (daily-ui ממלא אותן)
   const withTs=typeof _tsdCanEdit==='function'&&_tsdCanEdit();
   const tsCls=withTs?' with-ts':'';
-  const entryRowHtml=(name,e)=>{
+  const entryRowHtml=(name,e,cat)=>{
     const sh=SHIFT_HOURS[e.shift]||{s:e.startTime||'',e:e.endTime||''};
     const timeStr=e.shift==='custom'?`${e.startTime||''}–${e.endTime||''}`:`${sh.s}–${sh.e}`;
     const hoursHtml=_isFlexShift(e.shift)?'—':_esc(timeStr);
     let taskHtml;
-    if(e.task){
+    // #330: למנהל — בחירת משימה ישירות מהלוז (לא לחונכים, ולא לחופש בלי משימה)
+    if(currentRole==='admin'&&e.role!=='mentor'&&!(_isFlexShift(e.shift)&&!e.task)){
+      const opts=taskDefs.filter(t=>!t.hidden||t.id===e.task);
+      if(e.task&&!opts.some(t=>t.id===e.task))opts.push({id:e.task,label:e.task});
+      taskHtml=`<select class="dp-task-select" aria-label="משימה" onclick="event.stopPropagation();" onchange="_saveDailyPlanTask('${date}','${e.id}',this.value)"><option value="">ללא משימה</option>${opts.map(t=>`<option value="${_esc(t.id)}"${t.id===e.task?' selected':''}>${_esc(t.label)}</option>`).join('')}</select>`;
+    }else if(e.task){
       const tDef=taskDefs.find(t=>t.id===e.task)||{label:e.task,icon:'📋'};
       taskHtml=`<b>${_esc(tDef.label)}</b>`;
     }else if(_isFlexShift(e.shift)){
@@ -1223,12 +1228,12 @@ function renderDailyScheduleSummary(){
     }
     const safeName=name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     const noteVal=_esc(e.note||'');
-    return`<div class="daily-plan-entry${tsCls}" data-entry="${_esc(e.id)}" style="background:${_cardBg};border-bottom:1px solid ${_rowBorder};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
+    return`<div class="daily-plan-entry${tsCls}" data-entry="${_esc(e.id)}" style="--dp-cat:${cat};" onclick="openSchedModalForName('${date}','${safeName}')" title="לחץ לעריכת השיבוץ">
       <div class="dp-name">${_esc(name)}</div>
       <div class="dp-hours">${hoursHtml}</div>
       <div class="dp-task">${taskHtml}</div>
       ${withTs?'<div class="dp-trainees"></div><div class="dp-trips"></div>':''}
-      <div class="dp-note" onclick="event.stopPropagation();">
+      <div class="dp-note" onclick="event.stopPropagation();" title="${noteVal?'ערוך הערה':'הוסף הערה'}">
         <textarea class="dp-note-input" rows="1" placeholder="➕ הערה..."
           onblur="_saveDailyPlanNote('${date}','${e.id}',this.value)"
           onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
@@ -1242,7 +1247,7 @@ function renderDailyScheduleSummary(){
     const spacer=_isFirstGroup?'':'<div style="height:10px;"></div>';
     _isFirstGroup=false;
     const header=`<div style="background:${b.bg};color:${b.text};border-right:6px solid ${b.border};font-size:14px;font-weight:bold;padding:8px 12px;">${b.label} <span style="opacity:.8;font-weight:normal;font-size:11.5px;">· ${grouped[b.key].length} מדריכים</span></div>`;
-    const rows=grouped[b.key].map(name=>byInstr[name].map(e=>entryRowHtml(name,e)).join('')).join('');
+    const rows=grouped[b.key].map(name=>byInstr[name].map(e=>entryRowHtml(name,e,b.border)).join('')).join('');
     return spacer+header+rows;
   }).join('');
 
@@ -1260,6 +1265,18 @@ function renderDailyScheduleSummary(){
   wrap.querySelectorAll('.dp-note-input').forEach(ta=>{
     ta.style.height='auto';
     ta.style.height=ta.scrollHeight+'px';
+  });
+}
+
+// #330: שינוי משימה מהלוז היומי — אותה כתיבה ממוקדת של שיבוץ בודד
+function _saveDailyPlanTask(date,entryId,val){
+  const entry=(schedData[date]||[]).find(e=>e.id===entryId);
+  if(!entry||(entry.task||'')===val)return;
+  const wasTrip=!!taskDefs.find(t=>t.id===entry.task)?.isTrip;
+  const isTrip=!!taskDefs.find(t=>t.id===val)?.isTrip;
+  saveSchedEntry(date,{...entry,task:val}).then(()=>{
+    try{renderDailyScheduleSummary();}catch(e){}
+    showToast(wasTrip&&!isTrip?'המשימה עודכנה. נסיעות וחניכים ששויכו לא שונו — כדאי לבדוק':'המשימה עודכנה',wasTrip&&!isTrip?'warning':'success');
   });
 }
 

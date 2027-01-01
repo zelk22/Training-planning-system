@@ -50,6 +50,17 @@
         }
     };
 
+    // מאגר הסידור שפורסם (#329): רק לדף החניכים. לאמת עדיין אין פרויקט, ולכן null.
+    var PUB_TEST = {
+        apiKey: "AIzaSyBrsqbAYhcJut4ddiOK9Dfb9wNa-sRiUD0",
+        authDomain: "v100-test-pub.firebaseapp.com",
+        databaseURL: "https://v100-test-pub-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "v100-test-pub",
+        storageBucket: "v100-test-pub.firebasestorage.app",
+        messagingSenderId: "1055096641229",
+        appId: "1:1055096641229:web:d1d7b91883102b66847b84"
+    };
+
     function placeholder(name) {
         var id = 'v100-unconfigured-' + name;
         return { apiKey: 'unconfigured', authDomain: id + '.invalid',
@@ -62,7 +73,8 @@
         isTest: isTest,
         configured: configured,
         main: !isTest ? REAL.main : (configured ? TEST.main : placeholder('main')),
-        trainee: !isTest ? REAL.trainee : (configured ? TEST.trainee : placeholder('trainee'))
+        trainee: !isTest ? REAL.trainee : (configured ? TEST.trainee : placeholder('trainee')),
+        pub: isTest ? PUB_TEST : null
     };
 
     if (isTest) {

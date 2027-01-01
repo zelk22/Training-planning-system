@@ -365,6 +365,17 @@ function _v100SyncNavHighlight() {
     const b = document.getElementById(subBtn[k]);
     if (b) b.classList.toggle('v100-sub-active', k === tab);
   });
+  // #323: "שבועי" ו"חודשי" הם אותו מקטע (sched), לפי מצב הלוח
+  const week = tab === 'sched' && typeof _calViewMode !== 'undefined' && _calViewMode === 'week';
+  const wb = document.getElementById('navSubSchedWeek');
+  if (wb) wb.classList.toggle('v100-sub-active', week);
+  const mb = document.getElementById('navSubSched');
+  if (mb && week) mb.classList.remove('v100-sub-active');
+  const infraBtn = { log: 'navSubInfraLog', manual: 'navSubInfraManual', plan: 'navSubInfraPlan' };
+  Object.keys(infraBtn).forEach(k => {
+    const b = document.getElementById(infraBtn[k]);
+    if (b) b.classList.toggle('v100-sub-active', tab === 'infra' && k === _v100InfraView);
+  });
   const subNav = document.getElementById('v100SubNav');
   let anyGroup = false;
   if (subNav) {
@@ -400,22 +411,24 @@ function _refreshTabVisibility() {
     dashboard.style.display = (activeTab === 'staffDay') ? '' : 'none';
   }
 
-  // --- תשתית: תכנון יום הדרכה, ציר זמן, יומן נסיעות, הוספת נסיעה ידנית ---
+  // --- תשתית (#326): שלושה תתי-טאבים — יומן + ציר זמן / הוספה ידנית / תכנון יום ---
   if (dayPlanner) {
-    dayPlanner.style.display = (activeTab === 'infra') ? '' : 'none';
+    const on = activeTab === 'infra' && _v100InfraView === 'plan';
+    dayPlanner.style.display = on ? '' : 'none';
+    if (on) dayPlanner.open = true;
   }
   if (timeline) {
-    timeline.style.display = (activeTab === 'infra') ? '' : 'none';
+    timeline.style.display = (activeTab === 'infra' && _v100InfraView === 'log') ? '' : 'none';
   }
   if (tripLog) {
-    tripLog.style.display = (activeTab === 'infra') ? '' : 'none';
+    tripLog.style.display = (activeTab === 'infra' && _v100InfraView === 'log') ? '' : 'none';
   }
   if (manual) {
     const containsManual = mv && mv.contains(manual);
     if (containsManual) {
-      if (activeTab === 'infra') {
+      if (activeTab === 'infra' && _v100InfraView === 'manual') {
         manual.style.display = '';
-        // Do NOT auto-open — user opens manually by clicking
+        manual.open = true;
       } else {
         manual.style.display = 'none';
       }
@@ -482,6 +495,38 @@ function _refreshTabVisibility() {
   try { _v100SyncNavHighlight(); } catch (e) {}
 }
 
+let _v100InfraView = 'log';   // #326: log | manual | plan
+function v100InfraView(view) {
+  _v100InfraView = view;
+  v100NavTo('infra');
+  if (view === 'log') { try { renderLog(); renderTimeline(); } catch (e) {} }
+}
+// פעולה שפותחת את טופס הנסיעה הידנית (עריכה, מסלול מועדף) — המנהל עובר לתת-הטאב שלו
+function v100RevealManual() {
+  if (typeof currentRole === 'undefined') return;
+  if (currentRole === 'admin') v100InfraView('manual');
+  else if (currentRole === 'instructor') v100InstrInfraView('manual');
+}
+let _v100InstrInfraView = 'log';   // log | manual
+function v100InstrInfraView(view) {
+  _v100InstrInfraView = view;
+  v100InstrNavTo('trips');
+}
+// הטופס בלי כותרת מתקפלת: אם קוד אחר סוגר אותו (יציאה מעריכה וכו') בזמן שהוא
+// התת-טאב המוצג — לפתוח שוב, אחרת נשאר מסך ריק שאין איפה ללחוץ בו.
+document.addEventListener('DOMContentLoaded', () => {
+  const ms = document.getElementById('manualSection');
+  if (ms) ms.addEventListener('toggle', () => {
+    if (!ms.open && ms.style.display !== 'none' && ms.closest('#managerView,#instrView')) ms.open = true;
+  });
+});
+
+function v100SchedView(mode) {
+  v100NavTo('sched');
+  setCalViewMode(mode);
+  _v100SyncNavHighlight();
+}
+
 // מעבר למימד: חוזר לתת-הטאב האחרון שנבחר בו (ברירת מחדל: סגל > יומי, תוכנית > דשבורד חודשי)
 function v100NavDim(dim) {
   const tab = _v100DimLastTab[dim] || _V100_DIM_DEFAULT_TAB[dim];
@@ -499,7 +544,7 @@ function v100NavTo(tab){
     // Populate the inline settings section
     try{_populateSettingsInline();}catch(e){console.warn('settings populate:',e);}
     const el=document.getElementById('settingsSection');
-    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    window.scrollTo(0,0);
     return;
   }
 
@@ -528,11 +573,7 @@ function v100NavTo(tab){
   const activeSectionId = activeSectionIdMap[tab];
   if (activeSectionId) {
     const el = document.getElementById(activeSectionId);
-    if (el) {
-      try {
-        el.scrollIntoView({behavior:'smooth',block:'start'});
-      } catch(e) {}
-    }
+    window.scrollTo(0,0);
   }
 
   const actions={
@@ -577,7 +618,7 @@ const _V100_INSTR_TAB_DIM = { home:'staff', sched:'staff', trips:'infra', traine
 const _V100_INSTR_DIM_DEFAULT_TAB = { staff:'home', infra:'trips', trainees:'trainees', plan:'myreports' };
 const _v100InstrDimLastTab = { staff:'home' };
 // מימדים שחונך אינו רואה: מוסתרים ב-CSS (.mentor-mode) וגם נחסמים כאן (שני שערים, כמו הכלל ב-MIGRATION סעיף 5).
-const _V100_INSTR_MENTOR_BLOCKED_DIMS = { infra:true, plan:true };
+const _V100_INSTR_MENTOR_BLOCKED_DIMS = { infra:true };
 
 // סימון המימד ותת-הטאב הפעילים. נקראת מסוף _refreshInstrTabVisibility, כך שגם מסלולים שלא עוברים
 // דרך v100InstrNavTo (moveManualSectionToInstr, כניסה/יציאה מתצוגה מקדימה) מסמנים נכון.
@@ -588,6 +629,10 @@ function _v100InstrSyncNavHighlight(){
   Object.keys(dimBtn).forEach(d=>{
     const b=document.getElementById(dimBtn[d]);
     if(b)b.classList.toggle('v100-dim-active',d===dim);
+  });
+  [['log','navInstrSubLog'],['manual','navInstrSubManual']].forEach(([k,id])=>{
+    const b=document.getElementById(id);
+    if(b)b.classList.toggle('v100-sub-active',tab==='trips'&&k===_v100InstrInfraView);
   });
   const subBtn={home:'navInstrSubHome',sched:'navInstrSubSched'};
   Object.keys(subBtn).forEach(k=>{
@@ -628,18 +673,20 @@ function _refreshInstrTabVisibility(){
 
   const manual=document.getElementById('manualSection');
   if(manual&&iv&&iv.contains(manual)){
-    manual.style.display=(tab==='trips')?'':'none';
+    const on=tab==='trips'&&_v100InstrInfraView==='manual';
+    manual.style.display=on?'':'none';
+    if(on)manual.open=true;
   }
   const tripLog=document.getElementById('instrTripLogSection');
-  if(tripLog)tripLog.style.display=(tab==='trips')?'':'none';
+  if(tripLog)tripLog.style.display=(tab==='trips'&&_v100InstrInfraView==='log')?'':'none';
   const timeline=document.getElementById('timelineSectionInstr');
-  if(timeline)timeline.style.display=(tab==='trips')?'':'none';
+  if(timeline)timeline.style.display=(tab==='trips'&&_v100InstrInfraView==='log')?'':'none';
 
   const sched=document.getElementById('instrScheduleSection');
   if(sched)sched.style.display=(tab==='sched')?'':'none';
 
   const team=document.getElementById('instrTeamSection');
-  if(team)team.style.display=(tab==='trips')?'':'none';
+  if(team)team.style.display=(tab==='trips'&&_v100InstrInfraView==='log')?'':'none';
 
   const trainee=document.getElementById('traineeSection');
   if(trainee&&iv&&iv.contains(trainee)){
@@ -668,23 +715,15 @@ function v100InstrNavTo(tab){
   const secId=sectionIdMap[tab];
   if(secId){
     const el=document.getElementById(secId);
-    if(el){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+    window.scrollTo(0,0);
   }
 
   const instrActions={
-    trips:()=>{setTimeout(()=>{try{renderLog();}catch(e){}},100);},
+    trips:()=>{setTimeout(()=>{try{renderLog();renderGanttInto('ganttGridInstr');}catch(e){}},100);},
     sched:()=>{setTimeout(()=>{try{renderCalendar();}catch(e){}},100);},
     trainees:()=>{try{_initTraineeIfNeeded();}catch(e){}},
     myreports:()=>{try{renderMyReportsList();}catch(e){}}
   };
-  // Fix (2026-08-23, per Lavi's security-audit precedent): don't rely on the CSS
-  // hide alone — mentors have no unified daily reports, and shouldn't be able to
-  // reach this tab's content even via devtools/direct call.
-  if (tab === 'myreports' && typeof currentRole !== 'undefined' && currentRole === 'mentor') {
-    const myReportsGuard = document.getElementById('instrMyReportsSection');
-    if (myReportsGuard) myReportsGuard.style.display = 'none';
-    return;
-  }
   if(instrActions[tab])instrActions[tab]();
 }
 

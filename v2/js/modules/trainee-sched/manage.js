@@ -188,6 +188,8 @@ function _tsmSettings(body) {
     }, 'tsm-primary'));
     body.appendChild(form);
 
+    _tsmCodes(body);
+
     body.appendChild(_tsvEl('b', '', 'סוגי אילוצים'));
     const typeRow = (id, t) => {
         const row = _tsvEl('div', 'tsm-row');
@@ -208,6 +210,46 @@ function _tsmSettings(body) {
     };
     _tsmTypes().forEach(([id, t]) => typeRow(id, t));
     typeRow(null, null);
+}
+
+// ── קודי סידור (מנהל) ──
+function _tsmCodes(body) {
+    body.appendChild(_tsvEl('b', '', 'קודי סידור (לדף החניכים)'));
+    const list = _tsvEl('div', 'tsm-body');
+    const rows = [];
+    const addRow = (code, c) => {
+        const row = _tsvEl('div', 'tsm-row tsm-code');
+        const name = _tsmInput('text', code), start = _tsmInput('text', c.start), end = _tsmInput('text', c.end),
+              color = _tsmInput('color', c.color);
+        name.placeholder = 'קוד';
+        name.classList.add('tsm-codename');
+        // שדה טקסט ולא time: בדפדפן בפורמט 12 שעות השעה נחתכת.
+        [[start, 'התחלה'], [end, 'סיום']].forEach(([i, ph]) => { i.placeholder = ph; i.dir = 'ltr'; i.inputMode = 'numeric'; });
+        const rec = { name, start, end, color };
+        rows.push(rec);
+        row.append(name, start, end, color, _tsvButton('🗑️', () => { rows.splice(rows.indexOf(rec), 1); row.remove(); }));
+        list.appendChild(row);
+    };
+    Object.entries(tsShiftCodes(tsState().settings)).sort((a, b) => a[0].localeCompare(b[0], 'he', { numeric: true }))
+        .forEach(([code, c]) => addRow(code, c));
+    const actions = _tsvEl('div', 'tsm-actions');
+    actions.append(_tsvButton('➕ קוד', () => addRow('', { start: '', end: '', color: '#ffff4d' })),
+        _tsvButton('💾 שמור קודים', async () => {
+            const codes = {};
+            for (const r of rows) {
+                const k = r.name.value.trim();
+                const hm = v => { const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(v.trim()); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
+                const start = hm(r.start.value), end = hm(r.end.value);
+                if (!_tsIsKey(k) || codes[k] || !start || !end) {
+                    showToast('לכל קוד צריך שם ייחודי (בלי . / # $ [ ]) ושעות בצורה 06:00', 'warning');
+                    return;
+                }
+                codes[k] = { start, end, color: r.color.value };
+            }
+            if (!rows.length) { showToast('צריך לפחות קוד אחד', 'warning'); return; }
+            if (await _tsmRun(tsSaveSettings({ codes }), '✅ הקודים נשמרו')) _tsmRender();
+        }));
+    body.append(list, actions);
 }
 
 // ── מורשים (מנהל) ──

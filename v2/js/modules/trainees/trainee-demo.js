@@ -62,7 +62,7 @@ function _generateTraineeDemoData() {
       _l(50,'קורס מעשי אורבוס',_seq(3,4),_ins[3],5,6,5,5,6,'ממשיך להתקשות — מגמת ירידה.'),
     ]},
 
-    // ── קבוצה D — שלב מסחרי: סיטאדיס 30–49 ──
+    // ── קבוצה D — שלב נוסעים: סיטאדיס 30–49 ──
     {id:1011,name:'ירין אבני',lessons:[
       _l(165,'קורס מעשי סיטאדיס',_seq(1,10),_ins[0],8,7,7,8,8,_note(10,'טסט 10.')),
       _l(140,'קורס מעשי סיטאדיס',_seq(11,20),_ins[3],8,8,8,8,9,_note(20,'')),
@@ -76,7 +76,7 @@ function _generateTraineeDemoData() {
       _l(6,'קורס מעשי סיטאדיס',_seq(31,35),_ins[0],7,7,7,7,8,_note(35,'')),
     ]},
 
-    // ── קבוצה C — שלב תפעולי: סיטאדיס 10–29 ──
+    // ── קבוצה C — שלב תפעול: סיטאדיס 10–29 ──
     {id:1007,name:'עמית שרון',lessons:[
       _l(120,'קורס מעשי סיטאדיס',_seq(1,10),_ins[0],7,6,6,7,7,_note(10,'טסט 10.')),
       _l(95,'קורס מעשי סיטאדיס',_seq(11,20),_ins[3],8,7,7,8,8,_note(20,'')),
@@ -91,7 +91,7 @@ function _generateTraineeDemoData() {
       _l(45,'קורס מעשי סיטאדיס',_seq(11,16),_ins[2],7,7,6,7,7,''),
     ]},
 
-    // ── קבוצה B — שלב טכני + שעות נוספות ──
+    // ── קבוצה B — שלב תחזוקה + שעות נוספות ──
     {id:1005,name:"ח'אלד עמר",lessons:[
       _l(60,'קורס מעשי סיטאדיס',_seq(1,4),_ins[3],7,6,4,7,7,_note(4,'סטיק נמוך.')),
       _l(45,'קורס מעשי סיטאדיס',_seq(5,7),_ins[3],7,7,5,7,7,''),
@@ -106,7 +106,7 @@ function _generateTraineeDemoData() {
       _lo(12,'כשירות מעשית/ שעות נוספות','תרגול נהלי ביטחון.'),
     ]},
 
-    // ── קבוצה A — שלב טכני: סיטאדיס 1–9 ──
+    // ── קבוצה A — שלב תחזוקה: סיטאדיס 1–9 ──
     {id:1003,name:'סמי אבו-גנם',lessons:[
       _l(20,'קורס מעשי סיטאדיס',_seq(1,5),_ins[2],9,8,8,9,9,'כישרון טבעי.'),
       _l(13,'קורס מעשי סיטאדיס',_seq(6,8),_ins[2],9,9,9,9,10,''),
@@ -290,6 +290,8 @@ function _syncTraineeTopControls() {
   });
   var fileOpen = (typeof TraineeSystem !== 'undefined') && !!TraineeSystem.currentId;
   slot.style.display = (isStaff && !fileOpen) ? 'flex' : 'none';
+  var bar = document.getElementById('trainee-subtab-bar');
+  if (bar) bar.style.display = slot.style.display;
 }
 
 function _applyTraineeSubViewVisibility() {
@@ -301,10 +303,12 @@ function _applyTraineeSubViewVisibility() {
   if (!panel || !filesWrap) return;
   var isStaff = (typeof currentRole !== 'undefined') && (currentRole === 'admin' || currentRole === 'instructor');
   var isAdmin = (typeof currentRole !== 'undefined') && currentRole === 'admin';
+  // #324: כפתורי תתי-הטאבים יושבים בשורה שמתחת לסרגל הראשי (מנהל, ומדריך עם סיומת -i)
   var btnSched = document.getElementById('trainee-subtab-sched');
+  var btnSchedI = document.getElementById('trainee-subtab-sched-i');
   if (typeof tsdWatchPerm === 'function') tsdWatchPerm();
   var canSched = (typeof tsCanSchedule === 'function') ? tsCanSchedule() : isAdmin;
-  if (btnSched) btnSched.style.display = canSched ? '' : 'none';   // #311: מנהל או מדריך מורשה
+  [btnSched, btnSchedI].forEach(function(b) { if (b) b.style.display = canSched ? '' : 'none'; });   // #311: מנהל או מדריך מורשה
   if (!isStaff) {
     // חונך: אין לו תוכן דשבורד בכלל (ר' isStaff ב-_renderTraineeSummaryPanel) —
     // בלי סרגל טוגל מיותר, ישר לתיקים.
@@ -317,17 +321,20 @@ function _applyTraineeSubViewVisibility() {
   if (bar) bar.style.display = 'flex';
   var which = window._traineeActiveSubView || 'dash';
   if (which === 'sched' && !canSched) which = 'files';
+  if (which !== 'sched' && typeof tsvLeave === 'function') tsvLeave(); // #333
+  if (which !== 'sched' && typeof tsvFilterReset === 'function') tsvFilterReset(); // #338
   panel.style.display     = (which === 'dash') ? 'block' : 'none';
   filesWrap.style.display = (which === 'files') ? '' : 'none';
   if (schedView) schedView.style.display = (which === 'sched') ? 'block' : 'none';
   // בלשונית השיבוץ יש בחירת קורסים משלה
   var controls = document.getElementById('trainee-subtab-controls');
   if (controls && which === 'sched') controls.style.display = 'none';
-  [['dash', 'trainee-subtab-dash'], ['files', 'trainee-subtab-files'], ['sched', 'trainee-subtab-sched']].forEach(function(p) {
-    var btn = document.getElementById(p[1]);
-    if (!btn) return;
-    btn.style.background = (which === p[0]) ? '#2980b9' : '#f4f4f4';
-    btn.style.color      = (which === p[0]) ? 'white'   : '#555';
+  if (bar && controls) bar.style.display = controls.style.display === 'none' ? 'none' : 'flex';
+  ['dash', 'files', 'sched'].forEach(function(k) {
+    ['', '-i'].forEach(function(suf) {
+      var btn = document.getElementById('trainee-subtab-' + k + suf);
+      if (btn) btn.classList.toggle('v100-sub-active', which === k);
+    });
   });
 }
 
@@ -429,7 +436,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ts.addEventListener('toggle', () => {
       if (ts.open) {
         _initTraineeIfNeeded();
-        setTimeout(() => ts.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
       }
     });
   }

@@ -247,9 +247,9 @@ window._msgSenderInstrs=new Set(); // 2026-10-07, #264: instructor names permitt
 // מרוכז כאן במקום אחד כדי שכל שאר הקוד (רינדור צ'יפים, שמירה, תגי אבני דרך,
 // דוחות) ישתמש באותה הגדרה — לא לשכפל ב-4 מקומות עם סיכון לאי-עקביות.
 const TEST_DEFS = [
-  {key:'test10',    mission:'טסט טכני',     aliases:['טסט 10'],     label:'🎯 טסט טכני',     appliesTo:'sitadis', color:'#f0ad4e'},
-  {key:'test30',    mission:'טסט תפעולי',   aliases:['טסט 30'],     label:'🎯 טסט תפעולי',   appliesTo:'sitadis', color:'#f0ad4e'},
-  {key:'test50',    mission:'טסט מסחרי',    aliases:['טסט 50'],     label:'🎯 טסט מסחרי',    appliesTo:'sitadis', color:'#f0ad4e'},
+  {key:'test10',    mission:'טסט תחזוקה',     aliases:['טסט 10','טסט טכני'],     label:'🎯 טסט תחזוקה',     appliesTo:'sitadis', color:'#f0ad4e'},
+  {key:'test30',    mission:'טסט תפעול',   aliases:['טסט 30','טסט תפעולי'],     label:'🎯 טסט תפעול',   appliesTo:'sitadis', color:'#f0ad4e'},
+  {key:'test50',    mission:'טסט נוסעים',    aliases:['טסט 50','טסט מסחרי'],     label:'🎯 טסט נוסעים',    appliesTo:'sitadis', color:'#f0ad4e'},
   {key:'testOrbus', mission:'טסט הסבה',     aliases:['טסט אורבוס'], label:'🎯 טסט הסבה',     appliesTo:'orbus',   color:'#f0ad4e'},
 ];
 function _isExaminer(name){ return !!(window._examinerInstrs && name && window._examinerInstrs.has(name)); }

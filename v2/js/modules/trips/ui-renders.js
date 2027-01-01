@@ -201,7 +201,7 @@ function renderTimeline(){
 
   // Skip render if the admin timeline section is collapsed — will render on open
   const adminDetails=document.getElementById('timelineSectionAdmin');
-  if(adminDetails&&!adminDetails.open){
+  if(adminDetails&&adminDetails.contains(grid)&&!adminDetails.open){
     if(trips.length===0){grid.innerHTML='<div class="gantt-empty">אין נסיעות להצגה</div>';}
     return;
   }
