@@ -24,7 +24,7 @@ async function submitSchedEntry(approved=false){
 
     const endTime=shift==='custom'?document.getElementById('schedEndInstr')?.value||'15:30':sh.e;
 
-    const task=taskDefs[0]?.id||'training';
+    const task=currentRole==='mentor'?'':(taskDefs[0]?.id||'training'); // #311
 
     const id='e_'+Date.now();
 
@@ -1461,6 +1461,8 @@ async function autoGenerateTripsForWeek(){
       });
 
     }
+
+    if(dayAdded>0&&typeof tsdAttachNewTrips==='function')await tsdAttachNewTrips(dateISO,dateTrips.filter(t=>String(t.id).startsWith(baseTs+'_')),dateTrips); // #306
 
     if(dayAdded>0||removedIdsThisDate.length>0){
 

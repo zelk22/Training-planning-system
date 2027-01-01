@@ -977,11 +977,11 @@ function _urUpdateChips(idx) {
     const isMsWarn = (state==='available' && _urMsWarnAbove > 0 && n >= _urMsWarnAbove);
     const passedTestMark = _passedTestChips[n] ? ' ✓' : '';
     const title = state==='done' ? 'שיעור זה כבר בוצע ותועד — לא ניתן לבחור שוב'
-                : state==='blocked' ? ('חסום — ' + (_urMsBlockAbove === _trackTechEnd(trainee) + 1 ? 'טסט טכני' : 'טסט תפעולי') + ' טרם עבר')
+                : state==='blocked' ? ('חסום — ' + (_urMsBlockAbove === _trackTechEnd(trainee) + 1 ? 'טסט תחזוקה' : 'טסט תפעול') + ' טרם עבר')
                 : passedTestMark ? 'הטסט המתאים סומן "עבר"'
                 : '';
     const clickAttr = state==='available'
-      ? ' onclick="_urToggleChip(this,' + n + ',' + (isMsWarn?'true':'false') + ',\'' + (_urMsWarnAbove === _trackTechEnd(trainee) + 1 ? 'טסט טכני' : 'טסט תפעולי') + '\')"'
+      ? ' onclick="_urToggleChip(this,' + n + ',' + (isMsWarn?'true':'false') + ',\'' + (_urMsWarnAbove === _trackTechEnd(trainee) + 1 ? 'טסט תחזוקה' : 'טסט תפעול') + '\')"'
       : '';
     return '<button type="button" data-chip-n="' + n + '" data-fb-idx="' + idx + '" data-state="' + state + '"' +
       clickAttr +
@@ -1628,7 +1628,7 @@ async function _runMissingLessonScan(){
 function _crIdDate(id){ const n=parseInt(String(id),10); return (n>1e12&&n<4e12)? new Date(n).toLocaleDateString('he-IL') : '—'; }
 function _crLessonKey(l){ return [l.date||'',l.ins||'',l.mission||'',(Array.isArray(l.lessonNums)?l.lessonNums:Object.values(l.lessonNums||{})).slice().sort((a,b)=>a-b).join('-'),l.testKey||'',l.testResult||''].join('|'); }
 function _crArr(v){ return Array.isArray(v) ? v.filter(Boolean) : (v ? Object.values(v) : []); }
-const _CR_TEST_SHORT = {test10:'טכני', test30:'תפעולי', test50:'מסחרי', testOrbus:'הסבה'}; // 2026-11-16
+const _CR_TEST_SHORT = {test10:'תחזוקה', test30:'תפעול', test50:'נוסעים', testOrbus:'הסבה'}; // 2026-11-16
 
 async function _openCourseRecovery(courseId){
   if (typeof currentRole!=='undefined' && currentRole!=='admin'){ showToast('רק למנהל','warning'); return; }
@@ -2507,7 +2507,6 @@ function _filterUnifiedArchive(query){
 async function renderMyReportsList(){
   const listEl = document.getElementById('instrMyReportsList');
   if (!listEl) return;
-  if (typeof currentRole !== 'undefined' && currentRole === 'mentor') return;
   listEl.innerHTML = '<div style="padding:24px;text-align:center;color:#aaa;font-size:13px;">⏳ טוען דוחות...</div>';
   const end = _localDateStr(new Date());
   const startD = new Date(); startD.setDate(startD.getDate() - 365);

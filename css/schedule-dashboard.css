@@ -79,14 +79,9 @@ body.dark-mode .msg-card{background:#1e2d42;border-color:#2a3a52;}
 .mentor-mode #manualSection,
 .mentor-mode #instrNavBar,
 .mentor-mode #navInstrTabTrips { display:none !important; }
-/* שלב 1 (2026-12-18): סרגל המימדים של המדריך/חונך. לחונך מוסתרים תשתית ותוכנית — אותם הסתרים כמו בכפתורים הישנים
-   (navInstrTabTrips / navInstrTabMyReports); בנוסף שער ב-JS (v100InstrNavDim). */
-.mentor-mode #navInstrDimInfra,
-.mentor-mode #navInstrDimPlan { display:none !important; }
-/* Fix (2026-08-23, per Lavi): mentors don't submit unified daily reports (that's
-   the instructor-only "trips" workflow, already hidden above), so the "my reports"
-   tab has nothing to show them either. */
-.mentor-mode #navInstrTabMyReports { display:none !important; }
+/* שלב 1 (2026-12-18): סרגל המימדים של המדריך/חונך. לחונך מוסתרת תשתית (כמו navInstrTabTrips), ובנוסף שער ב-JS.
+   #339: מימד תוכנית ("הדוחות שלי") פתוח גם לחונך — סיכומי היום שהוא עצמו הגיש. */
+.mentor-mode #navInstrDimInfra { display:none !important; }
 .mentor-mode #teamViewToggleInstr { display:none !important; } /* Fix #74: mentors don't get the schedule "team view" toggle, matching the existing team-tab restriction */
 .mentor-mode #teamTodaySection { display:none !important; } /* Fix #92: mentors don't get the "team today" section either, same precedent as #74 */
 
@@ -476,3 +471,350 @@ body.dark-mode .task-def-extra textarea,body.dark-mode .task-def-extra input{bac
 .unified-report-footer button{padding:10px 22px;border-radius:9px;font-size:13px;font-weight:bold;cursor:pointer;border:none;width:auto !important;}
 .ur-btn-save{background:#27ae60;color:white;}
 .ur-btn-cancel{background:#f0f4f8;color:#555;border:1px solid #ddd !important;}
+
+/* #304: שיבוץ חניכים בלוז היומי */
+.tsd-bar{grid-column:1/-1;}
+.tsd-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:default;}
+.tsd-box button{width:auto;margin:0;}
+.tsd-chip{display:inline-flex;align-items:center;gap:4px;background:#f4ecf7;color:#6c3483;border:1px solid #d7bde2;border-radius:14px;padding:2px 10px;font-size:12px;}
+.tsd-chip.tsd-warn{background:#fdf2e9;color:#935116;border-color:#f5cba7;}
+.tsd-chip button{background:none;border:none;color:inherit;cursor:pointer;padding:0 2px;font-size:11px;}
+.tsd-add{background:none;border:1px dashed #a569bd;color:#8e44ad;border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;}
+.btn-sm.tsd-add-trip{background:none;border:1px dashed #a569bd;color:#8e44ad;border-radius:14px;padding:2px 10px;white-space:nowrap;width:auto;}
+body.dark-mode .btn-sm.tsd-add-trip{color:#d7bde2;}
+.daily-plan-header.with-ts,.daily-plan-entry.with-ts{grid-template-columns:120px 80px minmax(70px,.6fr) minmax(170px,1.6fr) minmax(118px,.8fr) minmax(120px,1fr);}
+/* #318: במסך רחב — עמודת חניכים רחבה והערות 300px */
+@media (min-width:1200px){
+  .daily-plan-header.with-ts,.daily-plan-entry.with-ts{grid-template-columns:120px 80px 80px minmax(0,1fr) 130px 300px;}
+}
+/* #318–#319: כרטיס לכל שורה בלוז היומי, פס בצבע המשמרת; שמות כטקסט נקי */
+.daily-plan-entry{margin:5px 6px;padding-top:4px;padding-bottom:4px;border:1px solid #e3e8ee;border-right:6px solid var(--dp-cat,#e3e8ee);border-radius:7px;background:#fff;}
+/* #320: בריחוף הרקע לא משתנה — רק המסגרת מקבלת גוון תכלת עדין, במעבר רך */
+.daily-plan-entry{transition:border-color .25s;}
+.daily-plan-entry:hover{background:#fff;border-top-color:#b5cfe6;border-bottom-color:#b5cfe6;border-left-color:#b5cfe6;}
+.daily-plan-entry .dp-task b{font-weight:normal;color:#666;}
+.daily-plan-entry .dp-trainees .tsd-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:2px 12px;align-items:center;}
+.daily-plan-entry .dp-trainees .tsd-chip{background:none;border:1px solid transparent;border-radius:8px;color:#2c3e50;padding:1px 6px;font-size:12.5px;justify-content:flex-start;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-loose{color:#8a96a3;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-warn{background:#fdf2e9;border-color:#f5cba7;color:#935116;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-pending{border:1px dashed #a569bd;opacity:.75;}
+.daily-plan-entry .dp-trainees .tsd-chip.tsd-over{background:none;border-color:transparent;font-size:12px;}
+.daily-plan-entry .dp-trainees .tsd-add{border:none;color:#9b8fa8;width:auto;justify-self:start;padding:1px 6px;margin:0;}
+.daily-plan-entry .tsd-trips{background:none;padding:0;color:#4a6a85;}
+/* ✕ — בריחוף; במסך מגע גלוי תמיד. שדה ההערה גלוי תמיד (#321) */
+@media (hover:hover){
+  .daily-plan-entry .dp-trainees .tsd-chip:not(.tsd-loose) button{opacity:0;}
+  .daily-plan-entry .dp-trainees .tsd-chip:hover button,.daily-plan-entry .dp-trainees .tsd-chip button:focus-visible{opacity:1;}
+}
+body.dark-mode .daily-plan-entry{background:#242938;border-color:#3a4060;border-right-color:var(--dp-cat,#3a4060);}
+body.dark-mode .daily-plan-entry:hover{background:#242938;border-top-color:#52668a;border-bottom-color:#52668a;border-left-color:#52668a;}
+body.dark-mode .daily-plan-entry .dp-task b,body.dark-mode .daily-plan-entry .tsd-trips{color:#aab7c8;background:none;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip{background:none;border-color:transparent;color:#dde;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-loose{color:#8a93a8;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-warn{background:#4a3526;border-color:#7a5536;color:#f5cba7;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-pending{border:1px dashed #a569bd;}
+body.dark-mode .daily-plan-entry .dp-trainees .tsd-chip.tsd-over{background:none;border-color:transparent;}
+.tsd-chip.tsd-loose{background:#f0f0f0;color:#555;border-color:#ccc;}
+body.dark-mode .tsd-chip.tsd-loose{background:#333a4d;color:#bbc;border-color:#4a5270;}
+@media (max-width:768px){
+  .daily-plan-entry.with-ts{grid-template-columns:auto auto 1fr;grid-template-areas:"name hours task" "trainees trainees trainees" "trips trips trips" "note note note";}
+  .dp-trainees{grid-area:trainees;}
+  .dp-trips{grid-area:trips;}
+  .dp-trainees:empty,.dp-trips:empty{display:none;}
+}
+.tsd-trips{white-space:nowrap;font-size:12px;color:#1a5276;background:#eaf2fb;border-radius:14px;padding:2px 10px;}
+body.dark-mode .tsd-trips{background:#2a3f52;color:#aed6f1;}
+.tsd-bar{padding:8px 10px;font-size:12px;border-top:1px solid #eee;}
+.tsd-publish{background:#8e44ad;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:bold;cursor:pointer;}
+.tsd-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9400;display:flex;align-items:center;justify-content:center;direction:rtl;}
+.tsd-modal{background:white;color:#333;border-radius:12px;width:min(440px,94vw);max-height:80vh;display:flex;flex-direction:column;padding:14px;gap:10px;}
+.tsd-head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.tsd-head button{width:auto;margin:0;background:none;border:none;font-size:16px;cursor:pointer;color:#888;}
+.tsd-linkrow{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;}
+.tsd-linkrow input{width:16px;height:16px;margin:0;}
+.tsd-courses{display:flex;flex-wrap:wrap;gap:6px;}
+.tsd-courses:empty{display:none;}
+.tsd-courses .tsd-course{width:auto;margin:0;padding:4px 12px;border-radius:20px;border:1px solid #d7bde2;background:#fff;color:#6c3483;font-family:inherit;font-size:12px;cursor:pointer;}
+.tsd-courses .tsd-course.tsd-on{background:#8e44ad;border-color:#8e44ad;color:#fff;}
+body.dark-mode .tsd-courses .tsd-course:not(.tsd-on){background:#2d3348;border-color:#5b4370;color:#d7bde2;}
+.tsd-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
+.tsd-item{display:flex;justify-content:space-between;gap:8px;text-align:right;margin:0;background:#faf7fc;color:#333;border:1px solid #e8daef;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:13px;}
+.tsd-item span{color:#888;font-size:12px;}
+.tsd-empty{color:#999;text-align:center;padding:20px;}
+.tsd-item.tsd-busy{background:#eaf2fb;border-color:#85b7e0;}
+.tsd-item.tsd-blocked{background:#f0f0f0;border-color:#ddd;color:#999;opacity:.65;cursor:not-allowed;}
+body.dark-mode .tsd-modal{background:#242938;color:#dde;}
+body.dark-mode .tsd-item{background:#2d3348;color:#dde;border-color:#3a4060;}
+body.dark-mode .tsd-item.tsd-busy{background:#24405c;border-color:#4a7fb5;}
+body.dark-mode .tsd-item.tsd-blocked{background:#262a36;color:#777;border-color:#333848;}
+body.dark-mode .tsd-chip{background:#3a2d48;color:#d7bde2;border-color:#5b4370;}
+
+/* #310 — לשונית שיבוץ חניכים */
+#trainee-sched-view{padding:10px 8px;}
+.tsv-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;}
+.tsv-group{display:flex;gap:4px;align-items:center;}
+.tsv-toolbar button{width:auto;margin:0;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsv-toolbar .tsv-btn.tsv-on{background:#8e44ad;border-color:#8e44ad;color:white;}
+.tsv-toolbar .tsv-suggest{background:#8e44ad;border-color:#8e44ad;color:white;font-weight:bold;margin-inline-start:auto;}
+.tsm-modal{width:min(560px,96vw);max-height:88vh;overflow-y:auto;text-align:right;}
+.tsm-tabs{display:flex;gap:6px;}
+.tsm-tabs button,.tsm-actions button,.tsm-row button,.tsm-form>button{width:auto;margin:0;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsm-tabs button.tsm-on,.tsm-form button.tsm-primary{background:#8e44ad;border-color:#8e44ad;color:white;font-weight:bold;}
+.tsm-body,.tsm-form{display:flex;flex-direction:column;gap:8px;}
+.tsm-field{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;}
+.tsm-field>span{width:120px;flex-shrink:0;}
+.tsm-field input,.tsm-field select{flex:1;min-width:0;margin:0;font-size:16px;}
+.tsm-actions{display:flex;flex-wrap:wrap;gap:6px;}
+.tsm-row{display:flex;gap:6px;align-items:center;border-top:1px solid #eee;padding-top:6px;}
+.tsm-row input,.tsm-row select{flex:1;min-width:0;margin:0;font-size:16px;}
+.tsm-code input[type=color]{flex:0 0 38px;height:34px;padding:2px;}
+.tsm-code input.tsm-codename{flex:0 0 68px;}
+.tsm-code input[dir=ltr]{text-align:center;}
+#tsbModal{z-index:9500;}
+#tsbModal input{width:100%;box-sizing:border-box;margin:0;font-size:16px;}
+.tsm-text{display:flex;flex-direction:column;flex:1;font-size:13px;}
+.tsm-text span{color:#888;font-size:12px;}
+body.dark-mode .tsm-row{border-color:#3a4060;}
+.tsv-toolbar .tsv-approve{background:#1e7a45;border-color:#1e7a45;color:#fff;font-weight:bold;}
+.tsv-shift.tsv-pending{border-style:dashed;border-width:2px;}
+.tsv-mark.tsv-proposed{padding:1px 7px;border:1px dashed #8e44ad;border-radius:10px;color:#8e44ad;}
+.tsd-chip.tsd-pending{border-style:dashed;opacity:.75;}
+.tsv-label{min-width:170px;text-align:center;font-size:13px;}
+.tsv-courses{display:flex;flex-wrap:wrap;gap:12px;width:100%;font-size:13px;}
+.tsv-hint{font-size:12px;color:#777;margin:4px 0 8px;}
+.tsv-summary{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px;}
+.tsv-stat{min-width:110px;padding:8px 16px;border:1px solid #d7dee4;border-radius:8px;background:#f8fafb;}
+.tsv-stat b{display:block;font-size:20px;color:#0f2942;}
+.tsv-stat span{font-size:11.5px;color:#777;}
+.tsv-instrs{display:flex;flex-wrap:wrap;gap:6px;align-content:center;flex:1 1 320px;}
+.tsv-instrs .tsv-instr{width:auto;margin:0;padding:4px 11px;border:1px solid;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;}
+.tsv-toolbar .tsv-chip{border-radius:20px;background:#fff;color:#4a6a85;}
+.tsv-toolbar .tsv-chip.tsv-on{background:#8e44ad;border-color:#8e44ad;color:#fff;}
+.tsv-table{width:100%;border-collapse:collapse;font-size:13px;}
+.tsv-table td{padding:7px 10px;border-bottom:1px solid #e3e8ee;text-align:right;vertical-align:middle;}
+.tsv-table td.tsv-cat{font-size:15px;font-weight:800;padding:9px 14px;}
+.tsv-table td.tsv-none{background:#41505a;color:#fff;}
+.tsv-table td.tsv-slot{border-right:5px solid;padding:6px 12px;}
+.tsv-table tr.tsv-cols td{font-size:11px;font-weight:600;color:#888;background:#fafcfd;padding:4px 10px;}
+.tsv-slotline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px;}
+.tsv-slot .tsv-slotline{margin:0;}
+.tsv-slot .tsv-slotline .tsd-add{margin-inline-start:auto;margin-top:0;margin-bottom:0;width:auto;}
+.tsv-badge{display:inline-block;padding:2px 9px;border-radius:20px;background:#e7f4ea;color:#2f7d4f;font-size:11px;font-weight:600;}
+.tsv-mark{display:inline-block;margin-inline-start:8px;font-size:11px;color:#777;}
+.tsv-mark.tsv-bad{color:#c0432f;font-weight:600;}
+.tsv-table select.tsv-select{width:100%;max-width:260px;margin:0;padding:5px 8px;font-size:12.5px;}
+.tsv-other{opacity:.55;}
+.tsv-legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;color:#777;margin:0 0 8px;}
+.tsv-legend i.tsv-shift{width:22px;height:12px;padding:0;vertical-align:middle;border-color:#8e44ad;}
+.tsv-scroll{overflow-x:auto;}
+.tsv-matrix{border-collapse:collapse;width:100%;font-size:12.5px;}
+.tsv-matrix th,.tsv-matrix td{border:1px solid #d7dee4;padding:6px;text-align:center;white-space:nowrap;}
+.tsv-matrix th{background:#f4f7f9;color:#6b7f90;font-size:11.5px;}
+.tsv-matrix th.tsv-today{background:#0f2942;}
+.tsv-matrix th.tsv-today .tsv-headbtn{color:#fff;}
+.tsv-matrix .tsv-headbtn{width:auto;margin:0;padding:2px 4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;}
+.tsv-matrix .tsv-name{position:sticky;right:0;z-index:1;background:#fff;text-align:right;font-weight:600;}
+.tsv-matrix th.tsv-name{background:#f4f7f9;}
+.tsv-matrix td{cursor:pointer;}
+.tsv-matrix td.tsv-picked{outline:2px solid #8e44ad;outline-offset:-2px;}
+/* #322: מבט יומי — כרטיס לכל מדריך, גרירה */
+.tsv-more{position:relative;}
+.tsv-more summary{list-style:none;padding:6px 12px;border:1px solid #ccc;border-radius:8px;background:#f4f4f4;color:#555;font-size:13px;cursor:pointer;}
+.tsv-more summary::-webkit-details-marker{display:none;}
+.tsv-menu{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;background:#fff;border:1px solid #d7dee4;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);}
+.tsv-toolbar .tsv-menu button{text-align:right;background:#fff;}
+.tsv-toolbar .tsv-menu button:disabled{opacity:.45;cursor:default;}
+.tsv-dayinfo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.tsv-layout{display:flex;gap:14px;align-items:flex-start;}
+.tsv-board{flex:1;min-width:0;}
+.tsv-sec{font-size:14px;font-weight:bold;padding:7px 12px;margin:8px 0;border:0;border-right:6px solid;}
+.tsv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:start;}
+.tsv-card{border:1px solid #e3e8ee;border-top:5px solid var(--tsv-cat,#ccc);border-radius:9px;padding:10px 12px;background:#fff;}
+.tsv-cardhead{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.tsv-cardhours{font-size:12px;color:#8a93a0;}
+.tsv-person{display:flex;width:fit-content;max-width:100%;align-items:center;gap:6px;margin:2px 0;padding:4px 10px;border:1px solid transparent;border-radius:12px;font-size:13px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;}
+.tsv-person:hover{background:#f0f4f8;}
+.tsv-person.tsv-person-warn{background:#fdf1e6;border-color:#f0b27a;color:#935116;}
+.tsv-person.tsv-person-pending{border:1px dashed #a569bd;}
+.tsv-person.tsv-picked{outline:2px solid #2980b9;}
+.tsv-person.tsv-src{opacity:.3;}
+.tsv-person .tsv-remove{width:auto;margin:0;padding:0 3px;border:0;background:none;color:#aab;font-size:11px;cursor:pointer;touch-action:auto;}
+.tsv-person .tsv-remove:hover{color:#c0392b;}
+.tsv-card .tsd-add{width:auto;margin:4px 0 0;padding:2px 8px;border:0;background:none;color:#9b8fa8;font-size:13px;cursor:pointer;}
+.tsv-card .tsd-chip{display:inline-block;margin-top:4px;}
+.tsv-pool{width:220px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;margin-top:8px;padding:10px 12px;border:1px dashed #cfd6df;border-radius:9px;background:#fafbfc;}
+.tsv-over{background:#eaf4fb;border-color:#2980b9;}
+.tsv-ghost{position:fixed;z-index:10000;pointer-events:none;padding:5px 12px;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:13px;white-space:nowrap;direction:rtl;}
+body.dark-mode .tsv-card,body.dark-mode .tsv-pool,body.dark-mode .tsv-menu,body.dark-mode .tsv-more summary,body.dark-mode .tsv-ghost,body.dark-mode .tsv-toolbar .tsv-menu button{background:#242938;border-color:#3a4060;color:#dde;}
+body.dark-mode .tsv-card{border-top-color:var(--tsv-cat,#3a4060);}
+body.dark-mode .tsv-person:hover,body.dark-mode .tsv-over{background:#2d3348;}
+body.dark-mode .tsv-person.tsv-person-warn{color:#f0b27a;background:#3a2f26;}
+@media (max-width:700px){.tsv-layout{flex-direction:column;align-items:stretch;}.tsv-pool{order:-1;width:auto;position:static;max-height:180px;}.tsv-cards{grid-template-columns:1fr;}}
+@media print{body.tsv-printing #tsvPrint .tsv-card{break-inside:avoid;}body.tsv-printing #tsvPrint .tsv-cards{grid-template-columns:repeat(4,1fr);}}
+.tsv-shift{display:inline-block;padding:2px 8px;border-radius:12px;border:1px solid #cfcfcf;font-size:11px;font-weight:600;}
+.tsv-empty{color:#c3cdd4;}
+.tsv-detail{margin-top:12px;padding:12px;border:1px solid #d7dee4;border-radius:8px;background:#f8fafb;font-size:13px;}
+.tsv-quick{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid #d7dee4;}
+.tsv-quick label{margin:0;}
+.tsv-quick select,.tsv-quick input{width:auto;margin:0;}
+.tsv-detail button,.tsv-exportbar button{width:auto;margin:0;padding:5px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#4a6a85;font-size:12.5px;cursor:pointer;}
+.tsv-pub{display:inline-block;align-self:center;font-size:11px;font-weight:600;padding:2px 7px;border-radius:9px;white-space:nowrap;}
+.tsv-matrix th .tsv-pub{display:block;width:max-content;margin:3px auto 0;}
+.tsv-pub-published{background:#e3f3e9;color:#1e7a45;}
+.tsv-pub-draft{background:#eceff3;color:#55606d;}
+.tsv-pub-changed{background:#fff0d6;color:#8a5a00;}
+@media print{body.tsv-printing #tsvPrint .tsv-pub{display:none!important;}}
+.tsv-exportbar{display:flex;gap:8px;margin-top:10px;}
+.tsv-note{font-size:12px;color:#888;text-align:center;padding:6px;}
+@media (max-width:600px){ .tsv-toolbar .tsv-suggest{margin-inline-start:0;} .tsv-instrs{flex-basis:100%;} .tsv-label{min-width:0;} .tsv-stat{min-width:0;flex:1;}
+  .tsv-table tr.tsv-cols{display:none;} .tsv-table tr.tsv-trainee{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-bottom:1px solid #e3e8ee;padding:6px 4px;}
+  .tsv-table tr.tsv-trainee td{border:0;padding:0;} .tsv-table tr.tsv-trainee td:last-child{width:100%;} .tsv-table select.tsv-select{max-width:none;} }
+body.dark-mode .tsv-table td,body.dark-mode .tsv-matrix th,body.dark-mode .tsv-matrix td,body.dark-mode .tsv-detail,body.dark-mode .tsv-quick{border-color:#3a4060;}
+body.dark-mode .tsv-matrix th,body.dark-mode .tsv-table tr.tsv-cols td{background:#2d3348;color:#aab;}
+body.dark-mode .tsv-matrix th.tsv-today{background:#8e44ad;}
+body.dark-mode .tsv-matrix .tsv-name,body.dark-mode .tsv-detail{background:#23283a;}
+body.dark-mode .tsv-toolbar .tsv-btn:not(.tsv-on),body.dark-mode .tsv-toolbar .tsv-chip:not(.tsv-on),body.dark-mode .tsv-stat,body.dark-mode .tsv-detail button,body.dark-mode .tsv-exportbar button{background:#2d3348;border-color:#3a4060;color:#dde;}
+body.dark-mode .tsv-stat b{color:#dde;}
+#tsvPrint{display:none;}
+@media print{
+  body.tsv-printing>*:not(#tsvPrint){display:none!important;}
+  body.tsv-printing #tsvPrint{display:block!important;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body.tsv-printing #tsvPrint button.tsv-headbtn{display:inline!important;}
+  body.tsv-printing #tsvPrint .tsv-name{position:static;}
+}
+
+/* #323: טאבים יומי / שבועי / חודשי */
+.mwk-scroll{overflow-x:auto;}
+.mwk{width:100%;min-width:720px;table-layout:fixed;border-collapse:collapse;}
+.mwk th,.mwk td{border:1px solid #e3e8ee;padding:5px;vertical-align:top;text-align:center;}
+.mwk td{cursor:pointer;}
+.mwk th{background:#f4f7f9;color:#6b7f90;font-size:12px;cursor:pointer;}
+.mwk th.mwk-today{background:#0f2942;color:#fff;}
+.mwk-sec{text-align:right;font-size:11px;font-weight:bold;color:#888;margin:6px 0 2px;}
+.mwk-chip{margin:3px 0;padding:3px 6px;border-right:3px solid;border-radius:6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mwk-chip.mwk-pending{border:1px dashed #e67e22 !important;border-right-width:3px !important;}
+.mwk-none{color:#c3cdd4;}
+.mwk-note{cursor:pointer;}
+body.dark-mode .mwk th,body.dark-mode .mwk td{border-color:#3a4060;}
+body.dark-mode .mwk th{background:#2d3348;color:#aab;}
+body.dark-mode .mwk th.mwk-today{background:#8e44ad;color:#fff;}
+.month-nav button.cal-today-btn{width:auto !important;padding:4px 12px;font-size:12px;}
+
+/* #324: בלי כותרת מתקפלת לחניכים — תתי-הטאבים מתחת לסרגל הראשי */
+#traineeSection > summary{display:none;}
+.mentor-mode #v100InstrSubNav .v100-sub-group[data-dim="trainees"]{display:none;}
+
+/* #326: תשתית בתתי-טאבים — אצל המנהל בלי כותרות מתקפלות */
+#managerView #manualSection > summary,#instrView #manualSection > summary,#managerView #dayPlannerDetails > summary{display:none;}
+#managerView #manualSection > .manual-inner,#instrView #manualSection > .manual-inner{padding-top:16px;}
+
+/* #330 */
+.daily-plan-entry .dp-task-select{width:100%;margin:0;padding:2px 4px;font-size:12.5px;border:1px solid #d5dde5;border-radius:7px;background:#fff;color:#444;cursor:pointer;}
+body.dark-mode .daily-plan-entry .dp-task-select{background:#2d3348;border-color:#3a4060;color:#dde;}
+#scheduleSection .cal-today-btn.cal-away,.tsv-btn.cal-away{background:#f39c12;border-color:#d68910;color:#fff;font-weight:bold;}
+#schedMonthLabel.cal-away,.tsv-label.cal-away{background:#fff3cd;color:#8a6d1a;border-radius:6px;padding:2px 8px;}
+
+/* #331 */
+.tsv-toolbar{gap:8px 6px;}
+.tsv-toolbar button,.tsv-toolbar .tsv-more summary{padding-inline:9px;white-space:nowrap;}
+.tsv-heading{font-size:15px;font-weight:bold;color:var(--primary);margin:0 0 4px;}
+.tsv-pool{width:270px;}
+.tsv-person.tsv-person-info{flex-direction:column;align-items:flex-start;gap:1px;width:100%;box-sizing:border-box;border-color:#e3e8ee;background:#fff;}
+.tsv-person.tsv-person-info.tsv-person-warn{background:#fdf1e6;border-color:#f0b27a;}
+.tsv-person small{font-size:11px;line-height:1.35;color:#6b7a89;}
+body.dark-mode .tsv-person.tsv-person-info{background:#2d3348;border-color:#3a4060;}
+body.dark-mode .tsv-person small{color:#aab7c8;}
+@media (max-width:700px){.tsv-pool{width:auto;max-height:300px;}}
+
+/* #332, #333: הלוח השבועי */
+.tsv-editbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px;}
+.tsv-editbar .tsv-hint{margin:0;}
+.tsv-editbar .tsv-editbtn{width:auto;margin:0;padding:7px 18px;border:1px solid #2e7db5;border-radius:8px;background:#2e7db5;color:#fff;font-size:13px;font-weight:bold;cursor:pointer;}
+.tsv-editbar .tsv-editbtn.tsv-on{background:#1e7a45;border-color:#1e7a45;}
+.tsv-matrixview{position:relative;}
+.tsv-matrix.tsv-week{table-layout:fixed;min-width:980px;}
+.tsv-matrix.tsv-week th:first-child{width:150px;}
+.tsv-matrix.tsv-week th,.tsv-matrix.tsv-week td{border-color:#e6ecf1;padding:4px 5px;}
+.tsv-matrix.tsv-week td{vertical-align:middle;}
+.tsv-matrix.tsv-week td.tsv-name{padding-inline-start:10px;cursor:default;white-space:normal;}
+.tsv-matrix.tsv-week td.tsv-name small{display:block;font-weight:400;font-size:11px;color:#8b99a5;}
+.tsv-wcard{border-inline-start:4px solid;border-radius:8px;padding:3px 7px;text-align:start;}
+.tsv-wtop{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11.5px;}
+.tsv-wname{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;color:#253746;}
+.tsv-wname.tsv-none-yet{font-weight:400;color:#9aa7b2;}
+.tsv-wdot{display:inline-block;width:14px;height:14px;margin-inline-start:3px;border-radius:50%;background:#e8782b;color:#fff;font:700 10px/14px system-ui;font-style:normal;text-align:center;}
+.tsv-add{color:#c3ced8;font-size:17px;line-height:34px;}
+.tsv-matrix.tsv-week td:hover .tsv-add{color:#8e44ad;}
+.tsv-wmarks{font-size:10px;line-height:1.3;}
+.tsv-matrix.tsv-edit td{vertical-align:top;cursor:default;}
+.tsv-unit{border:1px solid #b9d2e6;border-radius:8px;overflow:hidden;background:#fff;}
+.tsv-pickline{position:relative;}
+.tsv-matrix select.tsv-pick{display:block;width:100%;min-width:0;margin:0;padding:3px 7px 3px 30px;border:0;border-radius:0;-webkit-appearance:none;-moz-appearance:none;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='17'%3E%3Crect x='.5' y='.5' width='21' height='16' rx='4.5' fill='%23e3eff8' stroke='%239cc2e0'/%3E%3Cpath d='M7 6.5h8l-4 5z' fill='%231f5c87'/%3E%3C/svg%3E") no-repeat left 4px center;color:#253746;font-size:12.5px;font-weight:600;line-height:1.35;cursor:pointer;text-overflow:ellipsis;}
+.tsv-matrix .tsv-pickline select.tsv-pick{background-color:transparent !important;font-size:11.5px;}
+.tsv-matrix select.tsv-pick.tsv-noinstr{color:#9aa7b2;font-weight:400;}
+.tsv-matrix select.tsv-pick option,.tsv-matrix select.tsv-pick optgroup{background:#fff;color:#253746;font-weight:400;}
+.tsv-matrix .tsv-pickline .tsv-lock{position:absolute;left:28px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:0 2px;border:0;background:none;font-size:11px;line-height:1;opacity:0;cursor:pointer;}
+.tsv-matrix .tsv-unit:hover .tsv-lock,.tsv-matrix .tsv-lock:focus-visible{opacity:.55;}
+.tsv-matrix .tsv-pickline .tsv-lock.tsv-on{opacity:1;}
+@media (hover:none){.tsv-matrix .tsv-pickline .tsv-lock{opacity:.45;}}
+.tsv-unit.tsv-blank{border-color:transparent;background:transparent;}
+.tsv-matrix .tsv-unit.tsv-blank select.tsv-pick{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='17'%3E%3Crect x='.5' y='.5' width='21' height='16' rx='4.5' fill='%23f5f9fc' stroke='%23d6e5f1'/%3E%3Cpath d='M7 6.5h8l-4 5z' fill='%235b6b7a'/%3E%3C/svg%3E");padding:2px 6px 2px 30px;color:#a9b6c1;font-size:11.5px;font-weight:400;}
+.tsv-matrix td:hover .tsv-unit.tsv-blank{border-color:#dbe3ea;}
+.tsv-cell-pending{outline:1.5px dashed #a569bd;outline-offset:-1.5px;}
+.tsv-unit.tsv-cell-pending{outline:0;border:1.5px dashed #a569bd;}
+.tsv-cellnote{margin-top:2px;font-size:10.5px;line-height:1.25;color:#b05a12;white-space:normal;text-align:center;}
+.tsv-editframe{border:2px solid #2e7db5;border-radius:10px;overflow:hidden;}
+.tsv-editbanner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;background:#2e7db5;color:#fff;font-size:13px;}
+.tsv-matrix.tsv-edit th:not(.tsv-today),.tsv-matrix.tsv-edit th.tsv-name{background:#e8f2fa;color:#1f5c87;}
+.tsv-matrix.tsv-edit th:not(.tsv-today) .tsv-headbtn{color:#1f5c87;}
+body.dark-mode .tsv-matrix.tsv-edit th:not(.tsv-today){background:#2d3348;color:#9cc2e0;}
+body.dark-mode .tsv-matrix.tsv-edit th:not(.tsv-today) .tsv-headbtn{color:#9cc2e0;}
+.tsv-custom{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;padding:3px;}
+.tsv-custom input{width:82px;margin:0;padding:2px 3px;font-size:11.5px;}
+.tsv-custom button{width:auto;margin:0;padding:2px 8px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#555;font-size:11.5px;cursor:pointer;}
+.tsv-custom button.tsv-save{background:#1e7a45;border-color:#1e7a45;color:#fff;}
+.tsv-pop{position:absolute;visibility:hidden;z-index:30;width:285px;padding:12px;background:#fff;border:1px solid #d5dee6;border-radius:12px;box-shadow:0 12px 32px rgba(15,41,66,.22);font-size:12.5px;text-align:start;}
+.tsv-pop small{display:block;margin:6px 0 2px;font-size:11px;color:#8b99a5;}
+.tsv-pop select.tsv-pick{width:100%;margin:0;padding:5px 8px;border:1px solid #ccd6de;border-radius:8px;font-size:12.5px;}
+.tsv-pophead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+.tsv-pop .tsv-popclose{width:auto;margin:0;padding:0 4px;border:0;background:none;color:#8b99a5;cursor:pointer;}
+.tsv-popwarn{margin-top:8px;padding:5px 8px;border-radius:8px;background:#fff3e6;color:#b05a12;font-size:11.5px;}
+.tsv-popnote{margin-top:6px;font-size:11.5px;color:#777;}
+.tsv-popactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.tsv-popactions button{width:auto;margin:0;padding:4px 9px;border:1px solid #ccd6de;border-radius:8px;background:#fff;color:#4a5763;font-size:12px;cursor:pointer;}
+.tsv-popactions button.tsv-lock.tsv-on{background:#8e44ad;border-color:#8e44ad;color:#fff;}
+.tsv-popactions button.tsv-remove-btn{color:#b23b2a;margin-inline-start:auto;}
+.tsv-matrix.tsv-week .tsv-availrow td{vertical-align:top;background:#fafbfc;cursor:default;}
+.tsv-matrix.tsv-week .tsv-availrow td.tsv-name{color:#6b7f90;}
+.tsv-ins{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;align-items:center;margin-bottom:3px;padding:2px 7px;border-inline-start:4px solid;border-radius:6px;font-size:11.5px;text-align:start;}
+.tsv-ins span{font-size:10.5px;color:#5d6d7e;}
+body.dark-mode .tsv-matrix.tsv-week .tsv-name,body.dark-mode .tsv-matrix.tsv-week .tsv-availrow td,body.dark-mode .tsv-unit,body.dark-mode .tsv-pop,body.dark-mode .tsv-popactions button{background:#242938;color:#dde;border-color:#3a4060;}
+body.dark-mode .tsv-unit.tsv-blank{background:transparent;border-color:transparent;}
+body.dark-mode .tsv-wname,body.dark-mode .tsv-ins span{color:#dde;}
+body.dark-mode .tsv-popwarn{background:#3a2f26;color:#f0b27a;}
+body.dark-mode .tsv-matrix select.tsv-pick{color:#dde;}
+body.dark-mode .tsv-matrix select.tsv-pick option,body.dark-mode .tsv-matrix select.tsv-pick optgroup{background:#242938;color:#dde;}
+
+/* #338: סינון חניכים */
+#trainee-sched-view{position:relative;}
+#trainee-sched-view button.tsv-flt-btn{display:inline-flex;align-items:center;gap:5px;width:auto;margin:0;padding:3px 9px;border:1px solid #b9cfe2;border-radius:7px;background:#fff;color:#2e6f9e;font-size:12px;font-weight:600;cursor:pointer;}
+#trainee-sched-view button.tsv-flt-btn.tsv-on{background:#2e7db5;border-color:#2e7db5;color:#fff;}
+.tsv-matrix th .tsv-flt-btn{margin-inline-start:8px !important;}
+.tsv-flt-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px;font-size:12.5px;}
+.tsv-flt-bar button{width:auto;margin:0;cursor:pointer;font-size:12.5px;}
+.tsv-flt-bar .tsv-flt-chip{background:#e8f2fa;border:1px solid #9cc2e0;color:#1f5c87;border-radius:20px;padding:3px 11px;}
+#trainee-sched-view button.tsv-flt-clear{width:auto;margin:0;padding:3px 6px;border:0;background:none;color:#b23b2a;cursor:pointer;font-size:12.5px;}
+.tsv-flt-count{margin-inline-start:auto;color:#6b7c8a;}
+.tsv-flt-pop{position:absolute;z-index:30;box-sizing:border-box;width:min(470px,100%);max-height:70vh;overflow:auto;background:#fff;border:1px solid #cfd9e2;border-radius:12px;box-shadow:0 14px 36px rgba(15,41,66,.25);padding:12px 14px;text-align:right;color:#253746;}
+.tsv-flt-grid{columns:3 130px;column-gap:16px;}
+.tsv-flt-sec{break-inside:avoid;margin-bottom:10px;}
+.tsv-flt-sec h4{margin:0 0 3px;font-size:12px;color:#1f5c87;border-bottom:1px solid #e3e9ee;padding-bottom:2px;}
+.tsv-flt-sec label{display:flex;gap:6px;align-items:center;margin:0;padding:2px 0;font-size:12.5px;font-weight:400;cursor:pointer;}
+.tsv-flt-sec input{width:auto;margin:0;flex:none;}
+.tsv-flt-sec small{margin-inline-start:auto;color:#8b99a5;font-size:11px;}
+.tsv-flt-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e3e9ee;padding-top:7px;}
+#trainee-sched-view button.tsv-flt-close{width:auto;margin:0;padding:4px 14px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#444;font-size:12.5px;cursor:pointer;}
+.tsv-person.tsv-filtered{opacity:.3;}
+.tsv-flt-more{font-size:12px;color:#8b99a5;text-align:center;}
+.tsv-flt-dayline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
+.tsv-flt-dayline .tsv-flt-bar{flex:1;margin:0;}

@@ -34,12 +34,9 @@ async function loadMonthlyDash(){
   const label=_period.label;
   const lbl=document.getElementById('monthlyDashLabel');
   if(lbl&&!_isRangeMode)lbl.textContent=label;
-  // Add קורס מעשי סיטאדיס title above instructor table
-  const tableTitle=document.getElementById('monthlyTableTitle');
-  if(tableTitle)tableTitle.innerHTML='<span style="font-size:15px;font-weight:bold;color:var(--primary);">🚇 קורס מעשי סיטאדיס</span>';
   const tbody=document.getElementById('monthlyInstrBody');
   const kpiEl=document.getElementById('monthlyKPIs');
-  if(tbody)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:16px;">⏳ טוען נתוני ' + (_isRangeMode?'טווח':'חודש') + '...</td></tr>';
+  if(tbody)tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:16px;">⏳ טוען נתוני ' + (_isRangeMode?'טווח':'חודש') + '...</td></tr>';
 
   // Load all trips for the period from history (חודש או טווח מותאם — אותה פונקציה,
   // 2026-09-15 לפי דיון #227: loadMonthHistory הוחלפה ב-loadDateRangeHistory כדי
@@ -179,7 +176,7 @@ async function loadMonthlyDash(){
   }
 
   if(!allNames.length){
-    if(tbody)tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:20px;">אין נתוני נסיעות לחודש זה בהיסטוריה</td></tr>';
+    if(tbody)tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px;">אין נתוני נסיעות לחודש זה בהיסטוריה</td></tr>';
     showToast('אין נתונים לחודש זה — נסיעות ישנות לא נשמרו בהיסטוריה','warning');
     return;
   }
@@ -192,8 +189,6 @@ async function loadMonthlyDash(){
     tbody.innerHTML=sorted.map(name=>{
       const s=stats[name];
       const avgDelay=s.delays?Math.round(s.delayMinTotal/s.delays):0;
-      const perfPct=Math.round((s.lessons/maxLessons)*100);
-      const perfColor=perfPct>=80?'#27ae60':perfPct>=50?'#f39c12':'#e74c3c';
       // 2026-09-15, דיון #227: ממוצע שיעורים ליום = שיעורים ÷ ימים עם תפוקה
       // בפועל (activeDays) — לא כל ימי הדיווח. gapDays מוצג כתגית נפרדת.
       const _activeN=s.activeDays?s.activeDays.size:0;
@@ -215,14 +210,6 @@ async function loadMonthlyDash(){
         <td style="text-align:center;">${Math.round(s.minutes/60*10)/10} שע'</td>
         <td style="text-align:center;color:${s.delays>0?'#e74c3c':'#27ae60'};">${s.delays}</td>
         <td style="text-align:center;">${avgDelay?_fmtDelayMinutes(avgDelay):'—'}</td>
-        <td>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <div style="flex:1;background:#eee;border-radius:4px;height:8px;overflow:hidden;">
-              <div style="width:${perfPct}%;height:100%;background:${perfColor};border-radius:4px;"></div>
-            </div>
-            <span style="font-size:12px;font-weight:bold;color:${perfColor};min-width:28px;">${perfPct}%</span>
-          </div>
-        </td>
         <td style="text-align:center;font-weight:bold;color:${avgPerDay===null?'#aaa':'var(--primary)'};" title="${_activeN} ימי תפוקה בפועל">${avgPerDay===null?'—':avgPerDay.toFixed(1)}</td>
       </tr>`;
     }).join('');
@@ -1839,15 +1826,15 @@ function switchToInstructorView(previewName){
 // ══════════════════════════════════════════════════════════════════════
 // DASHBOARD TAB SWITCHER (restored)
 // ══════════════════════════════════════════════════════════════════════
-let _activeDashTab=null;
+let _activeDashTab='course';
 async function switchDashTab(tab){
-  const tabs={segments:'dashTabSegments',timesheet:'dashTabTimesheet',compare:'dashTabCompare',coverage:'dashTabCoverage',efficiency:'dashTabEfficiency',delays:'dashTabDelays',tasks:'dashTabTasks'};
-  const btns={segments:'tabSegs',timesheet:'tabTime',compare:'tabComp',coverage:'tabCov',efficiency:'tabEff',delays:'tabDelays',tasks:'tabTasks'};
+  const tabs={course:'dashTabCourse',segments:'dashTabSegments',timesheet:'dashTabTimesheet',compare:'dashTabCompare',coverage:'dashTabCoverage',efficiency:'dashTabEfficiency',delays:'dashTabDelays',tasks:'dashTabTasks'};
+  const btns={course:'tabCourse',segments:'tabSegs',timesheet:'tabTime',compare:'tabComp',coverage:'tabCov',efficiency:'tabEff',delays:'tabDelays',tasks:'tabTasks'};
   // 2026-09-15, דיון #227 שלב 2: כל הטאבים רופקטרו לתמוך בטווח מותאם —
   // timesheet/compare עודכנו לקרוא ל-_dashPeriodStrs()/טווחים עצמאיים;
   // segments/coverage/efficiency התבררו כבר-אז בלתי-תלויים ב-yr/mo (קוראים
   // מ-_monthHistoryCache הכללי או מבורר שבוע עצמאי) — החסימה משלב 1 הוסרה.
-  const newTab=(_activeDashTab===tab)?null:tab;
+  const newTab=tab; // #327: תמיד טאב אחד פתוח — לחיצה על הפעיל לא סוגרת
   _activeDashTab=newTab;
   Object.entries(tabs).forEach(([k,id])=>{
     const el=document.getElementById(id);const btn=document.getElementById(btns[k]);
@@ -1855,7 +1842,6 @@ async function switchDashTab(tab){
     if(el)el.style.display=active?'block':'none';
     if(btn){btn.style.background=active?'#2980b9':'#f0f4f8';btn.style.color=active?'white':'#555';btn.style.border=active?'none':'1px solid #dde';}
   });
-  if(!newTab)return;
   if(newTab==='timesheet')renderTimesheet();
   if(newTab==='segments'&&Object.keys(_monthHistoryCache||{}).length)renderSegmentAnalysis();
   if(newTab==='compare')initCompareSelects();

@@ -446,9 +446,17 @@ function populateAllInstrSelects(){
 }
 
 
+// #303: זוכרים לאילו תאריכים מחובר listener, כדי לנתק את הישנים במעבר תאריך
+window._tripsPaths = window._tripsPaths || new Set();
+function _detachTripsListeners(){
+  window._tripsPaths.forEach(p=>{try{_fbRef(_db,p).off('value');}catch(e){}});
+  window._tripsPaths.clear();
+}
+
 function startRealtimeSync(){
   if(!window._fbDb)return;
   try{
+    window._tripsPaths.add(dbPath());
     _fbOnValue(_fbRef(_db,dbPath()),snap=>{
       try{
         trips=snap.exists()?Object.values(snap.val()).map(parseTrip):[];
@@ -550,8 +558,9 @@ function resubscribeTripsListener(){
     return;
   }
   // Live Firebase subscription
-  try{_fbRef(_db,dbPath()).off('value');}catch(e){}
+  _detachTripsListeners();
   try{
+    window._tripsPaths.add(dbPath());
     _fbRef(_db,dbPath()).on('value',snap=>{
       try{
         trips=snap.exists()?Object.values(snap.val()).map(parseTrip):[];
@@ -563,10 +572,13 @@ function resubscribeTripsListener(){
         // שהדשבורד תמיד הציג את הנתונים הישנים (מהתאריך הקודם) עד לפעולה
         // אחרת שמזדמן שתרענן אותו.
         try{renderDashboard();}catch(e2){}
+        try{if(typeof tsdDecorate==='function')tsdDecorate();}catch(e4){} // #305
         try{if(typeof _daySummaryOpen!=='undefined'&&_daySummaryOpen)renderDaySummary();}catch(e3){}
       }catch(e){console.warn('tripsListener handler:',e);}
     });
   }catch(e){showToast('שגיאה בחיבור לנסיעות — נסה לרענן','warning');console.error('resubscribeTripsListener:',e);}
+  // #303: ליומן המדריך יש listener משלו (כולל סטטוסים) — מחברים אותו לתאריך החדש
+  if(currentRole==='instructor'&&typeof startInstrSync==='function')startInstrSync();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -918,6 +930,7 @@ function _doSaveTrip(){
   trips.push(newTrip);
 
   saveToStorage();renderLog();resetS();
+  if(typeof tsdLinkCurrent==='function')tsdLinkCurrent([newTrip.id]); // #306
   showToast('✅ נסיעה נוספה בהצלחה','success');;
 
   // Point 3: auto-create approved schedule entry
@@ -1019,7 +1032,7 @@ function startEdit(tripId){
 
   }
 
-  updateUI();val();
+  v100RevealManual();updateUI();val();
 
 }
 
@@ -1096,6 +1109,23 @@ function _loadCoursesForAssign() {
   return [];
 }
 
+// #303: אם מסך החניכים עוד לא נפתח — קוראים את הקורסים ישירות מ-Firebase (קריאה בלבד)
+async function _loadCoursesForAssignAsync() {
+  const loaded = typeof TraineeSystem !== 'undefined' && TraineeSystem.courses && TraineeSystem.courses.length;
+  const demo = typeof _isDemoMode === 'function' && _isDemoMode();
+  if (!loaded && !demo && typeof TraineeSystem !== 'undefined') {
+    try {
+      if (!TraineeSystem.coursesRef) TraineeSystem.initFirebase();
+      const snap = await TraineeSystem.coursesRef.once('value');
+      const list = Object.entries(snap.val() || {})
+        .map(([id, c]) => Object.assign({ id }, c, { trainees: Object.values((c && c.trainees) || {}) }))
+        .filter(c => c.status !== 'archived');
+      if (list.length) return list;
+    } catch (e) { console.warn('_loadCoursesForAssignAsync:', e); }
+  }
+  return _loadCoursesForAssign();
+}
+
 // 2026-08-30, לפי בקשת לביא: התווית "X שיעורים" ליד כל חניך ברשימת "שיוך
 // חניכים" הייתה סופרת בפועל את *מספר רשומות המשוב* הגולמי של החניך
 // (tr.lessons.length) — לא את שלב ההתקדמות שלו. זה לא מדויק ומטעה (שתי
@@ -1113,7 +1143,7 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
   if (!list) return;
 
   const course = courses[courseIdx] || courses[0];
-  const trainees = course ? (course.trainees || []) : [];
+  let trainees = course ? (course.trainees || []) : [];
 
   // Course selector bar — show only if >1 course
   if (courseBar) {
@@ -1129,6 +1159,13 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
     }
   }
 
+  // #304: המשובצים אצל המדריך ראשונים, גם אם הם מקורס אחר
+  const sug = window._taSuggested || new Set();
+  if (sug.size) {
+    const first = courses.flatMap(c => c.trainees || []).filter(t => sug.has(String(t.id)));
+    trainees = first.concat(trainees.filter(t => !sug.has(String(t.id))));
+  }
+
   if (!trainees.length) {
     list.innerHTML = '<div style="color:#aaa;text-align:center;padding:24px;font-size:13px;">אין חניכים בקורס זה.</div>';
     return;
@@ -1136,14 +1173,14 @@ function _renderTraineeAssignList(courses, courseIdx, assigned) {
 
   list.innerHTML = trainees.map(tr =>
     `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid ${assigned.includes(String(tr.id))?'#8e44ad':'#eee'};border-radius:9px;cursor:pointer;background:${assigned.includes(String(tr.id))?'#f9f0ff':'white'};">
-      <input type="checkbox" value="${tr.id}" ${assigned.includes(String(tr.id))?'checked':''} style="width:16px;height:16px;accent-color:#8e44ad;" onchange="this.closest('label').style.borderColor=this.checked?'#8e44ad':'#eee';this.closest('label').style.background=this.checked?'#f9f0ff':'white';">
-      <span style="font-weight:600;">${_esc(tr.name)}</span>
+      <input type="checkbox" value="${tr.id}" ${assigned.includes(String(tr.id))?'checked':''} style="width:16px;height:16px;accent-color:#8e44ad;" onchange="_taToggle(this.value,this.checked);this.closest('label').style.borderColor=this.checked?'#8e44ad':'#eee';this.closest('label').style.background=this.checked?'#f9f0ff':'white';">
+      <span style="font-weight:600;">${_esc(tr.name)}</span>${sug.has(String(tr.id))?'<span style="color:#8e44ad;font-size:11px;">משובץ אצל המדריך</span>':''}
       <span style="color:#888;font-size:12px;margin-right:auto;">שיעור נוכחי: ${_traineeCurrentLessonNum(tr)}</span>
     </label>`
   ).join('');
 }
 
-function openTraineeAssign(tripId) {
+async function openTraineeAssign(tripId) {
   _traineeAssignTripId = tripId;
   const trip = trips.find(t=>String(t.id)===String(tripId));
   if (!trip) return;
@@ -1151,27 +1188,39 @@ function openTraineeAssign(tripId) {
   if (!modal) return;
 
   const assigned = trip.assignedTrainees || [];
-  const courses = _loadCoursesForAssign();
+  const courses = await _loadCoursesForAssignAsync();
+  if (_traineeAssignTripId !== tripId) return;
 
   // Find default course index
   const defIdx = courses.findIndex(c => c.isDefault);
   _traineeAssignCourseIdx = defIdx >= 0 ? defIdx : 0;
 
+  // #304: אם אין עדיין שיוך — מציעים את החניכים ששובצו אצל מדריך הנסיעה (נשמר רק באישור)
+  const suggested = typeof tsdSuggestedIds === 'function' ? await tsdSuggestedIds(currentDate, trip.name, courses) : [];
+  if (_traineeAssignTripId !== tripId) return;
+  window._taSuggested = new Set(suggested);
+
   // Store on window so inline onclick can access
   window._taCourses = courses;
-  window._taAssigned = assigned;
+  window._taAssigned = (assigned.length ? assigned : suggested).map(String); // #306: עותק — נשמר במעבר בין קורסים
 
-  _renderTraineeAssignList(courses, _traineeAssignCourseIdx, assigned);
+  _renderTraineeAssignList(courses, _traineeAssignCourseIdx, window._taAssigned);
   modal.style.display = 'flex';
+}
+function _taToggle(id, on) {
+  const list = (window._taAssigned || []).filter(x => x !== String(id));
+  if (on) list.push(String(id));
+  window._taAssigned = list;
 }
 function closeTraineeAssign() { const m=document.getElementById('traineeAssignModal');if(m)m.style.display='none';_traineeAssignTripId=null; }
 // ═════════════════════════════════════════════════════════════
-// DEPOT LESSONS — שיעורי דיפו לחניכים בשלב טכני (שיעורים 1-10)
+// DEPOT LESSONS — שיעורי דיפו לחניכים בשלב תחזוקה (שיעורים 1-10)
 // ═════════════════════════════════════════════════════════════
 
 function _isTraineeInTechnicalStage(traineeId) {
-  if (typeof TraineeSystem === 'undefined' || !TraineeSystem.trainees) return false;
-  const t = TraineeSystem.trainees.find(tr => String(tr.id) === String(traineeId));
+  const same = tr => String(tr.id) === String(traineeId);
+  const t = (typeof TraineeSystem !== 'undefined' && (TraineeSystem.trainees || []).find(same))
+    || (window._taCourses || []).flatMap(c => c.trainees || []).find(same);
   if (!t) return false;
   const maxSitadis = _trackMaxLesson(t, 'main', { mathMax: true }); // מסלולים ספרינט 1
   const msEntry = (window._milestonePassMap || {})[traineeId] || {};
@@ -1270,12 +1319,22 @@ function _manualConvertToDepot(tripId) {
   showToast('🏭 הנסיעה הומרה לשיעור דיפו', 'success');
 }
 
-function saveTraineeAssign() {
+async function saveTraineeAssign() {
   if (!_traineeAssignTripId) return;
-  const selected = [...document.querySelectorAll('#traineeAssignList input:checked')].map(cb=>String(cb.value));
-  const idx = trips.findIndex(t=>String(t.id)===String(_traineeAssignTripId));
+  const tripId = String(_traineeAssignTripId);
+  // #306: הבחירה נשמרת מכל הקורסים, לא רק מהלשונית הפתוחה
+  let selected = [...new Set((window._taAssigned || []).map(String))];
+  closeTraineeAssign();
+  const before = trips.find(t=>String(t.id)===tripId);
+  if (before && typeof tsdSyncFromTrip === 'function') {
+    const had = new Set((before.assignedTrainees || []).map(String));
+    try { selected = await tsdSyncFromTrip(currentDate, before, selected, selected.filter(x => !had.has(x))); }
+    catch (e) { console.warn('tsdSyncFromTrip:', e); }
+  }
+  const idx = trips.findIndex(t=>String(t.id)===tripId);
   if (idx>=0) {
     trips[idx].assignedTrainees = selected;
+    const wasDepot = !!trips[idx].isDepotLesson;
 
     if (selected.length && !trips[idx].isDepotLesson) {
       const statuses = selected.map(_isTraineeInTechnicalStage);
@@ -1288,9 +1347,9 @@ function saveTraineeAssign() {
         const existingDepot = trips.find(t => t.name === trips[idx].name && t.isDepotLesson);
         if (existingDepot) {
           showToast('⚠️ כבר קיימת נסיעת דיפו למדריך הזה היום — לא בוצעה המרה נוספת', 'warning');
-        } else {
+        } else if (confirm('כל החניכים המשויכים בשלב תחזוקה.\nלהמיר את הנסיעה לשיעור דיפו?\n\nאישור - המרה לדיפו\nביטול - הנסיעה נשארת נסיעת קו')) { // #309
           _convertTripToDepot(trips[idx].id);
-          showToast('🏭 הנסיעה הומרה לשיעור דיפו — חניך בשלב טכני', 'success');
+          showToast('🏭 הנסיעה הומרה לשיעור דיפו — חניך בשלב תחזוקה', 'success');
         }
       } else if (anyTechnical) {
         showToast('⚠️ החניכים המשויכים בשלבים שונים — בדוק ידנית אם נדרשת המרה לדיפו', 'warning');
@@ -1299,9 +1358,8 @@ function saveTraineeAssign() {
 
     saveToStorage();
     renderLog();
-    if (!trips[idx].isDepotLesson) showToast('✅ החניכים שויכו', 'success');
+    if (wasDepot || !trips[idx].isDepotLesson) showToast('✅ החניכים שויכו', 'success'); // #303: גם בנסיעת דיפו קיימת
   }
-  closeTraineeAssign();
 }
 
 function cancelEdit(){
@@ -1624,7 +1682,7 @@ async function renameInstructorPrompt(oldKey, oldName){
   showToast('🔄 מעדכן שם מדריך במערכת...','info');
   try{
     const result=await renameInstructorEverywhere(oldName,newName,oldKey);
-    showToast(`✅ השם עודכן ל-"${newName}" — עודכנו ${result.sched} שיבוצים, ${result.trips} נסיעות, ${result.reports} דיווחי משימות, ${result.lessons} רשומות חניכים, ${result.notes} פתקים`,'success');
+    showToast(`✅ השם עודכן ל-"${newName}" — עודכנו ${result.sched} שיבוצים, ${result.trips} נסיעות, ${result.reports} דיווחי משימות, ${result.lessons} רשומות חניכים, ${result.notes} פתקים, ${result.traineeSched||0} שיבוצי חניכים`,'success');
   }catch(e){
     console.error('renameInstructorEverywhere failed:',e);
     showToast('❌ שגיאה בעדכון השם — '+(e&&e.message||e),'error');
@@ -1773,6 +1831,11 @@ async function renameInstructorEverywhere(oldName,newName,oldKey){
       }
     }
   }catch(e){console.warn('renameInstructor trainee lessons scan failed:',e);}
+
+  // 7. Trainee scheduling (#301) — traineeSched/
+  try{
+    if(typeof tsRenameInstructor==='function')counts.traineeSched=await tsRenameInstructor(oldName,newName);
+  }catch(e){console.warn('renameInstructor traineeSched failed:',e);}
 
   return counts;
 }
