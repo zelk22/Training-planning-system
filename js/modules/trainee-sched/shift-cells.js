@@ -14,7 +14,7 @@ function _tsvClosePop() {
     tsvRender();
 }
 document.addEventListener('pointerdown', e => {
-    if (_tsvPop && !e.target.closest('.tsv-pop, .tsv-matrix td[data-key]')) _tsvClosePop();
+    if (_tsvPop && !e.target.closest('.tsv-pop, .tsv-matrix td[data-key], .tsv-flt-btn, .tsv-flt-pop')) _tsvClosePop();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') _tsvClosePop(); });
 

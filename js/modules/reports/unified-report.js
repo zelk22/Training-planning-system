@@ -2507,7 +2507,6 @@ function _filterUnifiedArchive(query){
 async function renderMyReportsList(){
   const listEl = document.getElementById('instrMyReportsList');
   if (!listEl) return;
-  if (typeof currentRole !== 'undefined' && currentRole === 'mentor') return;
   listEl.innerHTML = '<div style="padding:24px;text-align:center;color:#aaa;font-size:13px;">⏳ טוען דוחות...</div>';
   const end = _localDateStr(new Date());
   const startD = new Date(); startD.setDate(startD.getDate() - 365);

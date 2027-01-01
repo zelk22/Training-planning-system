@@ -322,6 +322,7 @@ function _applyTraineeSubViewVisibility() {
   var which = window._traineeActiveSubView || 'dash';
   if (which === 'sched' && !canSched) which = 'files';
   if (which !== 'sched' && typeof tsvLeave === 'function') tsvLeave(); // #333
+  if (which !== 'sched' && typeof tsvFilterReset === 'function') tsvFilterReset(); // #338
   panel.style.display     = (which === 'dash') ? 'block' : 'none';
   filesWrap.style.display = (which === 'files') ? '' : 'none';
   if (schedView) schedView.style.display = (which === 'sched') ? 'block' : 'none';

@@ -618,7 +618,7 @@ const _V100_INSTR_TAB_DIM = { home:'staff', sched:'staff', trips:'infra', traine
 const _V100_INSTR_DIM_DEFAULT_TAB = { staff:'home', infra:'trips', trainees:'trainees', plan:'myreports' };
 const _v100InstrDimLastTab = { staff:'home' };
 // מימדים שחונך אינו רואה: מוסתרים ב-CSS (.mentor-mode) וגם נחסמים כאן (שני שערים, כמו הכלל ב-MIGRATION סעיף 5).
-const _V100_INSTR_MENTOR_BLOCKED_DIMS = { infra:true, plan:true };
+const _V100_INSTR_MENTOR_BLOCKED_DIMS = { infra:true };
 
 // סימון המימד ותת-הטאב הפעילים. נקראת מסוף _refreshInstrTabVisibility, כך שגם מסלולים שלא עוברים
 // דרך v100InstrNavTo (moveManualSectionToInstr, כניסה/יציאה מתצוגה מקדימה) מסמנים נכון.
@@ -724,14 +724,6 @@ function v100InstrNavTo(tab){
     trainees:()=>{try{_initTraineeIfNeeded();}catch(e){}},
     myreports:()=>{try{renderMyReportsList();}catch(e){}}
   };
-  // Fix (2026-08-23, per Lavi's security-audit precedent): don't rely on the CSS
-  // hide alone — mentors have no unified daily reports, and shouldn't be able to
-  // reach this tab's content even via devtools/direct call.
-  if (tab === 'myreports' && typeof currentRole !== 'undefined' && currentRole === 'mentor') {
-    const myReportsGuard = document.getElementById('instrMyReportsSection');
-    if (myReportsGuard) myReportsGuard.style.display = 'none';
-    return;
-  }
   if(instrActions[tab])instrActions[tab]();
 }
 

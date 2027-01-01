@@ -183,6 +183,7 @@ async function tsvRender() {
     wrap.textContent = '';
     wrap.appendChild(_tsvToolbar(courses));
     wrap.appendChild(_tsvMode === 'day' ? _tsvDayView(_tsvDate, trainees) : _tsvMatrixView(range, trainees));
+    _tsvFltMount(wrap, [...new Set(trainees.map(t => t.key).concat(range.flatMap(d => Object.keys(tsDay(d).a || {}).filter(_tsvSelectedCourse))))]);   // #338
     wrap.appendChild(_tsvEl('div', 'tsv-note', 'החניכים יראו רק ימים שפורסמו (בדף החניכים: השבוע ושבוע הבא). ביום שפורסם, שינוי ידני מתעדכן מייד.'));
     const scroll = wrap.querySelector('.tsv-scroll');
     if (scroll) {
@@ -202,14 +203,15 @@ async function tsvSuggest() {
     const dates = _tsvRange().filter(d => d >= today);
     if (!dates.length) { showToast('אין ימים מהיום והלאה בטווח הזה', 'warning'); return; }
     const what = dates.length === 1 ? _tsvDayName(dates[0]) : `${dates.length} ימים`;
-    if (!confirm(`להציע שיבוץ ל-${what}?\nמשובצים רק חניכים בלי מדריך. שיבוצים קיימים ומשמרות נעולות לא משתנים.`)) return;
+    const only = _tsvFltActive().length ? `⚠️ סינון פעיל: משובצים רק החניכים המוצגים (${_tsvFltSummary()}).\n` : '';   // #338
+    if (!confirm(`להציע שיבוץ ל-${what}?\n${only}משובצים רק חניכים בלי מדריך. שיבוצים קיימים ומשמרות נעולות לא משתנים.`)) return;
     _tsvBusy = true;
     tsvRender();
     let added = 0, overDays = 0;
     const run = { id: 'r' + Date.now(), dates: [] };   // לביטול (#311)
     try {
         await tsdLoadTrainees(true);
-        const trainees = _tsvTrainees();
+        const trainees = _tsvTrainees().filter(t => _tsvMatch(t.key));   // #338
         const state = tsState();
         const inRun = {};
         for (const date of dates) {

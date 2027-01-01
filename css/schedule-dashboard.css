@@ -79,14 +79,9 @@ body.dark-mode .msg-card{background:#1e2d42;border-color:#2a3a52;}
 .mentor-mode #manualSection,
 .mentor-mode #instrNavBar,
 .mentor-mode #navInstrTabTrips { display:none !important; }
-/* שלב 1 (2026-12-18): סרגל המימדים של המדריך/חונך. לחונך מוסתרים תשתית ותוכנית — אותם הסתרים כמו בכפתורים הישנים
-   (navInstrTabTrips / navInstrTabMyReports); בנוסף שער ב-JS (v100InstrNavDim). */
-.mentor-mode #navInstrDimInfra,
-.mentor-mode #navInstrDimPlan { display:none !important; }
-/* Fix (2026-08-23, per Lavi): mentors don't submit unified daily reports (that's
-   the instructor-only "trips" workflow, already hidden above), so the "my reports"
-   tab has nothing to show them either. */
-.mentor-mode #navInstrTabMyReports { display:none !important; }
+/* שלב 1 (2026-12-18): סרגל המימדים של המדריך/חונך. לחונך מוסתרת תשתית (כמו navInstrTabTrips), ובנוסף שער ב-JS.
+   #339: מימד תוכנית ("הדוחות שלי") פתוח גם לחונך — סיכומי היום שהוא עצמו הגיש. */
+.mentor-mode #navInstrDimInfra { display:none !important; }
 .mentor-mode #teamViewToggleInstr { display:none !important; } /* Fix #74: mentors don't get the schedule "team view" toggle, matching the existing team-tab restriction */
 .mentor-mode #teamTodaySection { display:none !important; } /* Fix #92: mentors don't get the "team today" section either, same precedent as #74 */
 
@@ -770,7 +765,6 @@ body.dark-mode .tsv-person small{color:#aab7c8;}
 .tsv-cellnote{margin-top:2px;font-size:10.5px;line-height:1.25;color:#b05a12;white-space:normal;text-align:center;}
 .tsv-editframe{border:2px solid #2e7db5;border-radius:10px;overflow:hidden;}
 .tsv-editbanner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;background:#2e7db5;color:#fff;font-size:13px;}
-.tsv-editbanner .tsv-editbtn{width:auto;margin:0;padding:5px 16px;border:0;border-radius:7px;background:#fff;color:#1f5c87;font-size:12.5px;font-weight:bold;cursor:pointer;}
 .tsv-matrix.tsv-edit th:not(.tsv-today),.tsv-matrix.tsv-edit th.tsv-name{background:#e8f2fa;color:#1f5c87;}
 .tsv-matrix.tsv-edit th:not(.tsv-today) .tsv-headbtn{color:#1f5c87;}
 body.dark-mode .tsv-matrix.tsv-edit th:not(.tsv-today){background:#2d3348;color:#9cc2e0;}
@@ -800,3 +794,27 @@ body.dark-mode .tsv-wname,body.dark-mode .tsv-ins span{color:#dde;}
 body.dark-mode .tsv-popwarn{background:#3a2f26;color:#f0b27a;}
 body.dark-mode .tsv-matrix select.tsv-pick{color:#dde;}
 body.dark-mode .tsv-matrix select.tsv-pick option,body.dark-mode .tsv-matrix select.tsv-pick optgroup{background:#242938;color:#dde;}
+
+/* #338: סינון חניכים */
+#trainee-sched-view{position:relative;}
+#trainee-sched-view button.tsv-flt-btn{display:inline-flex;align-items:center;gap:5px;width:auto;margin:0;padding:3px 9px;border:1px solid #b9cfe2;border-radius:7px;background:#fff;color:#2e6f9e;font-size:12px;font-weight:600;cursor:pointer;}
+#trainee-sched-view button.tsv-flt-btn.tsv-on{background:#2e7db5;border-color:#2e7db5;color:#fff;}
+.tsv-matrix th .tsv-flt-btn{margin-inline-start:8px !important;}
+.tsv-flt-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px;font-size:12.5px;}
+.tsv-flt-bar button{width:auto;margin:0;cursor:pointer;font-size:12.5px;}
+.tsv-flt-bar .tsv-flt-chip{background:#e8f2fa;border:1px solid #9cc2e0;color:#1f5c87;border-radius:20px;padding:3px 11px;}
+#trainee-sched-view button.tsv-flt-clear{width:auto;margin:0;padding:3px 6px;border:0;background:none;color:#b23b2a;cursor:pointer;font-size:12.5px;}
+.tsv-flt-count{margin-inline-start:auto;color:#6b7c8a;}
+.tsv-flt-pop{position:absolute;z-index:30;box-sizing:border-box;width:min(470px,100%);max-height:70vh;overflow:auto;background:#fff;border:1px solid #cfd9e2;border-radius:12px;box-shadow:0 14px 36px rgba(15,41,66,.25);padding:12px 14px;text-align:right;color:#253746;}
+.tsv-flt-grid{columns:3 130px;column-gap:16px;}
+.tsv-flt-sec{break-inside:avoid;margin-bottom:10px;}
+.tsv-flt-sec h4{margin:0 0 3px;font-size:12px;color:#1f5c87;border-bottom:1px solid #e3e9ee;padding-bottom:2px;}
+.tsv-flt-sec label{display:flex;gap:6px;align-items:center;margin:0;padding:2px 0;font-size:12.5px;font-weight:400;cursor:pointer;}
+.tsv-flt-sec input{width:auto;margin:0;flex:none;}
+.tsv-flt-sec small{margin-inline-start:auto;color:#8b99a5;font-size:11px;}
+.tsv-flt-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e3e9ee;padding-top:7px;}
+#trainee-sched-view button.tsv-flt-close{width:auto;margin:0;padding:4px 14px;border:1px solid #ccc;border-radius:7px;background:#f4f4f4;color:#444;font-size:12.5px;cursor:pointer;}
+.tsv-person.tsv-filtered{opacity:.3;}
+.tsv-flt-more{font-size:12px;color:#8b99a5;text-align:center;}
+.tsv-flt-dayline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
+.tsv-flt-dayline .tsv-flt-bar{flex:1;margin:0;}

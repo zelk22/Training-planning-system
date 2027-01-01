@@ -270,6 +270,7 @@ function _tsvDayView(date, trainees) {
     const chip = (key, rec) => {
         const el = _tsvEl('div', 'tsv-person' + (_tsvSelectedCourse(key) ? '' : ' tsv-other'));
         el.dataset.key = key;
+        if (!_tsvMatch(key)) el.classList.add('tsv-filtered');   // #338
         const cons = tsConstraintsOn(ctx.constraints, key, date, ctx.types);
         const bad = warns[key] || [];
         if (bad.length || (!rec && cons.length)) el.classList.add('tsv-person-warn');
@@ -310,6 +311,13 @@ function _tsvDayView(date, trainees) {
         ? `נבחר: ${_tsdName(_tsvPick.key)} — לחיצה על כרטיס מעבירה אליו`
         : 'גוררים שם לכרטיס של מדריך, או לוחצים על שם ואז על כרטיס'));
     box.appendChild(info);
+    // #338: כפתור ותגיות הסינון
+    const everyone = [...new Set(trainees.map(t => t.key).concat(Object.keys(assigns).filter(_tsvSelectedCourse)))];
+    const line = _tsvEl('div', 'tsv-flt-dayline');
+    line.appendChild(_tsvFltButton());
+    const fbar = _tsvFltBar(everyone.filter(_tsvMatch).length, everyone.length);
+    if (fbar) line.appendChild(fbar);
+    box.appendChild(line);
     const layout = _tsvEl('div', 'tsv-layout');
     const board = _tsvEl('div', 'tsv-board');
     layout.appendChild(board);
@@ -359,8 +367,10 @@ function _tsvDayView(date, trainees) {
     if (!ctx.pool.length && !orphans.length) board.appendChild(_tsvEl('div', 'tsd-empty', 'אין משמרות מאושרות ביום זה'));
 
     const side = _tsvEl('div', 'tsv-pool');
-    side.appendChild(_tsvEl('div', 'tsv-heading', `חניכים לא משובצים (${missing.length})`));
-    missing.map(t => t.key).sort(_tsvByName).forEach(k => {
+    const listed = missing.map(t => t.key).filter(_tsvMatch);
+    const hidden = missing.length - listed.length;
+    side.appendChild(_tsvEl('div', 'tsv-heading', `חניכים לא משובצים (${hidden ? `${listed.length} מתוך ${missing.length}` : missing.length})`));
+    listed.sort(_tsvByName).forEach(k => {
         const el = chip(k, null);
         el.classList.add('tsv-person-info');
         const cons = tsConstraintsOn(ctx.constraints, k, date, ctx.types)
@@ -370,6 +380,7 @@ function _tsvDayView(date, trainees) {
         _tsvInfoLines(k, shift.concat(cons, reasons[k] || [])).forEach(line => el.appendChild(_tsvEl('small', '', line)));
         side.appendChild(el);
     });
+    if (hidden) side.appendChild(_tsvEl('div', 'tsv-flt-more', `${hidden} נוספים מוסתרים בסינון`));
     dropZone(side, '');
     layout.appendChild(side);
     box.appendChild(layout);
@@ -419,22 +430,28 @@ function _tsvGoDay(date) { _tsvDate = date; _tsvMode = 'day'; _tsvSel = null; ts
 
 function _tsvMatrixView(dates, trainees) {
     const box = _tsvEl('div', 'tsv-matrixview');
-    const keys = _tsvMatrixKeys(dates, trainees);
-    if (!keys.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
+    const everyone = _tsvMatrixKeys(dates, trainees);
+    if (!everyone.length) { box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים בקורסים שנבחרו')); return box; }
+    const keys = everyone.filter(_tsvMatch);   // #338
     const week = _tsvMode === 'week';
     const editable = week && _tsvEditing;   // #333
-    if (editable) box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על שטח התא — פרטים ואילוץ. לחיצה על כותרת יום — מעבר למבט היומי.'));
-    else if (week) {
+    if (week) {
         const top = _tsvEl('div', 'tsv-editbar');
-        top.append(_tsvEditToggle(), _tsvEl('span', 'tsv-hint', 'לחיצה על כרטיס או על + — עריכת תא אחד. לעריכת כמה תאים — "עריכה". לחיצה על כותרת יום — מעבר למבט היומי.'));
+        top.append(_tsvEditToggle(), _tsvEl('span', 'tsv-hint', editable
+            ? 'לחיצה על שטח התא — פרטים ואילוץ. לחיצה על כותרת יום — מעבר למבט היומי.'
+            : 'לחיצה על כרטיס או על + — עריכת תא אחד. לעריכת כמה תאים — "עריכה". לחיצה על כותרת יום — מעבר למבט היומי.'));
         box.appendChild(top);
     } else box.appendChild(_tsvEl('div', 'tsv-hint', 'לחיצה על תא — פרטים ואילוץ מהיר. לחיצה על כותרת יום — מעבר למבט היומי.'));
     box.appendChild(_tsvLegend());
+    const fbar = _tsvFltBar(keys.length, everyone.length);
+    if (fbar) box.appendChild(fbar);
     const wrap = _tsvEl('div', 'tsv-scroll');
     const table = _tsvEl('table', 'tsv-matrix' + (week ? ' tsv-week' : '') + (editable ? ' tsv-edit' : ''));
     const today = _localDateStr(new Date());
     const head = table.createTHead().insertRow();
-    head.appendChild(_tsvEl('th', 'tsv-name', 'חניך'));
+    const nameHead = _tsvEl('th', 'tsv-name', 'חניך');
+    nameHead.appendChild(_tsvFltButton());   // #338
+    head.appendChild(nameHead);
     const warnByDate = {}, ctxByDate = {};
     dates.forEach(date => {
         const th = _tsvEl('th', date === today ? 'tsv-today' : '');
@@ -487,12 +504,13 @@ function _tsvMatrixView(dates, trainees) {
     });
     if (week) _tsvAvailRow(body, dates, ctxByDate);
     wrap.appendChild(table);
-    if (editable) {   // #336: מסגרת ופס "מצב עריכה", כפתור הסיום בתוך הפס
+    if (editable) {   // #336: מסגרת ופס "מצב עריכה"
         const frame = _tsvEl('div', 'tsv-editframe'), banner = _tsvEl('div', 'tsv-editbanner');
-        banner.append(_tsvEl('b', '', '✏️ מצב עריכה — כל בחירה נשמרת מייד'), _tsvEditToggle());
+        banner.append(_tsvEl('b', '', '✏️ מצב עריכה — כל בחירה נשמרת מייד'));
         frame.append(banner, wrap);
         box.appendChild(frame);
     } else box.appendChild(wrap);
+    if (!keys.length) box.appendChild(_tsvEl('div', 'tsd-empty', 'אין חניכים שמתאימים לסינון'));
     if (week && !editable && _tsvPop && keys.includes(_tsvPop.key) && dates.includes(_tsvPop.date)) _tsvPopover(box);
     if (_tsvSel && keys.includes(_tsvSel.key) && dates.includes(_tsvSel.date)) box.appendChild(_tsvDetail(_tsvSel.key, _tsvSel.date));
     return box;
@@ -561,14 +579,14 @@ function _tsvDetail(key, date) {
 function _tsvExportRows(dates, trainees) {
     if (_tsvMode === 'day') {
         const date = dates[0], assigns = tsDay(date).a || {};
-        const keys = [...new Set(trainees.map(t => t.key).concat(Object.keys(assigns).filter(_tsvSelectedCourse)))].sort(_tsvByName);
+        const keys = [...new Set(trainees.map(t => t.key).concat(Object.keys(assigns).filter(_tsvSelectedCourse)))].filter(_tsvMatch).sort(_tsvByName);
         return [['חניך', 'קורס', 'שלב נוכחי', 'מדריך משובץ', 'סוג משמרת', 'שעות']].concat(keys.map(k => {
             const r = assigns[k];
             return [_tsdName(k), _tsvCourseName(k), _tsvStageText(k), r && r.instr ? r.instr + (r.pending ? ' (הצעה)' : '') : 'לא משובץ',
                     r ? (_TSV_CATS[r.cat] || 'אחר') : '', r ? `${_tsvHours(r)}` : ''];
         }));
     }
-    return [['חניך', 'קורס'].concat(dates.map(d => _tsvDayHead(d)))].concat(_tsvMatrixKeys(dates, trainees).map(k =>
+    return [['חניך', 'קורס'].concat(dates.map(d => _tsvDayHead(d)))].concat(_tsvMatrixKeys(dates, trainees).filter(_tsvMatch).map(k =>
         [_tsdName(k), _tsvCourseName(k)].concat(dates.map(d => {
             const r = (tsDay(d).a || {})[k];
             return r ? `${_TSV_CATS[r.cat] || 'אחר'} ${_tsvHours(r)}${r.pending ? ' (הצעה)' : ''}` : '';
@@ -583,7 +601,7 @@ function tsvExport() {
     const wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
     XLSX.utils.book_append_sheet(wb, ws, 'שיבוץ חניכים');
-    XLSX.writeFile(wb, `שיבוץ-חניכים-${dates[0]}${dates.length > 1 ? '-עד-' + dates[dates.length - 1] : ''}.xlsx`);
+    XLSX.writeFile(wb, `שיבוץ-חניכים-${dates[0]}${dates.length > 1 ? '-עד-' + dates[dates.length - 1] : ''}${_tsvFltActive().length ? '-מסונן' : ''}.xlsx`);
 }
 // מדפיס עותק של הטבלה/הכרטיסים בלבד, לרוחב
 function tsvPrint() {
@@ -591,11 +609,12 @@ function tsvPrint() {
     const src = document.querySelector('#trainee-sched-view .tsv-board, #trainee-sched-view .tsv-matrix');
     if (!src) return;
     const copy = src.cloneNode(true);
-    copy.querySelectorAll('.tsd-add, .tsv-remove').forEach(b => b.remove());
+    copy.querySelectorAll('.tsd-add, .tsv-remove, .tsv-flt-btn').forEach(b => b.remove());
     const range = _tsvRange();
     const area = _tsvEl('div', '');
     area.id = 'tsvPrint';
     area.appendChild(_tsvEl('h3', '', `שיבוץ חניכים · ${_tsvDayHead(range[0])}${range.length > 1 ? ' – ' + _tsvDayHead(range[range.length - 1]) : ''}`));
+    if (_tsvFltActive().length) area.appendChild(_tsvEl('div', '', `סינון: ${_tsvFltSummary()}`));
     const legend = document.querySelector('#trainee-sched-view .tsv-legend');
     if (legend) area.appendChild(legend.cloneNode(true));
     area.appendChild(copy);
